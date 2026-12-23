@@ -44,6 +44,11 @@
     }).then(function (buf) { return new TextDecoder().decode(buf); });
   }
 
+  // بصمة الرمز: تُحفظ مع آخر نسخة مشتركة بدل الرمز نفسه
+  function tag(secret) {
+    return digest('base:' + secret).then(function (h) { return toB64(new Uint8Array(h)); });
+  }
+
   function call(cfg, body) {
     var abort = new AbortController();
     var timer = setTimeout(function () { abort.abort(); }, 30000);
@@ -59,5 +64,5 @@
     }).finally(function () { clearTimeout(timer); });
   }
 
-  root.Sync = { parseCode: parseCode, encrypt: encrypt, decrypt: decrypt, call: call };
+  root.Sync = { parseCode: parseCode, encrypt: encrypt, decrypt: decrypt, call: call, tag: tag };
 })(window);

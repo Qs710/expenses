@@ -95,6 +95,7 @@ dialog .row+.hint{margin-top:10px}
 
 header{position:sticky;top:0;z-index:5}
 header h1{flex:1}
+#sync-flag{background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
 #menu-btn{order:-1;background:none;border:0;color:#fff;font-size:26px;line-height:1;min-width:44px;padding:0}
 html[data-side=left] #menu-btn{order:9}
 #menu-shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}

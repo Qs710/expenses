@@ -17,6 +17,7 @@
 <header>
   <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
+  <button type="button" id="sync-flag" title="تعذّرت المزامنة" aria-label="تعذّرت المزامنة، افتح شاشة المزامنة" hidden>⚠ المزامنة</button>
   <label class="month">الشهر <input type="month" id="month"></label>
 </header>
 <div id="menu-shade" hidden></div>
@@ -26,7 +27,7 @@
   <button type="button" data-go="people">👥 الأشخاص وواتساب</button>
   <button type="button" data-go="entries">📋 الحركات</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
-  <button type="button" data-go="sync">🔄 المزامنة مع جوجل</button>
+  <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
 </nav>
 <main>
@@ -106,12 +107,23 @@
   <section class="card" data-view="sync" hidden>
     <h2>المزامنة مع جوجل</h2>
     <p id="sync-status" class="msg" role="status"></p>
+    <p id="sync-last" class="hint"></p>
     <div id="sync-off">
       <p class="hint">بدون تسجيل دخول. أول جهاز: الصق رابط Web app من Apps Script. باقي الأجهزة: الصق «رمز المزامنة». لا تلصق رمزاً من شخص آخر.</p>
       <div class="row">
         <input type="text" id="sync-input" dir="ltr" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="رابط أو رمز المزامنة">
         <button type="button" id="sync-connect" class="btn">ربط</button>
       </div>
+      <details>
+        <summary>خطوات الإعداد (مرة واحدة)</summary>
+        <ol>
+          <li>افتح <bdi dir="ltr">script.google.com</bdi> ثم New project.</li>
+          <li>الصق محتوى ملف <bdi dir="ltr">apps-script.gs</bdi> كاملاً واحفظ.</li>
+          <li><bdi dir="ltr">Deploy → New deployment → Web app</bdi>، واختر <bdi dir="ltr">Execute as: Me</bdi> و <bdi dir="ltr">Who has access: Anyone</bdi>.</li>
+          <li>انسخ رابط Web app والصقه هنا <b>فوراً</b>: أول من يربط يملك السجل.</li>
+          <li>اضغط «نسخ الرمز» واحفظه. على هاتف جديد: اربط بالرمز أولاً، ولا تسترجع نسخة احتياطية قبل الربط.</li>
+        </ol>
+      </details>
     </div>
     <div id="sync-on" hidden>
       <p class="hint">رمز المزامنة سرّي: اللي معه يقدر يشوف ديونك ويعدّلها. احفظه عندك، وبدونه لا تُفتح النسخة السحابية.</p>
@@ -122,6 +134,7 @@
         <button type="button" id="sync-disconnect" class="btn ghost">فصل</button>
       </div>
     </div>
+    <button type="button" id="sync-precopy" class="btn ghost" hidden>تنزيل نسخة بياناتي قبل الربط</button>
   </section>
 
   <section class="card" data-view="export" hidden>
@@ -153,6 +166,15 @@
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="link-dialog" aria-labelledby="link-title">
+  <h2 id="link-title">ربط المزامنة</h2>
+  <pre id="link-text"></pre>
+  <div class="row wrap">
+    <button type="button" id="link-cloud" class="btn">استخدم نسخة السحابة (موصى به لهاتف جديد)</button>
+    <button type="button" id="link-merge" class="btn ghost">دمج</button>
+    <button type="button" id="link-cancel" class="btn ghost">إلغاء</button>
+  </div>
+</dialog>
 <dialog id="wa-dialog" aria-labelledby="wa-title">
   <div class="dlg-head"><h2 id="wa-title"></h2><button type="button" id="wa-close" class="btn ghost">إغلاق</button></div>
 

@@ -535,7 +535,7 @@ test('statement files hold only that person; no share API -> download and open c
   await page.click('#wa-save');
   await spy(page);
   const png = await download(page, '#wa-png');
-  assert.match(png.name, /^kashf-.*\.png$/);
+  assert.match(png.name, /^kashf-أحمد-\d{4}-\d\d-\d\d-\d{6}\.png$/);
   const drawn = clean((await page.evaluate(() => window.drawn)).join('|'));
   assert.ok(drawn.includes('لك عندي 60.000 دينار') && drawn.includes('أحمد'), drawn);
   for (const leak of ['سامي', '555', '777', 'الراتب', '962']) assert.ok(!drawn.includes(leak), `${leak} in image: ${drawn}`);
@@ -638,10 +638,177 @@ test('without the picker API the button is hidden; dialog fits 320px', async (pa
   assert.ok(over <= 1, `dialog overflows by ${over}px`);
 });
 
+// ---------- security fixes ----------
+// يسجل نداءات الجسر كأنه تطبيق أندرويد
+async function androidBridge(page) {
+  await page.addInitScript(() => {
+    window.calls = [];
+    window.AndroidApp = new Proxy({}, { get: (t, name) => (...args) => window.calls.push([name, ...args]) });
+  });
+  await page.reload();
+}
+const linkedState = (extra = {}) => sampleState({
+  entries: [{ id: 'k1', type: 'in', person: 'خالد', amount: 7000, date: `${MONTH}-05`, note: '' }],
+  contacts: { 'خالد': { name: 'خالد', phone: '962791111111', app: 'wa' } }, ...extra,
+});
+async function load(page, state) {
+  await page.evaluate(([k, s]) => localStorage.setItem(k, s), [KEY, JSON.stringify(state)]);
+  await page.reload();
+  await setMonth(page, MONTH);
+}
+const openWa = async (page, name) => {
+  await page.locator('#menu [data-go="people"]').evaluate((b) => b.click());
+  await waBtn(page, name).click();
+};
+
+test('statement file names carry the person (filesystem-safe) and the time', async (page) => {
+  await androidBridge(page);
+  await setMonth(page, MONTH);
+  for (const p of ['أحمد علي', '../a/b:c*?<>|\u202e', '***']) await add(page, { person: p, amount: '1' });
+  for (const p of ['أحمد علي', '../a/b:c*?<>|', '***']) {
+    await openWa(page, p);
+    await page.click('#wa-pdf');
+    await page.click('#wa-close');
+  }
+  const names = (await page.evaluate(() => window.calls)).map((c) => c[1]);
+  const stamp = '\\d{4}-\\d\\d-\\d\\d-\\d{6}\\.pdf$';
+  assert.match(names[0], new RegExp('^kashf-أحمد-علي-' + stamp));
+  assert.match(names[1], new RegExp('^kashf-a-b-c-' + stamp));
+  assert.match(names[2], new RegExp('^kashf-' + stamp));
+});
+
+test('startEdit clears a phone typed or picked for someone else', async (page) => {
+  await load(page, linkedState({ contacts: {} }));
+  await page.setInputFiles('#f-vcf', vcf(card('سامي', '0793333333')));
+  await page.waitForFunction(() => document.querySelector('#f-phone').value !== '');
+  await rows(page).first().locator('button.edit').click();
+  assert.strictEqual(await page.inputValue('#f-phone'), '');
+  assert.strictEqual(await text(page, '#f-phone-preview'), '');
+  await page.click('#f-submit');
+  assert.deepStrictEqual(await contactsOf(page), []);
+});
+
+test('an unsaved number in the WhatsApp dialog blocks files and chat', async (page) => {
+  await androidBridge(page);
+  await load(page, linkedState());
+  await openWa(page, 'خالد');
+  for (const typed of ['0792222222', '079', '']) {
+    await page.fill('#wa-phone', typed);
+    assert.strictEqual(await page.getAttribute('#wa-chat', 'href'), null, 'href with "' + typed + '"');
+    await page.locator('#wa-chat').click();
+    assert.match(await text(page, '#wa-msg'), /ربط/);
+    for (const id of ['#wa-pdf', '#wa-png', '#wa-xlsx']) await page.click(id);
+    assert.match(await text(page, '#wa-send-msg'), /ربط/);
+  }
+  assert.deepStrictEqual(await page.evaluate(() => window.calls), []);
+  await page.fill('#wa-phone', '0791111111'); // الرقم المحفوظ بصيغة أخرى
+  await page.click('#wa-pdf');
+  await page.fill('#wa-phone', '0792222222');
+  await page.click('#wa-save');
+  await page.click('#wa-chat');
+  await page.click('#wa-pdf');
+  const calls = await page.evaluate(() => window.calls);
+  assert.deepStrictEqual(calls.map((c) => [c[0], c[0] === 'openChat' ? c[1] : c[4]]),
+    [['sendToWhatsApp', '962791111111'], ['openChat', '962792222222'], ['sendToWhatsApp', '962792222222']]);
+});
+
+test('dialog asks before replacing a number or linking another person\'s contact', async (page) => {
+  await load(page, linkedState());
+  await openWa(page, 'خالد');
+  await page.setInputFiles('#wa-vcf', vcf(card('سامي', '0793333333')));
+  await page.waitForFunction(() => document.querySelector('#wa-phone').value === '+962793333333');
+  page.confirmAnswer = false;
+  await page.click('#wa-save');
+  assert.ok(page.dialogs.some((d) => /من جهة اتصال «سامي»/.test(d.message)), 'no other-contact confirm');
+  assert.strictEqual((await contactsOf(page))[0].phone, '962791111111');
+  page.dialogs.length = 0;
+  await page.fill('#wa-phone', '0794444444');
+  await page.click('#wa-save');
+  assert.strictEqual(page.dialogs.length, 1);
+  assert.match(page.dialogs[0].message, /962791111111[\s\S]*962794444444/);
+  assert.strictEqual((await contactsOf(page))[0].phone, '962791111111');
+  page.confirmAnswer = true;
+  await page.click('#wa-save');
+  assert.strictEqual((await contactsOf(page))[0].phone, '962794444444');
+  // أول ربط لرقم مكتوب باليد لا يحتاج تأكيداً
+  await page.click('#wa-unlink');
+  page.dialogs.length = 0;
+  await page.fill('#wa-phone', '0795555555');
+  await page.click('#wa-save');
+  assert.strictEqual(page.dialogs.length, 0);
+});
+
+test('restore lists changed and new WhatsApp numbers before replacing', async (page) => {
+  await load(page, linkedState());
+  const evil = linkedState({ contacts: {
+    'خالد': { name: 'خالد', phone: '962794444444', app: 'wa' },
+    'سامي': { name: 'سامي', phone: '962795555555', app: 'wa' },
+  } });
+  await importText(page, JSON.stringify(evil), false);
+  const msg = clean(page.dialogs[0].message);
+  assert.match(msg, /خالد: على جهازك \+962791111111، وبالملف \+962794444444/);
+  assert.match(msg, /سامي: رقم جديد \+962795555555/);
+  assert.strictEqual((await contactsOf(page))[0].phone, '962791111111');
+});
+
+test('a linked number shows under the name; deleting the last entry offers to unlink', async (page) => {
+  const two = linkedState();
+  two.entries.push({ ...two.entries[0], id: 'k2' });
+  await load(page, two);
+  await page.fill('#f-person', 'خالد');
+  assert.match(await text(page, '#f-balance'), /\+962791111111/);
+  await rows(page).first().locator('button.del').click();
+  assert.strictEqual(page.dialogs.length, 1, 'offered to unlink while entries remain');
+  // يرفض الفك: يبقى الرقم ظاهراً عند كتابة الاسم
+  page.removeAllListeners('dialog');
+  const seen = [];
+  const answers = [true, false];
+  page.on('dialog', (d) => { seen.push(d.message()); return answers.shift() ? d.accept() : d.dismiss(); });
+  await rows(page).first().locator('button.del').click();
+  assert.match(seen[1], /962791111111/);
+  assert.strictEqual(await entryCount(page), 0);
+  assert.strictEqual((await contactsOf(page)).length, 1);
+  await page.fill('#f-person', 'خالد');
+  assert.match(await text(page, '#f-balance'), /\+962791111111/);
+  await load(page, linkedState());
+  answers.push(true, true);
+  await rows(page).first().locator('button.del').click();
+  assert.deepStrictEqual(await contactsOf(page), []);
+});
+
+test('Android back closes the contact picker before the WhatsApp dialog', async (page) => {
+  await load(page, linkedState());
+  await openWa(page, 'خالد');
+  await page.setInputFiles('#wa-vcf', vcf(card('x', '0793333333') + card('y', '0794444444')));
+  await page.locator('#pick-list button').first().waitFor();
+  const open = () => page.evaluate(() => ['wa', 'pick'].map((n) => document.querySelector(`#${n}-dialog`).open));
+  await page.evaluate(() => window.appBack());
+  assert.deepStrictEqual(await open(), [true, false]);
+  await page.evaluate(() => window.appBack());
+  assert.deepStrictEqual(await open(), [false, false]);
+});
+
+test('backup date is recorded when the save finishes after a page reload', async (page) => {
+  await androidBridge(page);
+  await setMonth(page, MONTH);
+  await add(page, { person: 'سامي', amount: '1' });
+  await page.click('#export-json');
+  await page.reload();
+  await page.evaluate(() => window.onExported());
+  assert.match(await text(page, '#last-backup'), /آخر نسخة احتياطية: \d{4}-/);
+  // تقرير بعد نسخة لم تتأكد لا يُحسب نسخة
+  await page.evaluate(() => localStorage.removeItem('debts-ledger-v1-last-backup'));
+  await page.click('#export-json');
+  await page.click('#export-xlsx');
+  await page.evaluate(() => window.onExported());
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('debts-ledger-v1-last-backup')), null);
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }
-  const browser = await chromium.launch();
+  // بلا لغة UTF-8 يستبدل Chromium أسماء التنزيل العربية بكلمة download
+  const browser = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } });
   let failed = 0;
   for (const t of tests) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, locale: 'ar-JO' });

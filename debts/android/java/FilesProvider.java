@@ -10,13 +10,19 @@ import android.provider.OpenableColumns;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.List;
 
-/** يعطي تطبيق المشاركة قراءة ملف واحد من مجلد cache/shared، ولا شيء غيره. */
+/** يعطي تطبيق المشاركة قراءة ملف واحد من cache/shared/<مجلد عشوائي>/<اسم>، ولا شيء غيره. */
 public class FilesProvider extends ContentProvider {
     private File file(Uri uri) throws FileNotFoundException {
-        String name = uri.getLastPathSegment();
-        if (name == null || name.contains("/") || name.startsWith(".")) throw new FileNotFoundException();
-        File f = new File(new File(getContext().getCacheDir(), "shared"), name);
+        // المسار جزآن بالضبط؛ الأجزاء مفكوكة الترميز، فنرفض «%2F» و«..» هنا
+        List<String> p = uri.getPathSegments();
+        if (p.size() != 2 || !p.get(0).matches("[0-9a-f]{32}")) throw new FileNotFoundException();
+        String name = p.get(1);
+        if (name.isEmpty() || name.startsWith(".") || name.indexOf('/') >= 0 || name.indexOf('\0') >= 0) {
+            throw new FileNotFoundException();
+        }
+        File f = new File(new File(new File(getContext().getCacheDir(), "shared"), p.get(0)), name);
         if (!f.isFile()) throw new FileNotFoundException();
         return f;
     }

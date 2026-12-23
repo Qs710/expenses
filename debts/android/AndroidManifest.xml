@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.qs710.debts">
+    <!-- ليعرف WebView حالة الاتصال (navigator.onLine) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- الإنترنت للمزامنة فقط. لا صلاحية جهات اتصال: المنتقي يعطينا الجهة المختارة وحدها -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="سجل الديون" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:supportsRtl="true" android:theme="@style/App">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|fontScale|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

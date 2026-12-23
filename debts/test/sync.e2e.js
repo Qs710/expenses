@@ -1,29 +1,15 @@
 'use strict';
 // جهازان يتزامنان عبر نسخة وهمية من جوجل تشغّل apps-script.gs نفسه
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const { chromium } = require('playwright');
 const { autoNavigate } = require('./nav.js');
+const fakeGoogle = require('./fake-google.js');
 
 const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
-function fakeGoogle() {
-  const props = {}, files = {};
-  const file = (id) => ({ getId: () => id, setContent: (c) => { files[id] = c; }, getBlob: () => ({ getDataAsString: () => files[id] }) });
-  const ctx = {
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
-    DriveApp: { getFileById: file, createFile: (n, c) => { files.f1 = c; return file('f1'); } },
-    ContentService: { MimeType: { JSON: 'j' }, createTextOutput: (t) => ({ setMimeType: () => t }) },
-  };
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script.gs'), 'utf8'), ctx);
-  return { files, run: (body) => ctx.doPost({ postData: { contents: body } }) };
-}
 
 (async () => {
-  const google = fakeGoogle();
+  let google = fakeGoogle();
   const browser = await chromium.launch();
   const errors = [];
   let down = false;
@@ -35,7 +21,11 @@ function fakeGoogle() {
     const page = await ctx.newPage();
     autoNavigate(page);
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('dialog', (d) => d.accept());
+    page.dialogs = [];
+    page.answer = true;
+    page.choice = 'merge'; // زر نافذة الربط: cloud أو merge أو cancel
+    page.linkTexts = [];
+    page.on('dialog', (d) => { page.dialogs.push(d.message()); return page.answer ? d.accept() : d.dismiss(); });
     await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
     return page;
   }
@@ -50,7 +40,40 @@ function fakeGoogle() {
     await p.click('#f-submit');
   };
   const people = async (p) => (await p.locator('#people [data-person]').evaluateAll((r) => r.map((x) => x.dataset.person))).sort();
-  const connect = async (p, code) => { await p.fill('#sync-input', code); await p.click('#sync-connect'); };
+  // ننتظر نافذة الاختيار أو انتهاء محاولة الربط (الزر يتعطل أثناءها) ثم المزامنة
+  const settled = (p) => p.waitForFunction(() => document.querySelector('#link-dialog').open ||
+    (!document.querySelector('#sync-connect').disabled && !document.querySelector('#sync-status').textContent.startsWith('جارٍ')), null, { timeout: 8000 });
+  const connect = async (p, code) => {
+    await p.fill('#sync-input', code);
+    await p.click('#sync-connect');
+    await settled(p);
+    if (await p.locator('#link-dialog').evaluate((d) => d.open)) {
+      p.linkTexts.push(await p.textContent('#link-text'));
+      await p.click('#link-' + p.choice);
+      await settled(p);
+    }
+  };
+  const status = (p) => p.textContent('#sync-status');
+  const stored = (p, key) => p.evaluate((k) => localStorage.getItem(k), key);
+  // هاتفان على سحابة جديدة
+  // سحابة جديدة: نغلق هواتف السيناريو السابق حتى لا تكتب فيها
+  const fresh = async () => {
+    for (const c of browser.contexts()) await c.close();
+    google = fakeGoogle();
+  };
+  const pair = async () => {
+    await fresh();
+    const x = await device(), y = await device();
+    await add(x, 'قديم', '1');
+    await connect(x, URL_);
+    await synced(x);
+    const code = await x.inputValue('#sync-code');
+    await connect(y, code);
+    await synced(y);
+    return [x, y, code];
+  };
+  const file = (name, entries) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, salaryFrom: {}, salaries: {}, entries })) });
+  const entry = (id, person) => ({ id, type: 'in', person, amount: 1000, date: '2026-12-01', note: '' });
 
   const a = await device();
   await add(a, 'أحمد', '10');
@@ -128,6 +151,203 @@ function fakeGoogle() {
   const c = await device();
   await connect(c, URL_);
   await c.waitForFunction(() => document.querySelector('#sync-status').textContent.includes('لا يطابق'));
+
+  // رمز مرفوض (رابط فقط على هاتف ثانٍ): لا يُحفظ ولا يُعرض، والخانة تبقى
+  assert.equal(await stored(c, 'debts-ledger-v1-sync'), null);
+  assert.equal(await c.inputValue('#sync-code'), '');
+  assert.ok(await c.locator('#sync-input').isVisible());
+  assert.match(await status(c), /لا يطابق/);
+
+  // ربط محفوظ من نسخة سابقة ولم يتزامن قط: يُحذف عند الرفض
+  await c.evaluate((u) => localStorage.setItem('debts-ledger-v1-sync', JSON.stringify({ url: u, secret: 'A'.repeat(43) })), URL_);
+  await c.reload();
+  await c.waitForFunction(() => document.querySelector('#sync-status').textContent.includes('لا يطابق'));
+  assert.equal(await stored(c, 'debts-ledger-v1-sync'), null);
+  assert.equal(await c.locator('#sync-off').evaluate((e) => e.hidden), false);
+
+  // رجوع السحابة لنسخة أقدم: دمج بلا حذف مع تنبيه
+  for (const serverDetects of [true, false]) {
+    const [x, y] = await pair();
+    const snapshot = google.files.f1;
+    await add(x, 'جديد', '500');
+    await synced(x);
+    await synced(y);
+    google.files.f1 = snapshot;
+    if (!serverDetects) delete google.props.rev; // الجهاز يعتمد على رقم النسخة وحده
+    x.dialogs.length = 0;
+    await synced(x);
+    assert.deepEqual(await people(x), ['جديد', 'قديم']);
+    assert.match(await status(x), /أقدم/);
+    assert.ok(x.dialogs.some((m) => m.includes('أقدم')), 'user not told about rollback');
+    await synced(y);
+    assert.deepEqual(await people(y), ['جديد', 'قديم']);
+  }
+
+  // رجوع ثم رفع من جهاز متأخر حتى يتجاوز رقم النسخة: معرّف المخزن يكشفه
+  {
+    const [x, y] = await pair();
+    const snapshot = google.files.f1;
+    await add(x, 'جديد', '500');
+    await synced(x);
+    google.files.f1 = snapshot;
+    for (const n of ['م1', 'م2']) { await add(y, n, '2'); await synced(y); }
+    await synced(x);
+    assert.deepEqual(await people(x), ['جديد', 'قديم', 'م1', 'م2'].sort());
+  }
+
+  // حذف ملف Drive: يُنشأ ملف جديد ويُعامل كمخزن جديد
+  for (const kill of [(g) => { g.trashed.f1 = true; }, (g) => { delete g.files.f1; }]) {
+    const [x, y] = await pair();
+    await add(y, 'ب', '2');
+    await synced(y);
+    kill(google); // x لم ير «ب» بعد
+    await synced(x);
+    assert.ok(google.files.f2);
+    await synced(y);
+    await synced(x);
+    assert.deepEqual(await people(x), ['ب', 'قديم']);
+    assert.deepEqual(await people(y), ['ب', 'قديم']);
+  }
+
+  // رمز عليه بيانات: اختيار وتأكيد قبل أي دمج أو رفع
+  {
+    await fresh();
+    const other = await device();
+    await add(other, 'أحمد', '1');
+    await other.click('#people button.wa');
+    await other.fill('#wa-phone', '0799999999');
+    await other.click('#wa-save');
+    await other.click('#wa-close');
+    await connect(other, URL_);
+    await synced(other);
+    const foreign = await other.inputValue('#sync-code');
+    const me = await device();
+    await add(me, 'سامي', '300');
+    const before = await stored(me, 'debts-ledger-v1');
+    const cloud = google.files.f1;
+    me.choice = 'cancel';
+    await connect(me, foreign);
+    assert.match(me.linkTexts[0], /أحمد[^\n]*\+962799999999/);
+    assert.match(me.linkTexts[0], /بالسحابة: 1 حركة[\s\S]*على هذا الجهاز: 1 حركة/);
+    assert.match(await status(me), /أُلغي/);
+    assert.equal(await stored(me, 'debts-ledger-v1-sync'), null);
+    assert.equal(await stored(me, 'debts-ledger-v1'), before);
+    assert.equal(google.files.f1, cloud);
+    assert.equal(await me.inputValue('#sync-code'), '');
+    // رقم مختلف لنفس الاسم يظهر أيضاً، و«نسخة السحابة» تستبدل وتحتفظ بنسخة
+    await add(me, 'أحمد', '5');
+    await me.click('#people [data-person="أحمد"] + button.wa');
+    await me.fill('#wa-phone', '0781111111');
+    await me.click('#wa-save');
+    await me.click('#wa-close');
+    const mine = await stored(me, 'debts-ledger-v1');
+    me.choice = 'cloud';
+    await connect(me, foreign);
+    assert.match(me.linkTexts[1], /\+962781111111[^\n]*\+962799999999/);
+    await synced(me);
+    assert.deepEqual(await people(me), ['أحمد']);
+    assert.equal(google.files.f1, cloud);
+    assert.equal(await stored(me, 'debts-ledger-v1-before-sync'), mine);
+    assert.ok(await me.locator('#sync-precopy').evaluate((e) => !e.hidden));
+  }
+
+  // رمز فارغ من البيانات: تأكيد قبل الرفع أيضاً
+  {
+    await fresh();
+    const x = await device();
+    await add(x, 'أ', '1');
+    x.answer = false;
+    await connect(x, URL_ + '#' + 'B'.repeat(43));
+    assert.equal(x.dialogs.length, 1);
+    assert.equal(await stored(x, 'debts-ledger-v1-sync'), null);
+    assert.deepEqual(google.files, {});
+  }
+
+  // فصل ثم ربط بنفس الرمز: التعديلات الأحدث تبقى
+  {
+    const [x, y, code] = await pair();
+    await x.click('#sync-disconnect');
+    await y.click('#people [data-person="قديم"]');
+    await y.click('#entries button.del');
+    await add(y, 'ب', '2');
+    await synced(y);
+    x.linkTexts.length = 0;
+    await connect(x, code);
+    await synced(x);
+    assert.deepEqual(await people(x), ['ب']);
+    assert.equal(x.linkTexts.length, 0);
+    // استرجاع نسخة أثناء الفصل: الربط من جديد يسأل ولا يحذف من السحابة بصمت
+    await x.click('#sync-disconnect');
+    await x.setInputFiles('#import-file', file('old.json', [entry('z9', 'نسخة')]));
+    await x.waitForSelector('#undo-import:not([hidden])', { state: 'attached' });
+    await connect(x, code);
+    await synced(x);
+    assert.equal(x.linkTexts.length, 1);
+    assert.deepEqual(await people(x), ['ب', 'نسخة']);
+  }
+
+  // استرجاع والمزامنة مفعّلة: يزامن أولاً، وبلا إنترنت يحذّر
+  {
+    const [x, y] = await pair();
+    await add(y, 'من-الثاني', '2');
+    await synced(y);
+    x.dialogs.length = 0;
+    await x.setInputFiles('#import-file', file('b.json', [entry('z1', 'وحيد')]));
+    await x.waitForSelector('#undo-import:not([hidden])', { state: 'attached' });
+    await synced(x);
+    assert.deepEqual(await people(x), ['وحيد']);
+    assert.ok(!x.dialogs[0].includes('تعذّرت المزامنة'));
+    down = true;
+    x.dialogs.length = 0;
+    x.answer = false;
+    await x.setInputFiles('#import-file', file('c.json', [entry('z2', 'آخر')]));
+    for (let i = 0; i < 50 && !x.dialogs.length; i++) await x.waitForTimeout(100);
+    assert.match(x.dialogs[0], /تعذّرت المزامنة[^\n]*الأخرى/);
+    down = false;
+  }
+
+  // فشل المزامنة ظاهر خارج شاشتها، مع وقت آخر نجاح
+  {
+    const [x] = await pair();
+    assert.ok(await x.locator('#sync-flag').evaluate((e) => e.hidden));
+    down = true;
+    await add(x, 'ب', '2');
+    await x.waitForSelector('#sync-flag:not([hidden])', { timeout: 8000 });
+    const warn = () => x.locator('#menu [data-go="sync"] .warn').evaluate((e) => !e.hidden);
+    assert.ok(await warn());
+    assert.match(await x.textContent('#sync-last'), /آخر مزامنة ناجحة/);
+    await x.click('#sync-flag');
+    assert.ok(await x.locator('#sync-status').isVisible());
+    down = false;
+    await synced(x);
+    assert.ok(await x.locator('#sync-flag').evaluate((e) => e.hidden));
+    assert.ok(!await warn());
+  }
+
+  // لا إنترنت عند الربط: لا يُحفظ شيء
+  {
+    await fresh();
+    const x = await device();
+    down = true;
+    await connect(x, URL_);
+    down = false;
+    assert.match(await status(x), /تعذّر/);
+    assert.equal(await stored(x, 'debts-ledger-v1-sync'), null);
+  }
+
+  // حجم أكبر من الحد: رسالة واضحة
+  {
+    await fresh();
+    const x = await device();
+    await x.evaluate(() => {
+      const entries = [];
+      for (let i = 0; i < 28000; i++) entries.push({ id: 'id' + i + '-abcdefgh', type: 'in', person: 'محمد عبد الله', amount: 1000, date: '2026-01-01', note: 'دفعة شهرية' });
+      localStorage.setItem('debts-ledger-v1', JSON.stringify({ version: 1, salaryFrom: {}, salaries: {}, entries }));
+    });
+    await x.reload();
+    await connect(x, URL_);
+    await x.waitForFunction(() => document.querySelector('#sync-status').textContent.includes('أكبر من الحد'), null, { timeout: 20000 });
+  }
 
   assert.deepEqual(errors, []);
   await browser.close();

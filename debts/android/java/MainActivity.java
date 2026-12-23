@@ -4,11 +4,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.ContactsContract;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -27,9 +30,12 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.UUID;
 
 public class MainActivity extends Activity {
     // أصل وهمي ثابت: يبقى التخزين نفسه بين التحديثات، ولا يخرج أي طلب له إلى الشبكة
@@ -37,11 +43,13 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3;
 
     private WebView web;
+    private boolean pageReady, exportedPending;
     private ValueCallback<Uri[]> fileCallback;
-    private byte[] pendingSave;
+    private String pendingSave; // اسم ملف في cache/pending ينتظر أن يختار المستخدم مكان حفظه
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) pendingSave = state.getString("pendingSave");
         web = new WebView(this);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0F766E);
@@ -64,6 +72,12 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
 
         web.setWebViewClient(new WebViewClient() {
+            // إذا أُعيد إنشاء الشاشة، ننتظر تحميل الصفحة قبل إبلاغها بنجاح الحفظ
+            @Override public void onPageFinished(WebView v, String url) {
+                pageReady = true;
+                if (exportedPending) exported();
+            }
+
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
@@ -116,6 +130,16 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("pendingSave", pendingSave);
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        web.getSettings().setTextZoom(Math.round(c.fontScale * 100));
+    }
+
     @Override public void onBackPressed() {
         web.evaluateJavascript("!!(window.appBack && window.appBack())", handled -> {
             if (!"true".equals(handled)) moveTaskToBack(true);
@@ -136,21 +160,62 @@ public class MainActivity extends Activity {
                 }
             }
         } else if (req == REQ_SAVE) {
-            if (uri != null && pendingSave != null) {
-                try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
-                    out.write(pendingSave);
-                    toast("تم الحفظ");
-                    exported();
-                } catch (Exception e) {
-                    toast("تعذّر حفظ الملف");
-                }
-            }
-            pendingSave = null;
+            if (uri != null) finishSave(uri);
+            clearPending();
         }
     }
 
+    private File pendingDir() {
+        return new File(getCacheDir(), "pending");
+    }
+
+    private void clearPending() {
+        File[] old = pendingDir().listFiles();
+        if (old != null) for (File f : old) f.delete();
+        pendingSave = null;
+    }
+
+    private void finishSave(Uri uri) {
+        File f = pendingSave == null ? null : new File(pendingDir(), pendingSave);
+        boolean opened = false;
+        if (f != null && f.isFile()) {
+            try (InputStream in = new FileInputStream(f);
+                 OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                opened = true;
+                byte[] buf = new byte[65536];
+                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                out.flush();
+            } catch (Exception e) {
+                if (opened) delete(uri); // ملف ناقص أسوأ من لا ملف
+                toast("تعذّر حفظ الملف");
+                return;
+            }
+            toast("تم الحفظ");
+            exported();
+        } else {
+            // لا نحذف إلا المستند الفارغ: قد يكون المستخدم اختار ملفاً قديماً ليستبدله
+            if (isEmpty(uri)) delete(uri);
+            toast("تعذّر الحفظ، أعد التصدير");
+        }
+    }
+
+    private boolean isEmpty(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[] { OpenableColumns.SIZE }, null, null, null)) {
+            return c != null && c.moveToFirst() && !c.isNull(0) && c.getLong(0) == 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void delete(Uri uri) {
+        try {
+            DocumentsContract.deleteDocument(getContentResolver(), uri);
+        } catch (Exception ignored) { }
+    }
+
     private void exported() {
-        web.evaluateJavascript("window.onExported && window.onExported()", null);
+        exportedPending = !pageReady;
+        if (pageReady) web.evaluateJavascript("window.onExported && window.onExported()", null);
     }
 
     private void toast(String text) {
@@ -166,22 +231,51 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** يكتب الملف في cache/shared (بعد حذف السابق) ويعيد رابطه للمشاركة. */
+    /** يكتب الملف في مجلد عشوائي داخل cache/shared ويعيد رابطه للمشاركة. */
     private Uri cacheFile(String name, byte[] bytes) throws IOException {
-        File dir = new File(getCacheDir(), "shared");
-        dir.mkdirs();
-        File[] old = dir.listFiles();
-        if (old != null) for (File f : old) f.delete();
+        File shared = new File(getCacheDir(), "shared");
+        deleteOlderThan(shared, System.currentTimeMillis() - 24L * 60 * 60 * 1000);
+        // مجلد جديد لكل مشاركة: رابط سبق منحه لا يشير أبداً لملف آخر
+        String id = randomId();
+        File dir = new File(shared, id);
+        if (!dir.mkdirs()) throw new IOException("mkdirs");
         File f = new File(dir, safeName(name));
+        write(f, bytes);
+        return new Uri.Builder().scheme("content").authority(getPackageName() + ".files")
+            .appendPath(id).appendPath(f.getName()).build();
+    }
+
+    private static void deleteOlderThan(File dir, long limit) {
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            if (f.isDirectory()) deleteOlderThan(f, limit);
+            // المجلد لا يُحذف إلا إذا صار فارغاً
+            if (f.lastModified() < limit) f.delete();
+        }
+    }
+
+    private static String randomId() {
+        return UUID.randomUUID().toString().replace("-", "");
+    }
+
+    private static void write(File f, byte[] bytes) throws IOException {
         try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(bytes);
         }
-        return new Uri.Builder().scheme("content").authority(getPackageName() + ".files").appendPath(f.getName()).build();
     }
 
+    // يبقي اللاتينية والعربية (حروفاً وحركات وأرقاماً)، دون محارف الاتجاه والفواصل
     private static String safeName(String name) {
-        String n = name.replaceAll("[^A-Za-z0-9._-]", "_");
-        return n.startsWith(".") ? "file" + n : n;
+        String n = name.replaceAll(
+            "[^A-Za-z0-9._\\-\u0621-\u065F\u0660-\u0669\u066E-\u06D3\u06D5\u06F0-\u06FC]", "_");
+        if (n.startsWith(".")) n = "file" + n;
+        if (n.length() > 100) { // حد اسم الملف 255 بايتاً والحرف العربي بايتان
+            int dot = n.lastIndexOf('.');
+            String ext = dot > 0 && n.length() - dot <= 10 ? n.substring(dot) : "";
+            n = n.substring(0, 100 - ext.length()) + ext;
+        }
+        return n.isEmpty() ? "file" : n;
     }
 
     private static Intent sendIntent(Uri uri, String type) {
@@ -201,7 +295,16 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
                 .setTitle(safeName(name))
                 .setPositiveButton("حفظ على الهاتف", (d, w) -> {
-                    pendingSave = bytes;
+                    clearPending();
+                    try {
+                        String id = randomId();
+                        pendingDir().mkdirs();
+                        write(new File(pendingDir(), id), bytes);
+                        pendingSave = id;
+                    } catch (IOException e) {
+                        toast("تعذّر تجهيز الملف");
+                        return;
+                    }
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(type.split(";")[0]).putExtra(Intent.EXTRA_TITLE, safeName(name));
                     try {
@@ -238,6 +341,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(text)));
                 if (!start(new Intent(i).setPackage(pkg(app)))) {
                     toast(("wab".equals(app) ? "واتساب الأعمال" : "واتساب") + " غير مثبت");
+                    if (!start(i)) toast("لا يوجد تطبيق يفتح الرابط");
                 }
             });
         }

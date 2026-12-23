@@ -20,11 +20,16 @@
   var lastAdd = 0;
   var SYNC_CFG = KEY + '-sync';
   var SYNC_BASE = KEY + '-sync-base';
-  var syncBusy = false;
+  var syncRun = null;      // وعد المزامنة الجارية
+  var syncNote = '';       // تنبيه يبقى بعد دمج سحابة تبدلت
+  var noteToShow = '';
+  var BEFORE_SYNC = KEY + '-before-sync';
+  var LAST_SYNC = KEY + '-last-sync';
   var syncAgain = false;
   var syncTimer = null;
   var BEFORE_IMPORT = KEY + '-before-import';
   var LAST_BACKUP = KEY + '-last-backup';
+  var PENDING_BACKUP = KEY + '-pending-backup';
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -258,6 +263,8 @@
     var p = key && L.personBalances(state).filter(function (x) { return x.key === key; })[0];
     $('f-balance').replaceChildren();
     if (p) $('f-balance').append('رصيده الحالي (', el('bdi', '', p.person), '): ', balanceNode(p.balance));
+    var c = key && L.contactFor(state, $('f-person').value);
+    if (c) $('f-balance').append(p ? ' · ' : '', 'مربوط بواتساب ', ltr('+' + c.phone), ' (', el('bdi', '', c.name), ')');
   }
 
   // يُستدعى عند تغيير الشهر أو البيانات كلها، حتى لا نمسح ما يكتبه المستخدم
@@ -300,6 +307,9 @@
     if (!e) { render(); return; }
     editingId = id;
     editingSnapshot = JSON.stringify(e);
+    // رقم كُتب أو اختير لشخص آخر لا يُربط بصاحب هذه الحوالة
+    $('f-phone').value = '';
+    picked = null;
     $('edit-note').textContent = 'أنت تعدّل حوالة ' + e.person + ' بقيمة ' + L.formatAmount(e.amount) + '. للإضافة اضغط إلغاء أولاً.';
     $('edit-note').hidden = false;
     $('form-card').classList.add('editing');
@@ -324,7 +334,11 @@
     if (!e) { render(); return; }
     if (!confirm('حذف حوالة (' + (e.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + e.person + ') بقيمة ' + L.formatAmount(e.amount) + ' بتاريخ ' + e.date + '؟')) return;
     sync();
-    var err = save(L.deleteEntry(state, id));
+    var next = L.deleteEntry(state, id);
+    var key = L.nameKey(e.person), c = L.contactFor(next, e.person);
+    if (c && !next.entries.some(function (x) { return L.nameKey(x.person) === key; }) &&
+        confirm('لم تبق حوالات لـ«' + e.person + '». فك ربط رقم واتساب +' + c.phone + ' أيضاً؟')) next = L.removeContact(next, e.person);
+    var err = save(next);
     if (err) { alert(err); return; }
     if (editingId === id) resetForm();
     render();
@@ -450,11 +464,30 @@
     return btoa(s);
   }
 
-  function exportFile(name, text, type, done) {
-    var finish = function () { if (done) done(); };
+  function backupDone(day) {
+    try { localStorage.setItem(LAST_BACKUP, day); } catch (e) { /* غير مهم */ }
+    render();
+    backupMsg('تم تجهيز النسخة. تأكد أنها انحفظت في ملفاتك.');
+  }
+
+  // معالج دائم: أندرويد قد يعيد إنشاء الصفحة أثناء نافذة الحفظ، فالعملية المعلقة محفوظة في التخزين
+  window.onExported = function () {
+    var day = null;
+    try {
+      day = localStorage.getItem(PENDING_BACKUP);
+      localStorage.removeItem(PENDING_BACKUP);
+    } catch (e) { /* لا تخزين */ }
+    if (day) backupDone(day);
+  };
+
+  function exportFile(name, text, type, isBackup) {
+    var finish = function () { if (isBackup) backupDone(today()); };
     if (A) {
       // التطبيق المثبت يسأل: حفظ أو مشاركة، ثم يبلغنا عند النجاح
-      window.onExported = finish;
+      try {
+        if (isBackup) localStorage.setItem(PENDING_BACKUP, today());
+        else localStorage.removeItem(PENDING_BACKUP);
+      } catch (e) { /* لا تخزين */ }
       A.exportFile(name, type, toBase64(text));
       return;
     }
@@ -474,11 +507,7 @@
   $('export-json').addEventListener('click', function () {
     sync();
     if (corrupt) { backupMsg('البيانات الحالية تالفة، نزّل النسخة التالفة من الأعلى.', true); return; }
-    exportFile('debts-backup-' + today() + '.json', L.serialize(state), 'application/json', function () {
-      try { localStorage.setItem(LAST_BACKUP, today()); } catch (e) { /* غير مهم */ }
-      render();
-      backupMsg('تم تجهيز النسخة. تأكد أنها انحفظت في ملفاتك.');
-    });
+    exportFile('debts-backup-' + today() + '.json', L.serialize(state), 'application/json', true);
   });
   $('alert-download').addEventListener('click', function () {
     exportFile('debts-damaged-' + today() + '.txt', badRaw, 'text/plain');
@@ -504,6 +533,7 @@
     if (!res.ok || !confirm('الرجوع للبيانات التي كانت قبل الاسترجاع؟')) return;
     var err = save(res.state);
     if (err) { backupMsg(err, true); return; }
+    if (!syncConfig()) forgetBase();
     $('undo-import').hidden = true;
     selected = null;
     resetForm();
@@ -524,15 +554,27 @@
     reader.onload = function () {
       var res = L.deserialize(String(reader.result));
       if (!res.ok) { backupMsg(res.error, true); return; }
+      if (!syncConfig() || blocked) { confirmImport(res, true); return; }
+      // نزامن أولاً حتى يشمل الاستبدال حركات الهواتف الأخرى
+      backupMsg('جارٍ المزامنة قبل الاسترجاع…');
+      runSync().then(function (ok) { backupMsg(''); confirmImport(res, ok); });
+    };
+    reader.readAsText(file);
+  });
+
+  function confirmImport(res, synced) {
       sync();
       var lost = Object.keys(state.contacts || {}).filter(function (k) {
         return !Object.prototype.hasOwnProperty.call(res.state.contacts || {}, k);
       }).length;
+      var phones = phoneChanges(res.state, 'وبالملف');
       if (!confirm('سيتم استبدال كل البيانات الحالية (' + state.entries.length +
         ' حركة) ببيانات الملف (' + res.state.entries.length + ' حركة). ' +
         (lost ? 'تنبيه: ' + lost + ' من أرقام واتساب المربوطة غير موجودة في الملف وستُحذف. ' : '') +
         (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') +
-        (syncConfig() ? 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ' : '') + 'متابعة؟')) return;
+        (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
+        (syncConfig() ? 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ' : '') +
+        (synced ? '' : 'تنبيه: تعذّرت المزامنة الآن، فقد تبقى حركات أضيفت مؤخراً على هواتفك الأخرى. ') + 'متابعة؟')) return;
       sync();
       // نحتفظ بالحالي قبل الاستبدال، وإذا كان تالفاً فنسخته محفوظة أصلاً
       var err = '';
@@ -547,6 +589,7 @@
         if (err && wasCorrupt) blocked = true;
       }
       if (err) { backupMsg(err, true); return; }
+      if (!syncConfig()) forgetBase();
       corrupt = false;
       $('alert').hidden = true;
       $('undo-import').hidden = wasCorrupt;
@@ -556,9 +599,7 @@
       resetSalaryForm();
       render();
       backupMsg('تم استرجاع النسخة.');
-    };
-    reader.readAsText(file);
-  });
+  }
 
   /* ---------- تصدير التقارير ---------- */
   function exportReport(ext, type, build) {
@@ -584,6 +625,7 @@
   /* ---------- جهات الاتصال ---------- */
   var picked = null; // آخر جهة اتصال عبّأت حقلي الاسم والرقم في نموذج الحوالة
   var waKey = null;  // مفتاح الشخص في نافذة واتساب
+  var waPicked = null; // آخر جهة اتصال عبّأت حقل الرقم في نافذة واتساب
   var android = C.canTargetApp(navigator.userAgent);
   var picker = !!A || !!(navigator.contacts && navigator.contacts.select);
   var MAX_VCF = 10 * 1024 * 1024;
@@ -620,11 +662,15 @@
     if (!res.ok) return { error: res.error };
     var phone = L.contactFor(res.state, person).phone;
     if (old && old.phone === phone) return { state: next };
-    var name = L.normalizeName(person);
-    if (picked && picked.phone === phone && picked.name && L.nameKey(picked.name) !== L.nameKey(name) &&
-        !confirm('الرقم +' + phone + ' من جهة اتصال «' + picked.name + '». تربطه باسم «' + name + '»؟')) return { state: next };
-    if (old && !confirm('«' + name + '» مربوط بالرقم +' + old.phone + '. تغييره إلى +' + phone + '؟')) return { state: next };
+    if (!confirmLink(L.normalizeName(person), phone, old, picked)) return { state: next };
     return { state: res.state, saved: true };
+  }
+
+  // تأكيد قبل ربط رقم جهة اتصال باسم مختلف، أو تبديل رقم مربوط
+  function confirmLink(name, phone, old, from) {
+    if (from && from.phone === phone && from.name && L.nameKey(from.name) !== L.nameKey(name) &&
+        !confirm('الرقم +' + phone + ' من جهة اتصال «' + from.name + '». تربطه باسم «' + name + '»؟')) return false;
+    return !old || old.phone === phone || confirm('«' + name + '» مربوط بالرقم +' + old.phone + '. تغييره إلى +' + phone + '؟');
   }
 
   // تعديل اسم آخر حوالة لشخص: نعرض نقل رقمه. لا ننقله بصمت حتى لا يصل كشف لغير صاحبه.
@@ -655,7 +701,9 @@
       $('wa-msg').classList.remove('error');
       if (!phone) { contactError(target, 'جهة الاتصال بدون رقم.'); return; }
       usePhone('wa-phone', phone);
+      waPicked = { name: name, phone: L.normalizePhone(phone) };
       renderWaPreview();
+      renderWa();
       $('wa-msg').textContent = (name ? 'من جهة الاتصال «' + name + '». ' : '') + 'تأكد ثم اضغط «ربط الرقم».';
     }
   }
@@ -752,7 +800,7 @@
     var message = X.statementText(waStatement());
     $('wa-message').textContent = message;
     var link = $('wa-chat');
-    var url = c && C.chatUrl(c.phone, c.app, message, android);
+    var url = c && !unsavedPhone(p) && C.chatUrl(c.phone, c.app, message, android);
     if (url) link.href = url;
     else link.removeAttribute('href');
     // رابط intent يجب أن يفتح في نفس النافذة
@@ -760,6 +808,15 @@
     $('wa-app-hint').textContent = !c ? 'اربط رقماً أولاً لفتح محادثته.' : (android || A)
       ? 'سيحاول فتح ' + (c.app === 'wab' ? 'واتساب الأعمال' : 'واتساب') + ' على محادثته. إذا لم يكن مثبتاً قد يفتح المتجر. اضغط إرسال داخل واتساب.'
       : 'هذا الجهاز أو المتصفح لا يسمح للصفحة بتحديد واتساب أو واتساب الأعمال؛ سيفتح الافتراضي. اضغط إرسال داخل واتساب.';
+  }
+
+  // الإرسال يستعمل الرقم المحفوظ؛ إذا اختلفت الخانة عنه نمنعه حتى لا يصل الكشف لرقم قديم
+  function unsavedPhone(p) {
+    var raw = $('wa-phone').value.trim();
+    var c = L.contactFor(state, p.person);
+    if (!raw) return c ? 'خانة الرقم فارغة والمربوط \u2066+' + c.phone + '\u2069. أعد كتابته أو اضغط «فك الربط» أولاً.' : '';
+    if (c && L.normalizePhone(raw) === c.phone) return '';
+    return 'الرقم في الخانة غير محفوظ. اضغط «ربط الرقم» أولاً' + (c ? '.' : ' أو امسح الخانة.');
   }
 
   function waMsg(id, text, isError) {
@@ -774,6 +831,7 @@
     if (!p) { waKey = null; render(); return; }
     var c = L.contactFor(state, p.person);
     $('wa-phone').value = c ? '+' + c.phone : '';
+    waPicked = null;
     $('wa-app').value = c ? c.app : 'wa';
     $('wa-notes').checked = false;
     waMsg('wa-msg', '');
@@ -793,13 +851,23 @@
     waMsg('wa-msg', err || done, !!err);
   }
 
+  // اسم الملف فيه صاحب الكشف والوقت حتى لا يُرفق كشف شخص مكان آخر
+  function statementName(person, ext) {
+    var safe = Array.from(person.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')).slice(0, 40).join('').replace(/^-+|-+$/g, '');
+    var d = new Date();
+    return ['kashf', safe, today(), pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds())]
+      .filter(Boolean).join('-') + '.' + ext;
+  }
+
   function sendFile(ext, type, build) {
     sync();
     var p = waPerson();
     if (!p || corrupt) { render(); return; }
+    var unsaved = unsavedPhone(p);
+    if (unsaved) { waMsg('wa-send-msg', unsaved, true); return; }
     var data = build(waStatement());
     if (!data) { waMsg('wa-send-msg', 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
-    var name = 'kashf-' + today() + '.' + ext;
+    var name = statementName(p.person, ext);
     if (A) {
       var c = L.contactFor(state, p.person);
       A.sendToWhatsApp(name, type, toBase64(data), c ? c.phone : '', c ? c.app : 'wa');
@@ -846,9 +914,15 @@
     // حدث close متأخر؛ قد تكون النافذة فُتحت من جديد
     if (!$('wa-dialog').open) waKey = null;
   });
-  $('wa-phone').addEventListener('input', renderWaPreview);
+  $('wa-phone').addEventListener('input', function () { renderWaPreview(); renderWa(); });
   $('wa-notes').addEventListener('change', renderWa);
   $('wa-save').addEventListener('click', function () {
+    sync();
+    var p = waPerson(), phone = L.normalizePhone($('wa-phone').value);
+    if (p && phone && !confirmLink(p.person, phone, L.contactFor(state, p.person), waPicked)) {
+      waMsg('wa-msg', 'لم يتغير الرقم المربوط.');
+      return;
+    }
     saveContact(function (p) { return L.setContact(state, p.person, $('wa-phone').value, $('wa-app').value); }, 'تم ربط الرقم.');
   });
   $('wa-app').addEventListener('change', function () {
@@ -861,11 +935,17 @@
     saveContact(function (p) { return { ok: true, state: L.removeContact(state, p.person) }; }, 'تم فك الربط.');
     $('wa-phone').value = '';
     renderWaPreview();
+    renderWa();
   });
   $('wa-chat').addEventListener('click', function (e) {
     sync();
     renderWa(); // الرصيد قد يكون تغيّر من نافذة ثانية
-    if (!$('wa-chat').hasAttribute('href')) { e.preventDefault(); return; }
+    if (!$('wa-chat').hasAttribute('href')) {
+      e.preventDefault();
+      var who = waPerson(), unsaved = who && unsavedPhone(who);
+      if (unsaved) waMsg('wa-msg', unsaved, true);
+      return;
+    }
     if (A) {
       e.preventDefault();
       var p = waPerson(), c = p && L.contactFor(state, p.person);
@@ -894,6 +974,19 @@
     $('sync-on').hidden = !cfg;
     $('sync-off').hidden = !!cfg;
     $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
+    var copy = null;
+    try { copy = localStorage.getItem(BEFORE_SYNC); } catch (e) { /* لا تخزين */ }
+    $('sync-precopy').hidden = !copy;
+  }
+  // علامة فشل المزامنة في الأعلى والقائمة، ووقت آخر نجاح
+  function syncHealth(failed) {
+    var linked = !!syncConfig(), at = 0;
+    try { at = Number(localStorage.getItem(LAST_SYNC)) || 0; } catch (e) { /* لا تخزين */ }
+    $('sync-flag').hidden = !(linked && failed);
+    document.querySelector('#menu [data-go="sync"] .warn').hidden = !(linked && failed);
+    $('sync-last').textContent = !linked ? '' : at
+      ? 'آخر مزامنة ناجحة: ' + new Date(at).toLocaleString('ar-JO', { dateStyle: 'short', timeStyle: 'short' })
+      : 'لم تنجح أي مزامنة بعد.';
   }
   function scheduleSync() {
     if (!syncConfig()) return;
@@ -901,67 +994,105 @@
     syncTimer = setTimeout(runSync, 1500);
   }
 
-  function fail(msg) { throw { shown: msg }; }
+  function fail(msg, code) { throw { shown: msg, code: code }; }
   function checkReply(r) {
-    if (r.error === 'forbidden') fail('الرمز لا يطابق صاحب هذا الرابط. الصق رمز المزامنة من جهازك الأول.');
+    if (r.error === 'forbidden') fail('الرمز لا يطابق صاحب هذا الرابط. الصق رمز المزامنة من جهازك الأول.', 'forbidden');
+    if (r.error === 'too-big') fail('السجل أكبر من الحد المسموح للمزامنة. بياناتك محفوظة على هذا الجهاز فقط؛ احفظ نسخة احتياطية.');
     if (r.error && r.error !== 'conflict') fail('خطأ من سكربت جوجل.');
     return r;
+  }
+  function pull(cfg) {
+    return S.call(cfg, { action: 'get' }).then(checkReply).then(function (r) {
+      var cloud = { rev: r.rev, store: r.store || '', state: null };
+      if (!r.data) return cloud;
+      return S.decrypt(cfg.secret, r.data).then(function (text) {
+        var res = L.deserialize(text);
+        if (!res.ok) fail(res.error);
+        cloud.state = res.state;
+        return cloud;
+      }, function () { fail('تعذّر فك التشفير: رمز المزامنة غير صحيح.'); });
+    });
+  }
+
+  // آخر نسخة اتفقنا عليها مع السحابة، مع رقمها ومعرّف مخزنها وبصمة رمزها
+  function readBase(tag) {
+    try {
+      var o = JSON.parse(localStorage.getItem(SYNC_BASE));
+      if (!o) return null;
+      if (o.version) o = { state: o }; // الصيغة القديمة
+      if (o.tag && o.tag !== tag) return null;
+      var res = L.deserialize(JSON.stringify(o.state));
+      return res.ok ? { rev: o.rev || 0, store: o.store || '', tag: o.tag, state: res.state } : null;
+    } catch (e) { return null; }
+  }
+  function writeBase(tag, rev, store, base) {
+    localStorage.setItem(SYNC_BASE, JSON.stringify({ tag: tag, rev: rev, store: store, state: base }));
+  }
+
+  function applyState(next) {
+    var err = save(next);
+    if (err) fail(err);
+    clearTimeout(syncTimer);
+    if (editingId && !find(editingId)) resetForm();
+    if (document.activeElement !== $('salary-input')) resetSalaryForm();
+    render();
   }
 
   // جولة واحدة: اسحب، ادمج، ارفع. تعيد false إذا لزم إعادتها (تغيير من جهاز آخر أو أثناء الانتظار)
   function syncRound(cfg) {
-    var rev;
-    return S.call(cfg, { action: 'get' }).then(checkReply).then(function (r) {
-      rev = r.rev;
-      if (!r.data) return null;
-      return S.decrypt(cfg.secret, r.data).then(function (text) {
-        var res = L.deserialize(text);
-        if (!res.ok) fail(res.error);
-        return res.state;
-      }, function () { fail('تعذّر فك التشفير: رمز المزامنة غير صحيح.'); });
-    }).then(function (remote) {
+    var tag;
+    return S.tag(cfg.secret).then(function (t) {
+      tag = t;
+      return pull(cfg);
+    }).then(function (cloud) {
       if ((syncConfig() || {}).secret !== cfg.secret) return true;
       sync();
       if (blocked) return true;
       var localRaw = lastRaw;
-      var base = null;
+      var saved = readBase(tag);
+      var remote = cloud.state;
+      // السحابة رجعت لنسخة أقدم أو تبدل ملفها: لا نعتبر أي شيء محذوفاً
+      var replaced = !!saved && saved.rev > 0 &&
+        (cloud.rev < saved.rev || !!(saved.store && cloud.store && saved.store !== cloud.store));
       // بدون نسخة محلية أو سحابية لا نعتبر أي شيء محذوفاً
-      if (remote && localRaw !== null) {
-        var saved = L.deserialize(localStorage.getItem(SYNC_BASE));
-        if (saved.ok) base = saved.state;
-      }
+      var base = saved && !replaced && remote && localRaw !== null ? saved.state : null;
       var merged = remote ? L.mergeStates(base, state, remote) : state;
       var push = !remote || !L.sameData(merged, remote)
         ? S.encrypt(cfg.secret, L.serialize(merged)).then(function (data) {
-          return S.call(cfg, { action: 'put', rev: rev, data: data });
+          return S.call(cfg, { action: 'put', rev: cloud.rev, data: data });
         }).then(checkReply)
-        : Promise.resolve({});
+        : Promise.resolve(cloud);
       return push.then(function (r) {
         if (r.error === 'conflict') return false;
         if ((syncConfig() || {}).secret !== cfg.secret) return true;
         sync();
         if (lastRaw !== localRaw) return false;
-        if (!L.sameData(merged, state)) {
-          var err = save(merged);
-          if (err) fail(err);
-          clearTimeout(syncTimer);
-          if (editingId && !find(editingId)) resetForm();
-          if (document.activeElement !== $('salary-input')) resetSalaryForm();
-          render();
+        if (!L.sameData(merged, state)) applyState(merged);
+        writeBase(tag, r.rev, r.store || '', merged);
+        if (replaced) {
+          syncNote = noteToShow = 'تنبيه: النسخة السحابية رجعت لنسخة أقدم أو تبدلت، فدمجناها مع هذا الجهاز بدون حذف. قد تعود حركات محذوفة، راجع سجلك.';
         }
-        localStorage.setItem(SYNC_BASE, L.serialize(merged));
         return true;
       });
     });
   }
 
+  // ربط محفوظ لم ينجح ولا مرة ورُفض رمزه (مثل رابط فقط على هاتف ثانٍ): نحذفه
+  function dropUnusedLink(cfg) {
+    return S.tag(cfg.secret).then(function (tag) {
+      if (readBase(tag) || (syncConfig() || {}).secret !== cfg.secret) return;
+      localStorage.removeItem(SYNC_CFG);
+      renderSync();
+    });
+  }
+
+  // تعيد وعداً: true إذا نجحت المزامنة
   function runSync() {
     var cfg = syncConfig();
-    if (!cfg) return;
-    if (syncBusy) { syncAgain = true; return; }
-    if (blocked) { syncStatus('المزامنة متوقفة حتى تُحل مشكلة البيانات في الأعلى.', true); return; }
-    if (!navigator.onLine) { syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.'); return; }
-    syncBusy = true;
+    if (!cfg) return Promise.resolve(false);
+    if (syncRun) { syncAgain = true; return syncRun; }
+    if (blocked) { syncStatus('المزامنة متوقفة حتى تُحل مشكلة البيانات في الأعلى.', true); syncHealth(true); return Promise.resolve(false); }
+    if (!navigator.onLine) { syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.'); syncHealth(true); return Promise.resolve(false); }
     syncStatus('جارٍ المزامنة…');
     var tries = 0;
     var round = function () {
@@ -971,28 +1102,138 @@
         return round();
       });
     };
-    round().then(function () {
-      if (syncConfig()) syncStatus('✓ تمت المزامنة ' + new Date().toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }));
+    var done = function (ok) {
+      syncRun = null;
+      if (syncAgain) { syncAgain = false; scheduleSync(); }
+      return ok;
+    };
+    syncRun = round().then(function () {
+      if (!syncConfig()) return done(false);
+      try { localStorage.setItem(LAST_SYNC, String(Date.now())); } catch (e) { /* لا تخزين */ }
+      syncStatus('✓ تمت المزامنة ' + new Date().toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }) +
+        (syncNote ? ' — ' + syncNote : ''));
+      syncHealth(false);
+      if (noteToShow) { var note = noteToShow; noteToShow = ''; setTimeout(function () { alert(note); }, 0); }
+      return done(true);
     }, function (e) {
       syncStatus(e && e.shown || 'تعذّرت المزامنة. تأكد من الإنترنت ومن نشر السكربت (Anyone). بياناتك محفوظة على الجهاز.', true);
-    }).then(function () {
-      syncBusy = false;
-      if (syncAgain) { syncAgain = false; scheduleSync(); }
+      syncHealth(true);
+      if (e && e.code === 'forbidden') dropUnusedLink(cfg);
+      return done(false);
+    });
+    return syncRun;
+  }
+
+  /* ---------- الربط ---------- */
+  // نص يأتي من السحابة: سطر واحد وبلا محارف تقلب الاتجاه حتى لا يزوّر نص النافذة
+  function clean(name) {
+    return L.normalizeName(String(name).replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')).slice(0, 40);
+  }
+  function phoneText(phone) { return '\u2066+' + phone + '\u2069'; }
+  // أرقام المصدر المختلفة عن الجهاز؛ المبدّلة أولاً حتى لا يخفيها الاختصار
+  function phoneChanges(other, where) {
+    var mine = state.contacts || {}, theirs = other.contacts || {};
+    var changed = [], added = [];
+    Object.keys(theirs).forEach(function (k) {
+      var old = Object.prototype.hasOwnProperty.call(mine, k) ? mine[k].phone : null;
+      if (old === theirs[k].phone) return;
+      (old ? changed : added).push('• ' + clean(theirs[k].name) + ': ' +
+        (old ? 'على جهازك ' + phoneText(old) + '، ' + where + ' ' : 'رقم جديد ') + phoneText(theirs[k].phone));
+    });
+    var all = changed.concat(added);
+    return all.length > 15 ? all.slice(0, 15).concat('و' + (all.length - 15) + ' أرقام أخرى.') : all;
+  }
+  function linkSummary(remote) {
+    var phones = phoneChanges(remote, 'وبالسحابة');
+    var lines = [
+      'هذا الرمز عليه بيانات. إذا وصلك من شخص آخر اضغط «إلغاء»: بعد الربط يرى صاحبه سجلك ويعدّله.',
+      'بالسحابة: ' + remote.entries.length + ' حركة. على هذا الجهاز: ' + state.entries.length + ' حركة.'
+    ];
+    if (phones.length) {
+      lines.push('أرقام واتساب من السحابة (تأكد منها قبل الإرسال):');
+      lines = lines.concat(phones);
+    }
+    lines.push('«نسخة السحابة»: تستبدل ما على هذا الجهاز (الأنسب لهاتف جديد). «دمج»: يجمع الاثنين، وقد تعود حركات محذوفة.');
+    lines.push('في الحالتين نحتفظ بنسخة من بيانات هذا الجهاز.');
+    return lines.join('\n');
+  }
+  function askLink(remote) {
+    var dialog = $('link-dialog');
+    $('link-text').textContent = linkSummary(remote);
+    dialog.returnValue = '';
+    return new Promise(function (resolve) {
+      dialog.addEventListener('close', function () { resolve(dialog.returnValue); }, { once: true });
+      dialog.showModal();
+    });
+  }
+  ['cloud', 'merge', 'cancel'].forEach(function (choice) {
+    $('link-' + choice).addEventListener('click', function () { $('link-dialog').close(choice); });
+  });
+
+  // لا نحفظ الربط ولا نرفع شيئاً قبل أن يقبل الرابط الرمز ويوافق المستخدم
+  function connect(cfg, pasted) {
+    var tag;
+    var cancelled = function () {
+      $('sync-input').value = '';
+      syncStatus('أُلغي الربط. لم يتغير شيء.');
+    };
+    var link = function () {
+      try {
+        localStorage.removeItem(LAST_SYNC);
+        localStorage.setItem(SYNC_CFG, JSON.stringify(cfg));
+      } catch (e) { fail('تعذّر الحفظ على الجهاز.'); }
+      syncNote = noteToShow = '';
+      $('sync-input').value = '';
+      renderSync();
+      syncHealth(false);
+      runSync();
+    };
+    return S.tag(cfg.secret).then(function (t) {
+      tag = t;
+      return pull(cfg);
+    }).then(function (cloud) {
+      sync();
+      if (blocked) fail('المزامنة متوقفة حتى تُحل مشكلة البيانات في الأعلى.');
+      // رجوع لنفس الرمز: النسخة المشتركة السابقة تكفي للدمج الصحيح
+      if ((readBase(tag) || {}).tag) return link();
+      forgetBase();
+      if (!cloud.state) {
+        if (pasted && state.entries.length && !confirm('هذا رمز جاهز لكن لا بيانات عليه بعد. سيُرفع سجلك (' +
+          state.entries.length + ' حركة) ويستطيع كل من معه الرمز قراءته. لا تتابع إذا وصلك من شخص آخر. متابعة؟')) return cancelled();
+        return link();
+      }
+      return askLink(cloud.state).then(function (choice) {
+        if (choice !== 'cloud' && choice !== 'merge') return cancelled();
+        sync();
+        if (lastRaw !== null) {
+          try { localStorage.setItem(BEFORE_SYNC, L.serialize(state)); }
+          catch (e) { fail('لا توجد مساحة لحفظ نسخة من بياناتك، فلم نربط شيئاً.'); }
+        }
+        if (choice === 'cloud') {
+          applyState(cloud.state);
+          writeBase(tag, cloud.rev, cloud.store, cloud.state);
+        }
+        link();
+      });
     });
   }
 
   $('sync-connect').addEventListener('click', function () {
-    var cfg = S.parseCode($('sync-input').value);
+    var text = $('sync-input').value;
+    var cfg = S.parseCode(text);
     if (!cfg) { syncStatus('الرابط أو الرمز غير صحيح. يجب أن يبدأ بـ https://script.google.com وينتهي بـ /exec', true); return; }
     if (!window.crypto || !crypto.subtle) { syncStatus('هذا المتصفح لا يدعم التشفير. افتح التطبيق عبر https.', true); return; }
-    try {
-      forgetBase();
-      localStorage.setItem(SYNC_CFG, JSON.stringify(cfg));
-    } catch (e) { syncStatus('تعذّر الحفظ على الجهاز.', true); return; }
-    $('sync-input').value = '';
-    renderSync();
-    runSync();
+    var button = $('sync-connect');
+    button.disabled = true;
+    syncStatus('جارٍ المزامنة…');
+    connect(cfg, text.indexOf('#') !== -1).catch(function (e) {
+      syncStatus(e && e.shown || 'تعذّر الربط. يلزم إنترنت ورابط سكربت منشور (Anyone). لم يتغير شيء.', true);
+    }).then(function () { button.disabled = false; });
   });
+  $('sync-precopy').addEventListener('click', function () {
+    exportFile('debts-before-sync-' + today() + '.json', localStorage.getItem(BEFORE_SYNC), 'application/json');
+  });
+  $('sync-flag').addEventListener('click', function () { go('sync'); });
   $('sync-now').addEventListener('click', runSync);
   $('sync-copy').addEventListener('click', function () {
     $('sync-code').select();
@@ -1002,12 +1243,23 @@
   });
   $('sync-disconnect').addEventListener('click', function () {
     if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive. احفظ الرمز أولاً إذا بدك ترجع.')) return;
-    localStorage.removeItem(SYNC_CFG);
-    forgetBase();
-    renderSync();
-    syncStatus('تم الفصل.');
+    var cfg = syncConfig();
+    // نُبقي آخر نسخة مشتركة (مع بصمة الرمز) حتى لا تضيع تعديلات عند إعادة الربط
+    S.tag(cfg.secret).then(function (tag) {
+      var saved = readBase(tag);
+      if (saved && !saved.tag) writeBase(tag, saved.rev, saved.store, saved.state);
+      localStorage.removeItem(SYNC_CFG);
+      syncNote = noteToShow = '';
+      renderSync();
+      syncHealth(false);
+      syncStatus('تم الفصل.');
+    });
   });
   window.addEventListener('online', runSync);
+  window.addEventListener('offline', function () {
+    if (syncConfig()) syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.');
+    syncHealth(true);
+  });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
 
   /* ---------- القائمة ---------- */
@@ -1037,7 +1289,8 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   // زر الرجوع في أندرويد: true إذا استهلكناه
   window.appBack = function () {
-    var dialog = document.querySelector('dialog[open]');
+    // نافذة اختيار جهة الاتصال تفتح فوق نافذة واتساب، فتُغلق أولاً
+    var dialog = document.querySelector('#pick-dialog[open]') || document.querySelector('dialog[open]');
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
     else if (view !== 'home') go('home');
@@ -1062,6 +1315,7 @@
   resetSalaryForm();
   render();
   renderSync();
+  syncHealth(false);
   runSync();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
