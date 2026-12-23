@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zVkiYRtWX6918ZrvWT8O9DltdN9+uhWzSjGbDngZDNs=' 'sha256-/GLrQMWKJK6KcEbmrXx6vd1FqTCRDgGdnN9vqkkibjI='; style-src 'sha256-c3VsyYOPZkK+ACWw1mzdxIG+WBJYWdt4vqg6cFIA3ro='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zVkiYRtWX6918ZrvWT8O9DltdN9+uhWzSjGbDngZDNs=' 'sha256-uLl22j3A8Eo4GOo8em8S7HklrSkBI0OI06DFEGJoGt8='; style-src 'sha256-c3VsyYOPZkK+ACWw1mzdxIG+WBJYWdt4vqg6cFIA3ro='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -820,7 +820,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     lastAdd = Date.now();
     $('form-ok').textContent = (wasEdit ? 'تم حفظ التعديل: ' : 'تمت الإضافة: ') +
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
-      L.formatAmount(L.parseAmount(fields.amount)) + ' بتاريخ ' + fields.date;
+      L.formatAmount(L.parseAmount(fields.amount)) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069';
     render();
   });
 
