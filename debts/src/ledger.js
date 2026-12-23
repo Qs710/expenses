@@ -207,7 +207,7 @@
       .replace(/\uFF0B/g, '+')
       .replace(INVISIBLE, '')
       .replace(/\(0\)/, '')
-      .replace(/[\s().-]/g, '');
+      .replace(/[\s().\/\-\u2010-\u2015\u2212]/g, '');
     if (!/^\+?\d+$/.test(s)) return null;
     var international = s[0] === '+' || s.slice(0, 2) === '00';
     var d = s.replace(/^(\+|00)/, '');
@@ -215,8 +215,15 @@
       if (/^07[789]\d{7}$/.test(d)) return '962' + d.slice(1);
       if (d.slice(0, 3) !== '962') return null;
     }
+    if (d.slice(0, 4) === '9620') d = '962' + d.slice(4);
     if (d.slice(0, 3) === '962') return /^962(7[789]\d{7}|[2356]\d{7})$/.test(d) ? d : null;
     return PHONE_RE.test(d) ? d : null;
+  }
+
+  // لما يكتبه المستخدم فقط (لا للبيانات المحفوظة): صفر الخط الداخلي بعد رمز الدولة خطأ
+  function inputPhone(str) {
+    var d = normalizePhone(str);
+    return d && !/^(20|44|49|90|9[67]\d)0/.test(d) ? d : null;
   }
 
   // المفاتيح من أسماء المستخدم (قد تكون __proto__)، لذلك نبني الكائن بـ fromEntries دائماً
@@ -237,7 +244,7 @@
   function setContact(state, person, phone, app) {
     var name = normalizeName(person), key = nameKey(name);
     if (!key || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
-    var digits = normalizePhone(phone);
+    var digits = inputPhone(phone);
     if (!digits) return fail(state, 'رقم الهاتف غير صحيح. مثال: 0791234567 أو +962791234567');
     if (APPS.indexOf(app) === -1) return fail(state, 'اختر واتساب أو واتساب الأعمال');
     var map = toMap(state.contacts);
@@ -406,6 +413,7 @@
     deserialize: deserialize,
     toCSV: toCSV,
     normalizePhone: normalizePhone,
+    inputPhone: inputPhone,
     contactFor: contactFor,
     setContact: setContact,
     removeContact: removeContact

@@ -108,7 +108,7 @@
     var body = rows.map(function (row) {
       return '<row>' + row.map(function (v) {
         if (v && typeof v === 'object') return '<c s="1"><v>' + v.m / 1000 + '</v></c>';
-        return '<c t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+        return '<c t="inlineStr" s="2"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
       }).join('') + '</row>';
     }).join('');
     return '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
@@ -154,7 +154,7 @@
         rel('rId' + (sheets.length + 1), 'styles', 'styles.xml'))],
       ['xl/styles.xml', head + '<styleSheet xmlns="' + ns + 'spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000"/></numFmts>' +
         '<fonts count="1"><font><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
-        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf numFmtId="164" applyNumberFormat="1"/><xf applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs></styleSheet>'],
     ].concat(sheets.map(function (x, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheet(x[1], x[2])]; })));
   }
 
@@ -222,19 +222,26 @@
   }
 
   // يلف النص على أسطر بدل قطعه؛ الكلمة الأطول من العرض تُقسم
+  function graphemes(s) {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) return Array.from(new Intl.Segmenter().segment(s), function (x) { return x.segment; });
+    return Array.from(s);
+  }
   function wrap(text, width, measure) {
-    var lines = [], line = '';
-    String(text).replace(/\s+/g, ' ').trim().split(' ').forEach(function (word) {
-      var next = line ? line + ' ' + word : word;
-      if (measure(next) <= width) { line = next; return; }
-      if (line) lines.push(line);
-      line = '';
-      Array.from(word).forEach(function (ch) {
-        if (line && measure(line + ch) > width) { lines.push(line); line = ''; }
-        line += ch;
+    var lines = [];
+    String(text).split(/\r?\n/).forEach(function (paragraph) {
+      var line = '';
+      paragraph.replace(/\s+/g, ' ').trim().split(' ').forEach(function (word) {
+        var next = line ? line + ' ' + word : word;
+        if (measure(next) <= width) { line = next; return; }
+        if (line) lines.push(line);
+        line = '';
+        graphemes(word).forEach(function (ch) {
+          if (line && measure(line + ch) > width) { lines.push(line); line = ''; }
+          line += ch;
+        });
       });
+      lines.push(line);
     });
-    lines.push(line);
     return lines;
   }
 
@@ -250,7 +257,8 @@
     var measure = function (s) { return g.measureText(s).width; };
     rows.forEach(function (row) {
       g.font = fontOf(row);
-      row.wrapped = row.cells.map(function (c) { return wrap(c[0], c[2], measure); });
+      // الأرقام لا تُقسم أبداً؛ تُضغط عند الرسم إن لزم
+      row.wrapped = row.cells.map(function (c) { return c[3] ? [String(c[0])] : wrap(c[0], c[2], measure); });
       var count = Math.max.apply(null, row.wrapped.map(function (l) { return l.length; }));
       row.step = row.style === 'title' ? 48 : LINE;
       row.height = (isBig(row) ? ROW * 2 : ROW) + (count - 1) * row.step;
@@ -273,9 +281,14 @@
       g.fillStyle = isBig(row) ? '#0f766e' : '#1f2a37';
       row.cells.forEach(function (c, i) {
         // الأرقام من اليسار لليمين حتى تبقى إشارة السالب في مكانها
-        g.direction = c[3] ? 'ltr' : 'rtl';
         g.textAlign = 'right';
-        row.wrapped[i].forEach(function (text, n) { g.fillText(text, c[1], first + n * row.step); });
+        row.wrapped[i].forEach(function (text, n) {
+          var ltr = c[3] || !/[\u0590-\u08FF\uFB1D-\uFEFC]/.test(text);
+          g.direction = ltr ? 'ltr' : 'rtl';
+          // داخل نص عربي: أرقام الهواتف ونحوها تبقى بترتيبها
+          if (!ltr) text = text.replace(/\+?\d(?:[\d ()+\-]*\d)?/g, '\u2066$&\u2069');
+          g.fillText(text, c[1], first + n * row.step, c[2]);
+        });
       });
       g.fillStyle = '#e2ded4';
       g.fillRect(M, y + row.height - 1, W - 2 * M, 1);

@@ -107,15 +107,19 @@ test('submit after midnight uses the new day without any resume event', async (p
   await page.fill('#f-amount', '5');
   await page.clock.setFixedTime(new Date('2026-12-31T00:01:00'));
   await page.click('#f-submit');
+  // لا حفظ بتاريخ لم يره المستخدم: نعرض التاريخ الجديد ثم يؤكد
+  assert.strictEqual(await page.inputValue('#f-date'), '2026-12-31');
+  await page.click('#f-submit');
   assert.strictEqual((await stored(page)).entries[0].date, '2026-12-31');
 });
 
-test('after an old transfer the next one is dated today, and an old date is flagged', async (page) => {
+test('after an old transfer the next one stays in the shown month and is flagged', async (page) => {
   await page.clock.setFixedTime(new Date('2026-12-15T10:00:00'));
   await page.reload();
   assert.strictEqual(await page.locator('#f-date-warn').isVisible(), false);
   await add(page, { person: 'قديم', amount: '1', date: '2026-10-15' });
-  assert.strictEqual(await page.inputValue('#f-date'), '2026-12-15');
+  assert.strictEqual(await page.inputValue('#f-date'), '2026-10-01');
+  assert.strictEqual(await page.locator('#f-date-warn').isVisible(), true);
   await setMonth(page, '2026-10');
   assert.strictEqual(await page.inputValue('#f-date'), '2026-10-01');
   assert.strictEqual(await page.locator('#f-date-warn').isVisible(), true);
@@ -847,6 +851,50 @@ test('backup date is recorded when the save finishes after a page reload', async
   await page.click('#export-xlsx');
   await page.evaluate(() => window.onExported());
   assert.strictEqual(await page.evaluate(() => localStorage.getItem('debts-ledger-v1-last-backup')), null);
+});
+
+test('leaving an edit cancels it, back does not quit the app', async (page) => {
+  await add(page, { person: 'خالد', amount: '5' });
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="entries"]');
+  await page.click('#entries button.edit');
+  assert.strictEqual(await page.evaluate(() => window.appBack()), true);
+  assert.strictEqual(await page.locator('#entries').isVisible(), true);
+  await page.click('#entries button.edit');
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="people"]');
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="home"]');
+  assert.strictEqual(await page.locator('#f-cancel').isVisible(), false);
+  assert.strictEqual(await page.inputValue('#f-person'), '');
+});
+
+test('a different spelling of an existing name asks before merging', async (page) => {
+  await add(page, { person: 'منى', amount: '5' });
+  page.confirmAnswer = false;
+  await add(page, { person: 'مني', amount: '7' });
+  assert.strictEqual((await stored(page)).entries.length, 1);
+  page.confirmAnswer = true;
+});
+
+test('typed phones: internal zero after a foreign code is rejected, dashes and slashes accepted', async (page) => {
+  const r = await page.evaluate(() => ['+966 050 123 4567', '+962 079 123 4567', '079/123-4567', '079\u2011123\u20114567'].map((s) => window.Ledger.inputPhone(s)));
+  assert.deepStrictEqual(r, [null, '962791234567', '962791234567', '962791234567']);
+});
+
+test('search shows results in pages', async (page) => {
+  await page.evaluate(() => {
+    const entries = [];
+    for (let i = 0; i < 250; i++) entries.push({ id: 'id' + i, type: 'in', person: 'محمد', amount: 1000, date: '2026-01-01', note: '' });
+    localStorage.setItem('debts-ledger-v1', JSON.stringify({ version: 1, salaryFrom: {}, salaries: {}, entries }));
+  });
+  await page.reload();
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="entries"]');
+  await page.fill('#filter', 'محمد');
+  assert.strictEqual(await page.locator('#entries .entry').count(), 100);
+  await page.click('#entries .more');
+  assert.strictEqual(await page.locator('#entries .entry').count(), 200);
 });
 
 // ---------- runner ----------

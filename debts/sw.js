@@ -5,8 +5,12 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener('message',e=>{if(e.data==='recache')e.waitUntil(caches.open(C).then(c=>c.addAll(F)).catch(()=>{}))});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
-  e.respondWith(fetch(e.request).then(r=>{
+  const cached=()=>caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==='navigate'?c.match('./index.html'):undefined)));
+  const net=fetch(e.request).then(r=>{
     if(r.ok){const copy=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(e.request,copy)))}
     return r;
-  }).catch(()=>caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==='navigate'?c.match('./index.html'):Response.error())))));
+  });
+  // شبكة معلّقة أو خطأ من الخادم: نفتح من المخزَّن
+  const slow=new Promise(done=>setTimeout(()=>cached().then(r=>{if(r)done(r)}),4000));
+  e.respondWith(Promise.race([net.then(r=>r.ok?r:cached().then(c=>c||r)),slow]).catch(()=>cached().then(r=>r||Response.error())));
 });

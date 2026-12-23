@@ -96,7 +96,7 @@ dialog .row+.hint{margin-top:10px}
 
 header{position:sticky;top:0;z-index:5}
 header h1{flex:1 0 auto;white-space:nowrap}
-#sync-flag{background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
+#sync-flag{display:block;width:100%;margin-bottom:12px;background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
 #menu-btn{order:-1;background:none;border:0;color:#fff;font-size:26px;line-height:1;min-width:44px;padding:0}
 html[data-side=left] #menu-btn{order:9}
 #menu-shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
@@ -104,3 +104,8 @@ html[data-side=left] #menu-btn{order:9}
 html[data-side=left] #menu{right:auto;left:0}
 #menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;margin-bottom:2px}
 #menu button[aria-current=page]{background:var(--accl);font-weight:700}
+@media (max-width:479px){header{padding:10px 8px;gap:6px}header h1{font-size:clamp(16px,5vw,21px)}#menu-btn{min-width:38px}.month input{width:148px;font-size:14px;padding:6px}}
+.dlg-head .btn{flex:none;white-space:nowrap}
+.check input{flex:none}
+#form-card{scroll-margin-top:80px}
+.more{display:block;width:100%;margin-top:8px}

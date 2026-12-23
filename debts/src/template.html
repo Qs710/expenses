@@ -17,7 +17,6 @@
 <header>
   <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
-  <button type="button" id="sync-flag" title="تعذّرت المزامنة" aria-label="تعذّرت المزامنة، افتح شاشة المزامنة" hidden>⚠ المزامنة</button>
   <label class="month"><span class="sr">الشهر</span> <input type="month" id="month"></label>
 </header>
 <div id="menu-shade" hidden></div>
@@ -31,6 +30,7 @@
   <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
 </nav>
 <main>
+  <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
   <noscript><p class="alert">التطبيق يحتاج تفعيل JavaScript.</p></noscript>
   <div id="alert" class="alert" role="alert" hidden>
     <p id="alert-text"></p>
@@ -65,8 +65,8 @@
       <label>نوع الحوالة
         <select id="f-type">
           <option value="">اختر النوع…</option>
-          <option value="in">استلمت حوالة (دين عليّ، أو سداد إلي)</option>
-          <option value="out">حوّلت لشخص (دين إلي، أو سداد عليّ)</option>
+          <option value="in">استلمت (عليّ، أو سداد إلي)</option>
+          <option value="out">حوّلت (إلي، أو سداد عليّ)</option>
         </select>
       </label>
       <label>اسم الشخص <input type="text" id="f-person" list="people-list" autocomplete="off" maxlength="100"></label>

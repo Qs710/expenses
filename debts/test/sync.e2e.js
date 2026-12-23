@@ -335,6 +335,18 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     assert.equal(await stored(x, 'debts-ledger-v1-sync'), null);
   }
 
+  // استرجاع نسخة قديمة بعد تلف التخزين لا يحذف من السحابة
+  {
+    await fresh();
+    const x = await device();
+    await connect(x, URL_);
+    await x.evaluate(() => localStorage.setItem('debts-ledger-v1', '{garbage'));
+    await x.reload();
+    await x.setInputFiles('#import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, salaryFrom: {}, salaries: {}, entries: [] })) });
+    await x.waitForFunction(() => !localStorage.getItem('debts-ledger-v1').startsWith('{garbage'));
+    assert.equal(await stored(x, 'debts-ledger-v1-sync-base'), null);
+  }
+
   // حجم أكبر من الحد: رسالة واضحة
   {
     await fresh();
@@ -346,7 +358,7 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     });
     await x.reload();
     await connect(x, URL_);
-    await x.waitForFunction(() => document.querySelector('#sync-status').textContent.includes('أكبر من الحد'), null, { timeout: 20000 });
+    await x.waitForFunction(() => document.querySelector('#sync-status').textContent.match(/أكبر من (الحد|مساحة)/), null, { timeout: 20000 });
   }
 
   assert.deepEqual(errors, []);
