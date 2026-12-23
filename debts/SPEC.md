@@ -6,6 +6,7 @@
 ## الملفات
 - `src/ledger.js` منطق صرف بلا DOM. UMD: `module.exports` في node و `window.Ledger` في المتصفح.
 - `src/app.js`, `src/style.css`, `src/template.html` (فيه `/*STYLE*/`, `/*LEDGER*/`, `/*APP*/`).
+- `src/sync.js` تشفير ونقل المزامنة، و`apps-script.gs` الطرف السحابي (استثناء «بلا طلبات خارجية»: script.google.com فقط عند تفعيل المزامنة).
 - `build.js` يدمج الثلاثة في `index.html` واحد (يُفتح أيضاً من file://). `node build.js`.
 - `manifest.json`, `sw.js`, أيقونات (انسخ `../icon-192.png`, `../icon-512.png`). تنبيه: `../sw.js` يحذف كل cache غير `ledger-v1`، وsw الديون يجب أن يحذف فقط caches تبدأ بـ `debts-`.
 

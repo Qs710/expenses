@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   var L = window.Ledger;
+  var S = window.Sync;
   var KEY = 'debts-ledger-v1';
   var BAD_PREFIX = KEY + '-corrupt-';
   var MAX_IMPORT = 10 * 1024 * 1024;
@@ -14,6 +15,11 @@
   var selected = null;     // مفتاح الشخص المعروضة حركاته
   var corrupt = false;
   var lastAdd = 0;
+  var SYNC_CFG = KEY + '-sync';
+  var SYNC_BASE = KEY + '-sync-base';
+  var syncBusy = false;
+  var syncAgain = false;
+  var syncTimer = null;
   var BEFORE_IMPORT = KEY + '-before-import';
   var LAST_BACKUP = KEY + '-last-backup';
 
@@ -107,6 +113,7 @@
     state = next;
     // التراجع عن الاسترجاع يمسح ما أُدخل بعده، فنخفيه عند أول تعديل لاحق
     $('undo-import').hidden = true;
+    scheduleSync();
     return '';
   }
 
@@ -457,6 +464,7 @@
     if (!confirm('البدء بسجل فارغ؟ النسخة التالفة تبقى محفوظة.')) return;
     blocked = false;
     corrupt = false;
+    forgetBase();
     var err = save(L.emptyState());
     if (err) { alert(err); return; }
     $('alert').hidden = true;
@@ -492,7 +500,8 @@
       sync();
       if (!confirm('سيتم استبدال كل البيانات الحالية (' + state.entries.length +
         ' حركة) ببيانات الملف (' + res.state.entries.length + ' حركة). ' +
-        (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') + 'متابعة؟')) return;
+        (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') +
+        (syncConfig() ? 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ' : '') + 'متابعة؟')) return;
       sync();
       // نحتفظ بالحالي قبل الاستبدال، وإذا كان تالفاً فنسخته محفوظة أصلاً
       var err = '';
@@ -520,6 +529,138 @@
     reader.readAsText(file);
   });
 
+  /* ---------- المزامنة ---------- */
+  function syncConfig() {
+    try { return JSON.parse(localStorage.getItem(SYNC_CFG)); } catch (e) { return null; }
+  }
+  function forgetBase() {
+    try { localStorage.removeItem(SYNC_BASE); } catch (e) { /* لا تخزين */ }
+  }
+  function syncStatus(text, isError) {
+    $('sync-status').textContent = text;
+    $('sync-status').classList.toggle('error', !!isError);
+  }
+  function renderSync() {
+    var cfg = syncConfig();
+    $('sync-on').hidden = !cfg;
+    $('sync-off').hidden = !!cfg;
+    $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
+  }
+  function scheduleSync() {
+    if (!syncConfig()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(runSync, 1500);
+  }
+
+  function fail(msg) { throw { shown: msg }; }
+  function checkReply(r) {
+    if (r.error === 'forbidden') fail('الرمز لا يطابق صاحب هذا الرابط. الصق رمز المزامنة من جهازك الأول.');
+    if (r.error && r.error !== 'conflict') fail('خطأ من سكربت جوجل.');
+    return r;
+  }
+
+  // جولة واحدة: اسحب، ادمج، ارفع. تعيد false إذا لزم إعادتها (تغيير من جهاز آخر أو أثناء الانتظار)
+  function syncRound(cfg) {
+    var rev;
+    return S.call(cfg, { action: 'get' }).then(checkReply).then(function (r) {
+      rev = r.rev;
+      if (!r.data) return null;
+      return S.decrypt(cfg.secret, r.data).then(function (text) {
+        var res = L.deserialize(text);
+        if (!res.ok) fail(res.error);
+        return res.state;
+      }, function () { fail('تعذّر فك التشفير: رمز المزامنة غير صحيح.'); });
+    }).then(function (remote) {
+      if ((syncConfig() || {}).secret !== cfg.secret) return true;
+      sync();
+      if (blocked) return true;
+      var localRaw = lastRaw;
+      var base = null;
+      // بدون نسخة محلية أو سحابية لا نعتبر أي شيء محذوفاً
+      if (remote && localRaw !== null) {
+        var saved = L.deserialize(localStorage.getItem(SYNC_BASE));
+        if (saved.ok) base = saved.state;
+      }
+      var merged = remote ? L.mergeStates(base, state, remote) : state;
+      var push = !remote || !L.sameData(merged, remote)
+        ? S.encrypt(cfg.secret, L.serialize(merged)).then(function (data) {
+          return S.call(cfg, { action: 'put', rev: rev, data: data });
+        }).then(checkReply)
+        : Promise.resolve({});
+      return push.then(function (r) {
+        if (r.error === 'conflict') return false;
+        if ((syncConfig() || {}).secret !== cfg.secret) return true;
+        sync();
+        if (lastRaw !== localRaw) return false;
+        if (!L.sameData(merged, state)) {
+          var err = save(merged);
+          if (err) fail(err);
+          clearTimeout(syncTimer);
+          if (editingId && !find(editingId)) resetForm();
+          if (document.activeElement !== $('salary-input')) resetSalaryForm();
+          render();
+        }
+        localStorage.setItem(SYNC_BASE, L.serialize(merged));
+        return true;
+      });
+    });
+  }
+
+  function runSync() {
+    var cfg = syncConfig();
+    if (!cfg) return;
+    if (syncBusy) { syncAgain = true; return; }
+    if (blocked) { syncStatus('المزامنة متوقفة حتى تُحل مشكلة البيانات في الأعلى.', true); return; }
+    if (!navigator.onLine) { syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.'); return; }
+    syncBusy = true;
+    syncStatus('جارٍ المزامنة…');
+    var tries = 0;
+    var round = function () {
+      return syncRound(cfg).then(function (done) {
+        if (done) return;
+        if (++tries >= 4) fail('البيانات تتغير من جهاز آخر، حاول بعد قليل.');
+        return round();
+      });
+    };
+    round().then(function () {
+      if (syncConfig()) syncStatus('✓ تمت المزامنة ' + new Date().toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }));
+    }, function (e) {
+      syncStatus(e && e.shown || 'تعذّرت المزامنة. تأكد من الإنترنت ومن نشر السكربت (Anyone). بياناتك محفوظة على الجهاز.', true);
+    }).then(function () {
+      syncBusy = false;
+      if (syncAgain) { syncAgain = false; scheduleSync(); }
+    });
+  }
+
+  $('sync-connect').addEventListener('click', function () {
+    var cfg = S.parseCode($('sync-input').value);
+    if (!cfg) { syncStatus('الرابط أو الرمز غير صحيح. يجب أن يبدأ بـ https://script.google.com وينتهي بـ /exec', true); return; }
+    if (!window.crypto || !crypto.subtle) { syncStatus('هذا المتصفح لا يدعم التشفير. افتح التطبيق عبر https.', true); return; }
+    try {
+      forgetBase();
+      localStorage.setItem(SYNC_CFG, JSON.stringify(cfg));
+    } catch (e) { syncStatus('تعذّر الحفظ على الجهاز.', true); return; }
+    $('sync-input').value = '';
+    renderSync();
+    runSync();
+  });
+  $('sync-now').addEventListener('click', runSync);
+  $('sync-copy').addEventListener('click', function () {
+    $('sync-code').select();
+    var done = function () { syncStatus('تم نسخ الرمز.'); };
+    if (navigator.clipboard) navigator.clipboard.writeText($('sync-code').value).then(done, function () {});
+    else if (document.execCommand('copy')) done();
+  });
+  $('sync-disconnect').addEventListener('click', function () {
+    if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive. احفظ الرمز أولاً إذا بدك ترجع.')) return;
+    localStorage.removeItem(SYNC_CFG);
+    forgetBase();
+    renderSync();
+    syncStatus('تم الفصل.');
+  });
+  window.addEventListener('online', runSync);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
+
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY && e.key !== null) return;
@@ -535,6 +676,8 @@
   resetForm();
   resetSalaryForm();
   render();
+  renderSync();
+  runSync();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
   if (location.protocol === 'https:' || location.protocol === 'http:') {

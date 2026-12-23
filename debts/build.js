@@ -10,19 +10,21 @@ const hash = s => "'sha256-" + crypto.createHash('sha256').update(s, 'utf8').dig
 
 const style = inline('style.css', 'style');
 const ledger = inline('ledger.js', 'script');
+const sync = inline('sync.js', 'script');
 const app = inline('app.js', 'script');
 
 const parts = {
   '/*STYLE_HASH*/': hash(style),
-  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(app),
+  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(sync) + ' ' + hash(app),
   '/*STYLE*/': style,
   '/*LEDGER*/': ledger,
+  '/*SYNC*/': sync,
   '/*APP*/': app
 };
 let html = read('template.html');
 for (const key of Object.keys(parts)) {
   if (!html.includes(key)) throw new Error('missing placeholder ' + key);
 }
-html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|APP)\*\//g, m => parts[m]);
+html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|SYNC|APP)\*\//g, m => parts[m]);
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('index.html', Buffer.byteLength(html), 'bytes');

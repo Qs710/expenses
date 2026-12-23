@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src /*SCRIPT_HASHES*/; style-src /*STYLE_HASH*/; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src /*SCRIPT_HASHES*/; style-src /*STYLE_HASH*/; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -87,8 +87,29 @@
   </section>
 
   <section class="card">
+    <h2>المزامنة مع جوجل</h2>
+    <p id="sync-status" class="msg" role="status"></p>
+    <div id="sync-off">
+      <p class="hint">بدون تسجيل دخول. أول جهاز: الصق رابط Web app من Apps Script. باقي الأجهزة: الصق «رمز المزامنة». لا تلصق رمزاً من شخص آخر.</p>
+      <div class="row">
+        <input type="text" id="sync-input" dir="ltr" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="رابط أو رمز المزامنة">
+        <button type="button" id="sync-connect" class="btn">ربط</button>
+      </div>
+    </div>
+    <div id="sync-on" hidden>
+      <p class="hint">رمز المزامنة سرّي: اللي معه يقدر يشوف ديونك ويعدّلها. احفظه عندك، وبدونه لا تُفتح النسخة السحابية.</p>
+      <input type="text" id="sync-code" dir="ltr" readonly aria-label="رمز المزامنة">
+      <div class="row wrap">
+        <button type="button" id="sync-now" class="btn">مزامنة الآن</button>
+        <button type="button" id="sync-copy" class="btn ghost">نسخ الرمز</button>
+        <button type="button" id="sync-disconnect" class="btn ghost">فصل</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>النسخ الاحتياطي</h2>
-    <p class="hint">بياناتك محفوظة على هذا الجهاز فقط وبدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
+    <p class="hint">بياناتك محفوظة على هذا الجهاز بدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
     <p id="last-backup" class="hint"></p>
     <div class="row wrap">
       <button type="button" id="export-json" class="btn">حفظ نسخة احتياطية</button>
@@ -101,6 +122,7 @@
   </section>
 </main>
 <script>/*LEDGER*/</script>
+<script>/*SYNC*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

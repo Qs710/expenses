@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zVkiYRtWX6918ZrvWT8O9DltdN9+uhWzSjGbDngZDNs=' 'sha256-uLl22j3A8Eo4GOo8em8S7HklrSkBI0OI06DFEGJoGt8='; style-src 'sha256-c3VsyYOPZkK+ACWw1mzdxIG+WBJYWdt4vqg6cFIA3ro='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jBt06CXQzVKWByxl8xN+C8b162/DfsESpEUYgvuqEzI=' 'sha256-bawAIA0uSDaf6eF+DjCeqYpx5+5ADTfm1KdOPVOkVIQ=' 'sha256-CV7fKu909MhuZ8tzfmjmbcTQW76zYNO79SUU6avkFRY='; style-src 'sha256-c3VsyYOPZkK+ACWw1mzdxIG+WBJYWdt4vqg6cFIA3ro='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -159,8 +159,29 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   </section>
 
   <section class="card">
+    <h2>المزامنة مع جوجل</h2>
+    <p id="sync-status" class="msg" role="status"></p>
+    <div id="sync-off">
+      <p class="hint">بدون تسجيل دخول. أول جهاز: الصق رابط Web app من Apps Script. باقي الأجهزة: الصق «رمز المزامنة». لا تلصق رمزاً من شخص آخر.</p>
+      <div class="row">
+        <input type="text" id="sync-input" dir="ltr" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="رابط أو رمز المزامنة">
+        <button type="button" id="sync-connect" class="btn">ربط</button>
+      </div>
+    </div>
+    <div id="sync-on" hidden>
+      <p class="hint">رمز المزامنة سرّي: اللي معه يقدر يشوف ديونك ويعدّلها. احفظه عندك، وبدونه لا تُفتح النسخة السحابية.</p>
+      <input type="text" id="sync-code" dir="ltr" readonly aria-label="رمز المزامنة">
+      <div class="row wrap">
+        <button type="button" id="sync-now" class="btn">مزامنة الآن</button>
+        <button type="button" id="sync-copy" class="btn ghost">نسخ الرمز</button>
+        <button type="button" id="sync-disconnect" class="btn ghost">فصل</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>النسخ الاحتياطي</h2>
-    <p class="hint">بياناتك محفوظة على هذا الجهاز فقط وبدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
+    <p class="hint">بياناتك محفوظة على هذا الجهاز بدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
     <p id="last-backup" class="hint"></p>
     <div class="row wrap">
       <button type="button" id="export-json" class="btn">حفظ نسخة احتياطية</button>
@@ -368,6 +389,50 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
   }
 
+  /* ---------- دمج جهازين ---------- */
+  // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
+  // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
+  function mergeMaps(base, local, remote) {
+    var out = new Map();
+    var keys = new Set(Array.from(local.keys()).concat(Array.from(remote.keys())));
+    keys.forEach(function (k) {
+      var b = base.get(k), l = local.get(k), r = remote.get(k);
+      var same = function (x, y) { return JSON.stringify(x) === JSON.stringify(y); };
+      var v = same(l, b) ? r : same(r, b) ? l : l === undefined ? r : l;
+      if (v !== undefined) out.set(k, v);
+    });
+    return out;
+  }
+
+  function byId(state) {
+    return new Map((state ? state.entries : []).map(function (e) {
+      // ترتيب مفاتيح ثابت حتى تصح المقارنة
+      return [e.id, { id: e.id, type: e.type, person: e.person, amount: e.amount, date: e.date, note: e.note }];
+    }));
+  }
+
+  function toMap(o) { return new Map(Object.entries(o || {})); }
+
+  function mergeStates(base, local, remote) {
+    var salary = function (k) {
+      return Object.fromEntries(mergeMaps(toMap(base && base[k]), toMap(local[k]), toMap(remote[k])));
+    };
+    return {
+      version: 1,
+      salaryFrom: salary('salaryFrom'),
+      salaries: salary('salaries'),
+      entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
+    };
+  }
+
+  function canonical(state) {
+    var sorted = function (o) { return Object.keys(o).sort().map(function (k) { return [k, o[k]]; }); };
+    var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries]);
+  }
+
+  function sameData(a, b) { return canonical(a) === canonical(b); }
+
   function serialize(state) { return JSON.stringify(state); }
 
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -453,15 +518,82 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     personBalances: personBalances,
     totals: totals,
     monthSummary: monthSummary,
+    mergeStates: mergeStates,
+    sameData: sameData,
     serialize: serialize,
     deserialize: deserialize,
     toCSV: toCSV
   };
 });
 </script>
+<script>/* المزامنة: تشفير على الجهاز + نقل إلى Apps Script. بدون DOM. */
+(function (root) {
+  'use strict';
+  var URL_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
+  var SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
+
+  function toB64(bytes) {
+    var s = '', i;
+    for (i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function digest(text) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); }
+
+  function newSecret() {
+    return toB64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // النص الملصوق: رابط فقط (أول جهاز) أو رابط#مفتاح (باقي الأجهزة)
+  function parseCode(text) {
+    var parts = String(text).replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '').split('#');
+    if (parts.length > 2 || !URL_RE.test(parts[0])) return null;
+    if (parts.length === 2 && !SECRET_RE.test(parts[1])) return null;
+    return { url: parts[0], secret: parts[1] || newSecret() };
+  }
+
+  function aesKey(secret) {
+    return digest('key:' + secret).then(function (h) {
+      return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    });
+  }
+
+  function encrypt(secret, text) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return aesKey(secret).then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(text));
+    }).then(function (buf) { return toB64(iv) + '.' + toB64(new Uint8Array(buf)); });
+  }
+
+  function decrypt(secret, data) {
+    var parts = String(data).split('.');
+    return aesKey(secret).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(parts[0]) }, k, fromB64(parts[1]));
+    }).then(function (buf) { return new TextDecoder().decode(buf); });
+  }
+
+  function call(cfg, body) {
+    var abort = new AbortController();
+    var timer = setTimeout(function () { abort.abort(); }, 30000);
+    return digest('id:' + cfg.secret).then(function (h) {
+      body.id = Array.from(new Uint8Array(h), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+      // text/plain يبقي الطلب «بسيطاً» لأن Apps Script لا يرد على preflight
+      return fetch(cfg.url, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body), credentials: 'omit', signal: abort.signal
+      });
+    }).then(function (r) {
+      return r.json();
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  root.Sync = { parseCode: parseCode, encrypt: encrypt, decrypt: decrypt, call: call };
+})(window);
+</script>
 <script>(function () {
   'use strict';
   var L = window.Ledger;
+  var S = window.Sync;
   var KEY = 'debts-ledger-v1';
   var BAD_PREFIX = KEY + '-corrupt-';
   var MAX_IMPORT = 10 * 1024 * 1024;
@@ -475,6 +607,11 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   var selected = null;     // مفتاح الشخص المعروضة حركاته
   var corrupt = false;
   var lastAdd = 0;
+  var SYNC_CFG = KEY + '-sync';
+  var SYNC_BASE = KEY + '-sync-base';
+  var syncBusy = false;
+  var syncAgain = false;
+  var syncTimer = null;
   var BEFORE_IMPORT = KEY + '-before-import';
   var LAST_BACKUP = KEY + '-last-backup';
 
@@ -568,6 +705,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     state = next;
     // التراجع عن الاسترجاع يمسح ما أُدخل بعده، فنخفيه عند أول تعديل لاحق
     $('undo-import').hidden = true;
+    scheduleSync();
     return '';
   }
 
@@ -918,6 +1056,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     if (!confirm('البدء بسجل فارغ؟ النسخة التالفة تبقى محفوظة.')) return;
     blocked = false;
     corrupt = false;
+    forgetBase();
     var err = save(L.emptyState());
     if (err) { alert(err); return; }
     $('alert').hidden = true;
@@ -953,7 +1092,8 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
       sync();
       if (!confirm('سيتم استبدال كل البيانات الحالية (' + state.entries.length +
         ' حركة) ببيانات الملف (' + res.state.entries.length + ' حركة). ' +
-        (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') + 'متابعة؟')) return;
+        (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') +
+        (syncConfig() ? 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ' : '') + 'متابعة؟')) return;
       sync();
       // نحتفظ بالحالي قبل الاستبدال، وإذا كان تالفاً فنسخته محفوظة أصلاً
       var err = '';
@@ -981,6 +1121,138 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     reader.readAsText(file);
   });
 
+  /* ---------- المزامنة ---------- */
+  function syncConfig() {
+    try { return JSON.parse(localStorage.getItem(SYNC_CFG)); } catch (e) { return null; }
+  }
+  function forgetBase() {
+    try { localStorage.removeItem(SYNC_BASE); } catch (e) { /* لا تخزين */ }
+  }
+  function syncStatus(text, isError) {
+    $('sync-status').textContent = text;
+    $('sync-status').classList.toggle('error', !!isError);
+  }
+  function renderSync() {
+    var cfg = syncConfig();
+    $('sync-on').hidden = !cfg;
+    $('sync-off').hidden = !!cfg;
+    $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
+  }
+  function scheduleSync() {
+    if (!syncConfig()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(runSync, 1500);
+  }
+
+  function fail(msg) { throw { shown: msg }; }
+  function checkReply(r) {
+    if (r.error === 'forbidden') fail('الرمز لا يطابق صاحب هذا الرابط. الصق رمز المزامنة من جهازك الأول.');
+    if (r.error && r.error !== 'conflict') fail('خطأ من سكربت جوجل.');
+    return r;
+  }
+
+  // جولة واحدة: اسحب، ادمج، ارفع. تعيد false إذا لزم إعادتها (تغيير من جهاز آخر أو أثناء الانتظار)
+  function syncRound(cfg) {
+    var rev;
+    return S.call(cfg, { action: 'get' }).then(checkReply).then(function (r) {
+      rev = r.rev;
+      if (!r.data) return null;
+      return S.decrypt(cfg.secret, r.data).then(function (text) {
+        var res = L.deserialize(text);
+        if (!res.ok) fail(res.error);
+        return res.state;
+      }, function () { fail('تعذّر فك التشفير: رمز المزامنة غير صحيح.'); });
+    }).then(function (remote) {
+      if ((syncConfig() || {}).secret !== cfg.secret) return true;
+      sync();
+      if (blocked) return true;
+      var localRaw = lastRaw;
+      var base = null;
+      // بدون نسخة محلية أو سحابية لا نعتبر أي شيء محذوفاً
+      if (remote && localRaw !== null) {
+        var saved = L.deserialize(localStorage.getItem(SYNC_BASE));
+        if (saved.ok) base = saved.state;
+      }
+      var merged = remote ? L.mergeStates(base, state, remote) : state;
+      var push = !remote || !L.sameData(merged, remote)
+        ? S.encrypt(cfg.secret, L.serialize(merged)).then(function (data) {
+          return S.call(cfg, { action: 'put', rev: rev, data: data });
+        }).then(checkReply)
+        : Promise.resolve({});
+      return push.then(function (r) {
+        if (r.error === 'conflict') return false;
+        if ((syncConfig() || {}).secret !== cfg.secret) return true;
+        sync();
+        if (lastRaw !== localRaw) return false;
+        if (!L.sameData(merged, state)) {
+          var err = save(merged);
+          if (err) fail(err);
+          clearTimeout(syncTimer);
+          if (editingId && !find(editingId)) resetForm();
+          if (document.activeElement !== $('salary-input')) resetSalaryForm();
+          render();
+        }
+        localStorage.setItem(SYNC_BASE, L.serialize(merged));
+        return true;
+      });
+    });
+  }
+
+  function runSync() {
+    var cfg = syncConfig();
+    if (!cfg) return;
+    if (syncBusy) { syncAgain = true; return; }
+    if (blocked) { syncStatus('المزامنة متوقفة حتى تُحل مشكلة البيانات في الأعلى.', true); return; }
+    if (!navigator.onLine) { syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.'); return; }
+    syncBusy = true;
+    syncStatus('جارٍ المزامنة…');
+    var tries = 0;
+    var round = function () {
+      return syncRound(cfg).then(function (done) {
+        if (done) return;
+        if (++tries >= 4) fail('البيانات تتغير من جهاز آخر، حاول بعد قليل.');
+        return round();
+      });
+    };
+    round().then(function () {
+      if (syncConfig()) syncStatus('✓ تمت المزامنة ' + new Date().toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' }));
+    }, function (e) {
+      syncStatus(e && e.shown || 'تعذّرت المزامنة. تأكد من الإنترنت ومن نشر السكربت (Anyone). بياناتك محفوظة على الجهاز.', true);
+    }).then(function () {
+      syncBusy = false;
+      if (syncAgain) { syncAgain = false; scheduleSync(); }
+    });
+  }
+
+  $('sync-connect').addEventListener('click', function () {
+    var cfg = S.parseCode($('sync-input').value);
+    if (!cfg) { syncStatus('الرابط أو الرمز غير صحيح. يجب أن يبدأ بـ https://script.google.com وينتهي بـ /exec', true); return; }
+    if (!window.crypto || !crypto.subtle) { syncStatus('هذا المتصفح لا يدعم التشفير. افتح التطبيق عبر https.', true); return; }
+    try {
+      forgetBase();
+      localStorage.setItem(SYNC_CFG, JSON.stringify(cfg));
+    } catch (e) { syncStatus('تعذّر الحفظ على الجهاز.', true); return; }
+    $('sync-input').value = '';
+    renderSync();
+    runSync();
+  });
+  $('sync-now').addEventListener('click', runSync);
+  $('sync-copy').addEventListener('click', function () {
+    $('sync-code').select();
+    var done = function () { syncStatus('تم نسخ الرمز.'); };
+    if (navigator.clipboard) navigator.clipboard.writeText($('sync-code').value).then(done, function () {});
+    else if (document.execCommand('copy')) done();
+  });
+  $('sync-disconnect').addEventListener('click', function () {
+    if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive. احفظ الرمز أولاً إذا بدك ترجع.')) return;
+    localStorage.removeItem(SYNC_CFG);
+    forgetBase();
+    renderSync();
+    syncStatus('تم الفصل.');
+  });
+  window.addEventListener('online', runSync);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
+
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY && e.key !== null) return;
@@ -996,6 +1268,8 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   resetForm();
   resetSalaryForm();
   render();
+  renderSync();
+  runSync();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
   if (location.protocol === 'https:' || location.protocol === 'http:') {

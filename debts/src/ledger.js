@@ -194,6 +194,50 @@
     return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
   }
 
+  /* ---------- دمج جهازين ---------- */
+  // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
+  // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
+  function mergeMaps(base, local, remote) {
+    var out = new Map();
+    var keys = new Set(Array.from(local.keys()).concat(Array.from(remote.keys())));
+    keys.forEach(function (k) {
+      var b = base.get(k), l = local.get(k), r = remote.get(k);
+      var same = function (x, y) { return JSON.stringify(x) === JSON.stringify(y); };
+      var v = same(l, b) ? r : same(r, b) ? l : l === undefined ? r : l;
+      if (v !== undefined) out.set(k, v);
+    });
+    return out;
+  }
+
+  function byId(state) {
+    return new Map((state ? state.entries : []).map(function (e) {
+      // ترتيب مفاتيح ثابت حتى تصح المقارنة
+      return [e.id, { id: e.id, type: e.type, person: e.person, amount: e.amount, date: e.date, note: e.note }];
+    }));
+  }
+
+  function toMap(o) { return new Map(Object.entries(o || {})); }
+
+  function mergeStates(base, local, remote) {
+    var salary = function (k) {
+      return Object.fromEntries(mergeMaps(toMap(base && base[k]), toMap(local[k]), toMap(remote[k])));
+    };
+    return {
+      version: 1,
+      salaryFrom: salary('salaryFrom'),
+      salaries: salary('salaries'),
+      entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
+    };
+  }
+
+  function canonical(state) {
+    var sorted = function (o) { return Object.keys(o).sort().map(function (k) { return [k, o[k]]; }); };
+    var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries]);
+  }
+
+  function sameData(a, b) { return canonical(a) === canonical(b); }
+
   function serialize(state) { return JSON.stringify(state); }
 
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -279,6 +323,8 @@
     personBalances: personBalances,
     totals: totals,
     monthSummary: monthSummary,
+    mergeStates: mergeStates,
+    sameData: sameData,
     serialize: serialize,
     deserialize: deserialize,
     toCSV: toCSV
