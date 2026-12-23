@@ -86,7 +86,7 @@ const sampleState = (extra = {}) => ({
 test('all spec ids exist, RTL Arabic, CSP meta', async (page) => {
   const ids = ['month', 'sum-salary', 'sum-in', 'sum-out', 'sum-remaining', 'sum-iowe', 'sum-owed', 'salary-input',
     'salary-default', 'salary-save', 'entry-form', 'f-type', 'f-person', 'f-amount', 'f-date', 'f-note', 'f-submit',
-    'f-cancel', 'form-error', 'people', 'entries', 'filter', 'export-json', 'export-csv', 'import-file'];
+    'f-cancel', 'form-error', 'people', 'entries', 'filter', 'export-json', 'export-pdf', 'export-xlsx', 'export-png', 'export-scope', 'import-file'];
   const missing = [];
   for (const id of ids) if ((await page.locator(`[id="${id}"]`).count()) !== 1) missing.push(id);
   assert.deepStrictEqual(missing, [], `missing/duplicated ids: ${missing.join(', ')}`);
@@ -285,7 +285,7 @@ test('persistence after reload', async (page) => {
   assert.strictEqual(await rows(page).count(), 1);
 });
 
-test('export JSON and CSV (BOM, formula injection)', async (page) => {
+test('export JSON, Excel, PDF and image', async (page) => {
   await setMonth(page, MONTH);
   await setSalary(page, '600', true);
   await add(page, { person: '=HYPERLINK("http://evil.example")', amount: '5', note: '+1+1' });
@@ -293,11 +293,11 @@ test('export JSON and CSV (BOM, formula injection)', async (page) => {
   const json = await download(page, '#export-json');
   assert.ok(/\.json$/i.test(json.name), json.name);
   assert.deepStrictEqual(JSON.parse(json.body.replace(/^\uFEFF/, '')), await stored(page));
-  const csv = await download(page, '#export-csv');
-  assert.ok(/\.csv$/i.test(csv.name), csv.name);
-  assert.strictEqual(csv.body.charCodeAt(0), 0xfeff, 'CSV has no BOM');
-  const dangerous = csv.body.slice(1).split(/\r?\n/).flatMap((l) => l.match(/(?:^|,)"?[=+@][^,]*|(?:^|,)"?-(?!\d)[^,]*|(?:^|,)"?-\d+[+*\/-][^,]*/g) || []);
-  assert.deepStrictEqual(dangerous, [], `unescaped formula cells: ${dangerous.join(' | ')}`);
+  for (const [sel, ext, magic] of [['#export-xlsx', 'xlsx', 'PK'], ['#export-pdf', 'pdf', '%PDF'], ['#export-png', 'png', '\ufffdPNG']]) {
+    const f = await download(page, sel);
+    assert.ok(f.name.endsWith('.' + ext), f.name);
+    assert.ok(f.body.startsWith(magic), `${ext}: bad header`);
+  }
 });
 
 test('import: round trip, confirm, dismiss keeps data', async (page) => {

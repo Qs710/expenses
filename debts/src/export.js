@@ -1,0 +1,240 @@
+/* التصدير: Excel و PDF وصورة، بدون مكتبات. report/xlsx/pdf نقية، draw تحتاج المتصفح. */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ledger.js'));
+  else root.Export = factory(root.Ledger);
+})(typeof window !== 'undefined' ? window : this, function (L) {
+  'use strict';
+
+  // month = null يعني كل الحركات. الأرصدة دائماً من كل الأشهر.
+  function report(state, month) {
+    var entries = state.entries.filter(function (e) { return !month || e.date.slice(0, 7) === month; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var totals = L.totals(state), summary = [];
+    if (month) {
+      var m = L.monthSummary(state, month);
+      summary = [['الراتب', m.salary], ['استلمت', m.in], ['حوّلت', m.out], ['الراتب + حوالات الشهر', m.remaining]];
+    }
+    summary.push(['مجموع اللي عليّ', totals.iOwe], ['مجموع اللي إلي', totals.owedToMe]);
+    return {
+      title: 'سجل الديون — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
+      summary: summary,
+      people: L.personBalances(state).map(function (p) {
+        return { person: p.person, label: p.balance > 0 ? 'عليّ له' : p.balance < 0 ? 'إلي عنده' : 'مسدد', amount: Math.abs(p.balance) };
+      }),
+      entries: entries.map(function (e) {
+        return { date: e.date, type: e.type === 'in' ? 'استلمت' : 'حوّلت', person: e.person, amount: e.amount, note: e.note };
+      })
+    };
+  }
+
+  /* ---------- أدوات ---------- */
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function concat(parts) {
+    var out = new Uint8Array(parts.reduce(function (n, p) { return n + p.length; }, 0)), at = 0;
+    parts.forEach(function (p) { out.set(p, at); at += p.length; });
+    return out;
+  }
+
+  /* ---------- ZIP بدون ضغط ---------- */
+  var CRC = [];
+  for (var n = 0; n < 256; n++) {
+    var c = n;
+    for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    CRC.push(c >>> 0);
+  }
+  function crc32(b) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function record(fields) {
+    var bytes = [];
+    fields.forEach(function (f) { for (var i = 0; i < f[0]; i++) bytes.push((f[1] >>> (8 * i)) & 255); });
+    return new Uint8Array(bytes);
+  }
+  function zip(files) {
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var name = utf8(f[0]), data = utf8(f[1]), crc = crc32(data);
+      var common = [[2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, crc], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+      var local = concat([record([[4, 0x04034b50]].concat(common)), name, data]);
+      central.push(concat([record([[4, 0x02014b50], [2, 20]].concat(common, [[2, 0], [2, 0], [2, 0], [4, 0], [4, offset]])), name]));
+      parts.push(local);
+      offset += local.length;
+    });
+    var dir = concat(central);
+    parts.push(dir, record([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, dir.length], [4, offset], [2, 0]]));
+    return concat(parts);
+  }
+
+  /* ---------- Excel ---------- */
+  function xml(s) {
+    return String(s).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\uD800-\uDFFF]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  // {m: fils} = مبلغ رقمي؛ أي نص آخر يُكتب كنص (لا يُنفَّذ كمعادلة)
+  function sheet(rows, widths) {
+    var body = rows.map(function (row) {
+      return '<row>' + row.map(function (v) {
+        if (v && typeof v === 'object') return '<c s="1"><v>' + v.m / 1000 + '</v></c>';
+        return '<c t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+      }).join('') + '</row>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><cols>' +
+      widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') +
+      '</cols><sheetData>' + body + '</sheetData></worksheet>';
+  }
+  function xlsx(r) {
+    var summary = [[r.title]].concat(r.summary.map(function (s) { return [s[0], { m: s[1] }]; }),
+      [[''], ['الشخص', 'المبلغ', 'الحالة (كل الأشهر)']],
+      r.people.map(function (p) { return [p.person, { m: p.amount }, p.label]; }));
+    var entries = [['التاريخ', 'النوع', 'الشخص', 'المبلغ', 'ملاحظة']].concat(r.entries.map(function (e) {
+      return [e.date, e.type, e.person, { m: e.amount }, e.note];
+    }));
+    var ns = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8"?>';
+    var type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    var rel = function (id, kind, target) {
+      return '<Relationship Id="' + id + '" Type="' + ns + 'officeDocument/2006/relationships/' + kind + '" Target="' + target + '"/>';
+    };
+    var rels = function (x) { return head + '<Relationships xmlns="' + ns + 'package/2006/relationships">' + x + '</Relationships>'; };
+    var override = function (part, kind) { return '<Override PartName="/xl/' + part + '" ContentType="' + type + kind + '+xml"/>'; };
+    return zip([
+      ['[Content_Types].xml', head + '<Types xmlns="' + ns + 'package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        override('workbook.xml', 'sheet.main') + override('styles.xml', 'styles') +
+        override('worksheets/sheet1.xml', 'worksheet') + override('worksheets/sheet2.xml', 'worksheet') + '</Types>'],
+      ['_rels/.rels', rels(rel('rId1', 'officeDocument', 'xl/workbook.xml'))],
+      ['xl/workbook.xml', head + '<workbook xmlns="' + ns + 'spreadsheetml/2006/main" xmlns:r="' + ns + 'officeDocument/2006/relationships"><sheets>' +
+        '<sheet name="الملخص" sheetId="1" r:id="rId1"/><sheet name="الحركات" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', rels(rel('rId1', 'worksheet', 'worksheets/sheet1.xml') +
+        rel('rId2', 'worksheet', 'worksheets/sheet2.xml') + rel('rId3', 'styles', 'styles.xml'))],
+      ['xl/styles.xml', head + '<styleSheet xmlns="' + ns + 'spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000"/></numFmts>' +
+        '<fonts count="1"><font><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+        '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet(summary, [28, 16, 20])],
+      ['xl/worksheets/sheet2.xml', sheet(entries, [14, 10, 24, 16, 40])]
+    ]);
+  }
+
+  /* ---------- PDF: كل صفحة صورة JPEG ---------- */
+  function pdf(pages) {
+    var parts = [utf8('%PDF-1.4\n')], offsets = [], length = parts[0].length;
+    var push = function (b) { parts.push(b); length += b.length; };
+    var object = function (body, stream) {
+      offsets.push(length);
+      push(utf8(offsets.length + ' 0 obj\n' + body + '\n'));
+      if (stream) { push(utf8('stream\n')); push(stream); push(utf8('\nendstream\n')); }
+      push(utf8('endobj\n'));
+    };
+    var kids = pages.map(function (p, i) { return (3 + i * 3) + ' 0 R'; }).join(' ');
+    object('<< /Type /Catalog /Pages 2 0 R >>');
+    object('<< /Type /Pages /Count ' + pages.length + ' /Kids [' + kids + '] >>');
+    pages.forEach(function (p, i) {
+      var id = 3 + i * 3, height = Math.round(595 * p.h / p.w);
+      var draw = utf8('q 595 0 0 ' + height + ' 0 0 cm /Im Do Q');
+      object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ' + height + '] /Resources << /XObject << /Im ' + (id + 2) + ' 0 R >> >> /Contents ' + (id + 1) + ' 0 R >>');
+      object('<< /Length ' + draw.length + ' >>', draw);
+      object('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h +
+        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpeg.length + ' >>', p.jpeg);
+    });
+    var xref = length;
+    push(utf8('xref\n0 ' + (offsets.length + 1) + '\n0000000000 65535 f \n' +
+      offsets.map(function (o) { return ('000000000' + o).slice(-10) + ' 00000 n \n'; }).join('') +
+      'trailer\n<< /Size ' + (offsets.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF'));
+    return concat(parts);
+  }
+
+  /* ---------- الرسم على canvas (للصورة و PDF) ---------- */
+  var W = 1240, PAGE = 1754, M = 60, ROW = 48;
+
+  // صفوف التقرير: كل خلية [نص، حافة يمنى، عرض، رقم؟]
+  function lines(r) {
+    var out = [];
+    var row = function (cells, style) { out.push({ cells: cells, style: style || '' }); };
+    var money = function (f) { return L.formatAmount(f); };
+    row([[r.title, W - M, W - 2 * M]], 'title');
+    r.summary.forEach(function (s) { row([[s[0], W - M, 600], [money(s[1]), 480, 420, true]]); });
+    row([['الأرصدة (كل الأشهر)', W - M, 600]], 'head');
+    r.people.forEach(function (p) { row([[p.person, W - M, 620], [p.label, 540, 200], [money(p.amount), 300, 240, true]]); });
+    if (!r.people.length) row([['لا يوجد أشخاص.', W - M, 600]]);
+    row([['الحركات', W - M, 600]], 'head');
+    row([['التاريخ', W - M, 180], ['النوع', 980, 110], ['الشخص', 850, 280], ['المبلغ', 550, 200], ['ملاحظة', 330, 270]], 'bold');
+    r.entries.forEach(function (e) {
+      row([[e.date, W - M, 180, true], [e.type, 980, 110], [e.person, 850, 280], [money(e.amount), 550, 200, true], [e.note, 330, 270]]);
+    });
+    if (!r.entries.length) row([['لا توجد حركات.', W - M, 600]]);
+    return out;
+  }
+
+  function fit(g, text, width) {
+    if (g.measureText(text).width <= width) return text;
+    var chars = Array.from(text);
+    while (chars.length && g.measureText(chars.join('') + '…').width > width) chars.pop();
+    return chars.join('') + '…';
+  }
+
+  function paint(rows, height) {
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = height;
+    var g = canvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, W, height);
+    g.textBaseline = 'middle';
+    var y = M;
+    rows.forEach(function (row) {
+      var big = row.style === 'title' || row.style === 'head';
+      var h = big ? ROW * 2 : ROW;
+      var mid = y + h - ROW / 2;
+      g.font = (row.style ? 'bold ' : '') + (row.style === 'title' ? 40 : big ? 30 : 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
+      g.fillStyle = big ? '#0f766e' : '#1f2a37';
+      row.cells.forEach(function (c) {
+        // الأرقام من اليسار لليمين حتى تبقى إشارة السالب في مكانها
+        g.direction = c[3] ? 'ltr' : 'rtl';
+        g.textAlign = 'right';
+        g.fillText(fit(g, String(c[0]).replace(/\s+/g, ' '), c[2]), c[1], mid);
+      });
+      g.fillStyle = '#e2ded4';
+      g.fillRect(M, y + h - 1, W - 2 * M, 1);
+      y += h;
+    });
+    return canvas;
+  }
+
+  function heightOf(row) { return row.style === 'title' || row.style === 'head' ? ROW * 2 : ROW; }
+
+  function pdfPages(r) {
+    var pages = [[]], used = M;
+    lines(r).forEach(function (row) {
+      if (used + heightOf(row) > PAGE - M) { pages.push([]); used = M; }
+      pages[pages.length - 1].push(row);
+      used += heightOf(row);
+    });
+    return pages.map(function (rows) {
+      var url = paint(rows, PAGE).toDataURL('image/jpeg', 0.92);
+      return { jpeg: bytesOf(url), w: W, h: PAGE };
+    });
+  }
+
+  function bytesOf(dataUrl) {
+    return Uint8Array.from(atob(dataUrl.split(',')[1]), function (c) { return c.charCodeAt(0); });
+  }
+
+  // صورة طويلة واحدة؛ null إذا كانت أكبر من حد المتصفحات على الموبايل
+  function png(r) {
+    var rows = lines(r);
+    var height = rows.reduce(function (n, row) { return n + heightOf(row); }, 2 * M);
+    if (height > 12000) return null;
+    return bytesOf(paint(rows, height).toDataURL('image/png'));
+  }
+
+  return {
+    report: report,
+    xlsx: xlsx,
+    pdf: function (pages) { return pdf(pages); },
+    reportPdf: function (r) { return pdf(pdfPages(r)); },
+    png: png
+  };
+});

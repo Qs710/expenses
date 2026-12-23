@@ -40,5 +40,5 @@
 الراتب: `#salary-input`, `#salary-default` (checkbox: من هذا الشهر وطالع), `#salary-save`
 حركة: `#entry-form`, `#f-type` (select in/out), `#f-person` (+datalist), `#f-amount` (text inputmode=decimal), `#f-date`, `#f-note`, `#f-submit`, `#f-cancel`, `#form-error`
 `#people` (صف لكل شخص `[data-person]`) · `#entries` (صف `[data-id]` فيه `button.edit` و `button.del`)، `#filter` بحث
-نسخ احتياطي: `#export-json`, `#export-csv`, `#import-file`
+نسخ احتياطي: `#export-json`, `#import-file`، وتقرير: `#export-scope`, `#export-pdf`, `#export-xlsx`, `#export-png` (`src/export.js`)
 الحذف والاستيراد يطلبان تأكيداً بـ `confirm()`. لا innerHTML لبيانات المستخدم. CSP meta يمنع أي اتصال خارجي. بيانات تالفة في التخزين لا تُمسح أبداً: اعرض تنبيهاً واحتفظ بنسخة.

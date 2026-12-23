@@ -108,12 +108,27 @@
   </section>
 
   <section class="card">
+    <h2>تصدير تقرير</h2>
+    <label>شو بدك تصدّر؟
+      <select id="export-scope">
+        <option value="month">الشهر المعروض</option>
+        <option value="all">كل الحركات</option>
+      </select>
+    </label>
+    <div class="row wrap">
+      <button type="button" id="export-pdf" class="btn">PDF</button>
+      <button type="button" id="export-xlsx" class="btn">إكسل</button>
+      <button type="button" id="export-png" class="btn">صورة</button>
+    </div>
+    <p id="export-msg" class="msg" role="status"></p>
+  </section>
+
+  <section class="card">
     <h2>النسخ الاحتياطي</h2>
     <p class="hint">بياناتك محفوظة على هذا الجهاز بدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
     <p id="last-backup" class="hint"></p>
     <div class="row wrap">
       <button type="button" id="export-json" class="btn">حفظ نسخة احتياطية</button>
-      <button type="button" id="export-csv" class="btn ghost">تصدير لإكسل (CSV)</button>
     </div>
     <label class="file">استرجاع نسخة احتياطية <input type="file" id="import-file" accept=".json,application/json"></label>
     <button type="button" id="undo-import" class="btn ghost" hidden>تراجع عن الاسترجاع</button>
@@ -123,6 +138,7 @@
 </main>
 <script>/*LEDGER*/</script>
 <script>/*SYNC*/</script>
+<script>/*EXPORT*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

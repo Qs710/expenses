@@ -2,6 +2,7 @@
   'use strict';
   var L = window.Ledger;
   var S = window.Sync;
+  var X = window.Export;
   var KEY = 'debts-ledger-v1';
   var BAD_PREFIX = KEY + '-corrupt-';
   var MAX_IMPORT = 10 * 1024 * 1024;
@@ -449,10 +450,6 @@
       backupMsg('تم تجهيز النسخة. تأكد أنها انحفظت في ملفاتك.');
     });
   });
-  $('export-csv').addEventListener('click', function () {
-    sync();
-    exportFile('debts-' + today() + '.csv', L.toCSV(state), 'text/csv;charset=utf-8');
-  });
   $('alert-download').addEventListener('click', function () {
     exportFile('debts-damaged-' + today() + '.txt', badRaw, 'text/plain');
   });
@@ -528,6 +525,27 @@
     };
     reader.readAsText(file);
   });
+
+  /* ---------- تصدير التقارير ---------- */
+  function exportReport(ext, type, build) {
+    sync();
+    var msg = $('export-msg');
+    msg.classList.remove('error');
+    var scope = $('export-scope').value === 'month' ? month : null;
+    var data = corrupt ? null : build(X.report(state, scope));
+    if (!data) {
+      msg.textContent = corrupt ? 'البيانات الحالية تالفة، لا يمكن تصديرها.' : 'التقرير أطول من أن يكون صورة. اختر PDF أو شهراً واحداً.';
+      msg.classList.add('error');
+      return;
+    }
+    msg.textContent = '';
+    exportFile('debts-' + (scope || 'all-' + today()) + '.' + ext, data, type);
+  }
+  $('export-pdf').addEventListener('click', function () { exportReport('pdf', 'application/pdf', X.reportPdf); });
+  $('export-xlsx').addEventListener('click', function () {
+    exportReport('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', X.xlsx);
+  });
+  $('export-png').addEventListener('click', function () { exportReport('png', 'image/png', X.png); });
 
   /* ---------- المزامنة ---------- */
   function syncConfig() {
