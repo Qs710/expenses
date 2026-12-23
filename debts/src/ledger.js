@@ -1,0 +1,286 @@
+/* Pure ledger logic (no DOM). All money is an integer number of fils. */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Ledger = factory();
+})(typeof window !== 'undefined' ? window : this, function () {
+  'use strict';
+
+  var MAX_FILS = 1e12; // 1,000,000,000 dinar
+  var MAX_PERSON = 100;
+  var MAX_NOTE = 500;
+  var MAX_ENTRIES = 50000;
+  var MAX_TEXT = 20000000;
+  var INVISIBLE = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+  var ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  var MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+  var DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  // Returns fils (zero allowed) or null.
+  function parseMoney(str) {
+    if (typeof str !== 'string') return null;
+    var s = str.trim()
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/\u066B/g, '.')
+      .replace(/\u066C/g, ',')
+      .replace(INVISIBLE, '')
+      .trim()
+      // فاصلة وحيدة بعدها خانة أو خانتان هي فاصلة كسور (25,5 = 25.500)
+      .replace(/^(\d+)[,\u060C](\d{1,2})$/, '$1.$2');
+    var m = /^(\d+|[1-9]\d{0,2}(?:,\d{3})+)?(?:\.(\d{0,3}))?$/.exec(s);
+    if (!m || !/\d/.test(s)) return null;
+    var fils = Number((m[1] || '0').replace(/,/g, '')) * 1000 + Number(((m[2] || '') + '000').slice(0, 3));
+    return fils <= MAX_FILS ? fils : null;
+  }
+
+  function parseAmount(str) {
+    var f = parseMoney(str);
+    return f > 0 ? f : null;
+  }
+
+  function formatAmount(fils) {
+    var n = Math.abs(fils);
+    var whole = String(Math.floor(n / 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (fils < 0 ? '-' : '') + whole + '.' + String(1000 + (n % 1000)).slice(1);
+  }
+
+  function normalizeName(s) {
+    return typeof s === 'string' ? s.normalize('NFC').replace(INVISIBLE, '').replace(/\s+/g, ' ').trim() : '';
+  }
+
+  // مفتاح المقارنة فقط: يوحّد أ/ا و ة/ه و ى/ي والحركات والتطويل و«عبد الله»
+  function nameKey(s) {
+    return normalizeName(s).normalize('NFKD')
+      .replace(/[\p{M}\u0640]/gu, '')
+      .replace(/\u0671/g, '\u0627')
+      .replace(/[\u0649\u06CC]/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\u06A9/g, '\u0643')
+      .toLowerCase()
+      .replace(/(^| )\u0639\u0628\u062F /g, '$1\u0639\u0628\u062F')
+      .trim();
+  }
+
+  function emptyState() {
+    return { version: 1, salaryFrom: {}, salaries: {}, entries: [] };
+  }
+
+  function isMonth(m) { return typeof m === 'string' && MONTH_RE.test(m); }
+
+  function isDate(d) {
+    var m = typeof d === 'string' && DATE_RE.exec(d);
+    if (!m) return false;
+    var y = +m[1], mo = +m[2], day = +m[3];
+    if (y < 1 || mo < 1 || mo > 12 || day < 1) return false;
+    var leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  }
+
+  // Validates raw form fields (everything except amount, which is already fils).
+  function checkEntry(e) {
+    if (e.type !== 'in' && e.type !== 'out') return 'اختر نوع الحوالة';
+    if (!nameKey(e.person)) return 'اسم الشخص مطلوب';
+    if (e.person.length > MAX_PERSON) return 'اسم الشخص طويل جداً';
+    if (!Number.isInteger(e.amount) || e.amount <= 0 || e.amount > MAX_FILS) return 'المبلغ غير صحيح';
+    if (!isDate(e.date)) return 'التاريخ غير صحيح';
+    if (typeof e.note !== 'string') return 'الملاحظة غير صحيحة';
+    if (e.note.length > MAX_NOTE) return 'الملاحظة طويلة جداً';
+    return null;
+  }
+
+  function buildEntry(id, type, person, amount, date, note) {
+    return {
+      id: id,
+      type: type,
+      person: normalizeName(person),
+      amount: amount,
+      date: date,
+      note: typeof note === 'string' ? note.trim() : note
+    };
+  }
+
+  function fail(state, error) { return { ok: false, state: state, error: error }; }
+  function success(state) { return { ok: true, state: state, error: null }; }
+  function withEntries(state, entries) { return Object.assign({}, state, { entries: entries }); }
+
+  function newId(entries) {
+    var used = new Set(entries.map(function (e) { return e.id; }));
+    var id;
+    do {
+      id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    } while (used.has(id));
+    return id;
+  }
+
+  function addEntry(state, input) {
+    var f = input || {};
+    if (state.entries.length >= MAX_ENTRIES) return fail(state, 'وصلت للحد الأقصى من الحركات');
+    var note = f.note === undefined || f.note === null ? '' : f.note;
+    var e = buildEntry(newId(state.entries), f.type, f.person, parseAmount(f.amount), f.date, note);
+    var err = checkEntry(e);
+    return err ? fail(state, err) : success(withEntries(state, state.entries.concat([e])));
+  }
+
+  function updateEntry(state, id, fields) {
+    var old = state.entries.find(function (e) { return e.id === id; });
+    if (!old) return fail(state, 'الحركة غير موجودة');
+    var f = fields || {};
+    var pick = function (k) { return f[k] === undefined ? old[k] : f[k]; };
+    var amount = f.amount === undefined ? old.amount : parseAmount(f.amount);
+    var next = buildEntry(old.id, pick('type'), pick('person'), amount, pick('date'), pick('note'));
+    var err = checkEntry(next);
+    if (err) return fail(state, err);
+    return success(withEntries(state, state.entries.map(function (e) { return e === old ? next : e; })));
+  }
+
+  function deleteEntry(state, id) {
+    return withEntries(state, state.entries.filter(function (e) { return e.id !== id; }));
+  }
+
+  // onwards: الراتب يسري من هذا الشهر وطالع؛ وإلا لهذا الشهر وحده. الأشهر السابقة لا تتغير أبداً.
+  function setSalary(state, amountString, month, onwards) {
+    var fils = parseMoney(amountString);
+    if (fils === null) return fail(state, 'قيمة الراتب غير صحيحة');
+    if (!isMonth(month)) return fail(state, 'الشهر غير صحيح');
+    var salaries = Object.assign({}, state.salaries);
+    var salaryFrom = Object.assign({}, state.salaryFrom);
+    if (onwards) {
+      salaryFrom[month] = fils;
+      delete salaries[month];
+    } else {
+      salaries[month] = fils;
+    }
+    return success(Object.assign({}, state, { salaries: salaries, salaryFrom: salaryFrom }));
+  }
+
+  function salaryFor(state, month) {
+    if (has(state.salaries, month)) return state.salaries[month];
+    var from = Object.keys(state.salaryFrom).filter(function (m) { return m <= month; }).sort().pop();
+    return from ? state.salaryFrom[from] : 0;
+  }
+
+  // Largest absolute balance first, then by name.
+  function personBalances(state) {
+    var map = new Map();
+    state.entries.forEach(function (e) {
+      var key = nameKey(e.person);
+      var p = map.get(key);
+      if (!p) map.set(key, p = { key: key, person: normalizeName(e.person), in: 0, out: 0, balance: 0 });
+      p[e.type] += e.amount;
+      p.balance = p.in - p.out;
+    });
+    return Array.from(map.values()).sort(function (a, b) {
+      return Math.abs(b.balance) - Math.abs(a.balance) || a.person.localeCompare(b.person, 'ar');
+    });
+  }
+
+  function totals(state) {
+    return personBalances(state).reduce(function (t, p) {
+      if (p.balance > 0) t.iOwe += p.balance;
+      else t.owedToMe -= p.balance;
+      return t;
+    }, { iOwe: 0, owedToMe: 0 });
+  }
+
+  function monthSummary(state, month) {
+    var sum = { in: 0, out: 0 };
+    state.entries.forEach(function (e) {
+      if (e.date.slice(0, 7) === month) sum[e.type] += e.amount;
+    });
+    var salary = salaryFor(state, month);
+    return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
+  }
+
+  function serialize(state) { return JSON.stringify(state); }
+
+  function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+  function hasExactKeys(o, keys) {
+    return isObject(o) && Object.keys(o).length === keys.length &&
+      keys.every(function (k) { return has(o, k); });
+  }
+
+  function isSalary(v) { return Number.isInteger(v) && v >= 0 && v <= MAX_FILS; }
+
+  function isStoredEntry(e) {
+    return hasExactKeys(e, ['id', 'type', 'person', 'amount', 'date', 'note']) &&
+      typeof e.id === 'string' && ID_RE.test(e.id) &&
+      typeof e.person === 'string' && checkEntry(e) === null;
+  }
+
+  function isSalaryMap(o) {
+    return isObject(o) && Object.keys(o).every(function (m) { return isMonth(m) && isSalary(o[m]); });
+  }
+
+  function deserialize(text) {
+    var bad = function (msg) { return fail(null, msg); };
+    if (typeof text !== 'string') return bad('الملف غير صالح');
+    if (text.length > MAX_TEXT) return bad('الملف كبير جداً');
+    var d;
+    try {
+      d = JSON.parse(text.replace(/^\uFEFF/, ''));
+    } catch (err) {
+      return bad('الملف ليس بصيغة JSON صحيحة');
+    }
+    if (isObject(d) && d.version > 1) {
+      return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
+    }
+    if (!hasExactKeys(d, ['version', 'salaryFrom', 'salaries', 'entries'])) return bad('بنية الملف غير صحيحة');
+    if (d.version !== 1) return bad('إصدار الملف غير مدعوم');
+    if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
+    if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
+    var ids = new Set();
+    for (var i = 0; i < d.entries.length; i++) {
+      var e = d.entries[i];
+      if (!isStoredEntry(e) || ids.has(e.id)) return bad('حركة غير صالحة رقم ' + (i + 1));
+      e.person = normalizeName(e.person);
+      ids.add(e.id);
+    }
+    return success(d);
+  }
+
+  // Spreadsheet formula injection: neutralize cells that start (possibly after
+  // whitespace or invisible marks) with a formula trigger.
+  function csvCell(value) {
+    var s = String(value);
+    if (/^[\s\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(s) ||
+        /^[\t\r\n]/.test(s)) {
+      s = "'" + s;
+    }
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  // Entries only, oldest first. Amounts have no thousands separator so they stay numeric.
+  function toCSV(state) {
+    var rows = [['التاريخ', 'النوع', 'الشخص', 'المبلغ', 'ملاحظة']];
+    state.entries.slice()
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
+      .forEach(function (e) {
+        rows.push([e.date, e.type === 'in' ? 'استلمت' : 'حوّلت', e.person,
+          formatAmount(e.amount).replace(/,/g, ''), e.note]);
+      });
+    return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+
+  return {
+    parseAmount: parseAmount,
+    formatAmount: formatAmount,
+    normalizeName: normalizeName,
+    nameKey: nameKey,
+    emptyState: emptyState,
+    addEntry: addEntry,
+    updateEntry: updateEntry,
+    deleteEntry: deleteEntry,
+    setSalary: setSalary,
+    salaryFor: salaryFor,
+    personBalances: personBalances,
+    totals: totals,
+    monthSummary: monthSummary,
+    serialize: serialize,
+    deserialize: deserialize,
+    toCSV: toCSV
+  };
+});

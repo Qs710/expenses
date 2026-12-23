@@ -1,0 +1,72 @@
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a37;--mut:#5f6673;--line:#e2ded4;--acc:#0f766e;--accl:#e0f2ee;--red:#b42318;--redl:#fdecea;--field:#8a857a;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#14181d;--card:#1e242c;--ink:#e8eaed;--mut:#a7aebb;--line:#343c47;--acc:#2dd4bf;--accl:#12302d;--red:#ff8a80;--redl:#3a1c1a;--field:#6b7482}header,.btn:not(.ghost){background:#0f766e!important;color:#fff}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+header{background:var(--acc);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-size:21px;margin:0}
+h2{font-size:17px;margin:0 0 10px}
+.month{display:flex;align-items:center;gap:8px}
+.month input{width:170px;margin:0}
+main{max-width:640px;margin:0 auto;padding:12px 12px 48px}
+.card,.stat{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.card{padding:14px;margin-top:12px}
+.summary{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.stat{grid-column:span 2;padding:8px 10px;min-width:0;text-align:center}
+.stat span,.stat small{display:block;color:var(--mut);font-size:13px}
+.stat strong{display:block;font-size:17px;overflow-wrap:anywhere}
+@media (max-width:479px){.stat:not(.main):not(.owe):not(.owed){grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}}
+@media (max-width:359px){.stat.owe,.stat.owed{grid-column:1/-1}}
+.stat.main{grid-column:1/-1;background:var(--accl);border-color:var(--acc)}
+.stat.main strong{font-size:clamp(22px,8vw,34px);color:var(--acc)}
+.stat.main strong.neg{color:var(--red)}
+.stat.owe,.stat.owed{grid-column:span 3}
+.stat.owe strong{color:var(--red)}
+.stat.owed strong{color:var(--acc)}
+input,select,button{font:inherit;color:inherit;min-height:44px;border-radius:10px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--field);background:var(--card);min-width:0}
+label{display:block;margin-bottom:10px;font-size:14px;color:var(--mut)}
+label input,label select{display:block;margin-top:2px;color:var(--ink);font-size:16px}
+.month{margin:0;color:#fff}
+.check{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:32px}
+.check input{width:20px;min-height:20px;height:20px;margin:0}
+.row{display:flex;gap:8px}
+.row.wrap{flex-wrap:wrap}
+.row input{flex:1}
+button{cursor:pointer}
+.btn{background:var(--acc);color:#fff;border:1px solid var(--acc);padding:6px 18px;font-weight:700}
+.btn.ghost{background:var(--card);color:var(--acc)}
+.wide{flex:1}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.msg{margin:6px 0 0;font-size:14px;color:var(--acc)}
+.msg:empty{display:none}
+.msg.error{color:var(--red);margin:0 0 8px}
+.hint{margin:-4px 0 8px;color:var(--mut);font-size:13px}
+.alert{background:var(--redl);border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;margin:0 0 12px}
+.alert p{margin:0 0 6px}
+.empty{color:var(--mut);text-align:center;margin:14px 0 4px}
+.person{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px;text-align:start}
+.person .name,.entry .name{font-weight:700;min-width:0;overflow-wrap:anywhere}
+.bal{white-space:nowrap;font-size:14px}
+.owe-t{color:var(--red)}
+.owed-t{color:var(--acc)}
+.zero-t{color:var(--mut)}
+.entry{border-top:1px solid var(--line);padding:10px 2px}
+#filter{margin-bottom:10px}
+.entry .top{display:flex;justify-content:space-between;gap:10px}
+.entry .amt{font-weight:700;white-space:nowrap}
+.entry .meta,.entry .note{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.entry .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.entry .acts button{min-height:44px;background:var(--card);border:1px solid var(--field);padding:2px 16px;font-size:14px}
+.entry .acts .del{color:var(--red)}
+.entry.editing{background:var(--accl)}
+.file{margin:14px 0 0}
+
+.person,.entry .top{flex-wrap:wrap}
+.person .name,.entry .name{flex:1 1 55%}
+.preview{margin:-6px 0 8px;font-size:14px;color:var(--mut)}
+.preview:empty{display:none}
+#form-card.editing{border:2px solid #f59e0b}
+.edit-note{background:var(--accl);border-radius:10px;padding:6px 10px}
+.person-view{margin-bottom:8px}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:start}

@@ -1,0 +1,28 @@
+'use strict';
+// يدمج القالب والأنماط والسكربتات في index.html واحد
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const read = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8').replace(/\r\n?/g, '\n');
+const inline = (f, tag) => read(f).replace(new RegExp('</(' + tag + ')', 'gi'), '<\\/$1');
+const hash = s => "'sha256-" + crypto.createHash('sha256').update(s, 'utf8').digest('base64') + "'";
+
+const style = inline('style.css', 'style');
+const ledger = inline('ledger.js', 'script');
+const app = inline('app.js', 'script');
+
+const parts = {
+  '/*STYLE_HASH*/': hash(style),
+  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(app),
+  '/*STYLE*/': style,
+  '/*LEDGER*/': ledger,
+  '/*APP*/': app
+};
+let html = read('template.html');
+for (const key of Object.keys(parts)) {
+  if (!html.includes(key)) throw new Error('missing placeholder ' + key);
+}
+html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|APP)\*\//g, m => parts[m]);
+fs.writeFileSync(path.join(__dirname, 'index.html'), html);
+console.log('index.html', Buffer.byteLength(html), 'bytes');
