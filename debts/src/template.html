@@ -15,9 +15,20 @@
 </head>
 <body>
 <header>
+  <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
   <label class="month">الشهر <input type="month" id="month"></label>
 </header>
+<div id="menu-shade" hidden></div>
+<nav id="menu" aria-label="الأقسام" hidden>
+  <button type="button" data-go="home">🏠 الرئيسية وإضافة حوالة</button>
+  <button type="button" data-go="salary">💵 الراتب</button>
+  <button type="button" data-go="people">👥 الأشخاص وواتساب</button>
+  <button type="button" data-go="entries">📋 الحركات</button>
+  <button type="button" data-go="export">📤 تصدير تقرير</button>
+  <button type="button" data-go="sync">🔄 المزامنة مع جوجل</button>
+  <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
+</nav>
 <main>
   <noscript><p class="alert">التطبيق يحتاج تفعيل JavaScript.</p></noscript>
   <div id="alert" class="alert" role="alert" hidden>
@@ -26,7 +37,7 @@
     <button type="button" id="alert-fresh" class="btn ghost" hidden>ابدأ من جديد</button>
   </div>
 
-  <section class="summary" aria-label="ملخص الشهر">
+  <section class="summary" data-view="home" aria-label="ملخص الشهر">
     <div class="stat main"><span>الراتب + حوالات الشهر</span><strong id="sum-remaining">0.000</strong><small>دينار = الراتب + اللي استلمته − اللي حوّلته. لا يشمل المصاريف ولا الأشهر السابقة</small></div>
     <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
@@ -35,7 +46,7 @@
     <div class="stat owed"><span>مجموع اللي إلي</span><strong id="sum-owed">0.000</strong><small>كل الأشهر</small></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="salary" hidden>
     <h2>الراتب</h2>
     <div class="row">
       <input type="text" id="salary-input" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="قيمة الراتب بالدينار" aria-label="قيمة الراتب">
@@ -46,7 +57,7 @@
     <p id="salary-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" id="form-card">
+  <section class="card" id="form-card" data-view="home">
     <h2 id="form-title">إضافة حوالة</h2>
     <p id="edit-note" class="edit-note" hidden></p>
     <form id="entry-form" novalidate>
@@ -79,20 +90,20 @@
     </form>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="people" hidden>
     <h2>الأشخاص</h2>
     <p class="hint">اضغط على الاسم لتشوف كل حركاته، وعلى «واتساب» لتربط رقمه وترسل له كشفه.</p>
     <div id="people"></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="entries" hidden>
     <h2 id="entries-title">حركات الشهر</h2>
     <input type="search" id="filter" placeholder="بحث بالاسم أو الملاحظة" aria-label="بحث">
     <div id="person-view" class="person-view" hidden><p id="person-summary"></p><button type="button" id="person-clear" class="btn ghost">عرض الكل</button></div>
     <div id="entries"></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="sync" hidden>
     <h2>المزامنة مع جوجل</h2>
     <p id="sync-status" class="msg" role="status"></p>
     <div id="sync-off">
@@ -113,7 +124,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="export" hidden>
     <h2>تصدير تقرير</h2>
     <label>شو بدك تصدّر؟
       <select id="export-scope">
@@ -129,7 +140,7 @@
     <p id="export-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="backup" hidden>
     <h2>النسخ الاحتياطي</h2>
     <p class="hint">بياناتك محفوظة على هذا الجهاز بدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
     <p id="last-backup" class="hint"></p>

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { chromium } = require('playwright');
+const { autoNavigate } = require('./nav.js');
 
 const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
 function fakeGoogle() {
@@ -32,6 +33,7 @@ function fakeGoogle() {
       contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: google.run(route.request().postData()),
     }));
     const page = await ctx.newPage();
+    autoNavigate(page);
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('dialog', (d) => d.accept());
     await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
@@ -97,7 +99,7 @@ function fakeGoogle() {
   // استرجاع نسخة يستبدل على كل الأجهزة، والتراجع يعيدها
   const only = { version: 1, salaryFrom: {}, salaries: {}, entries: [{ id: 'z1', type: 'in', person: 'وحيد', amount: 1000, date: '2026-12-01', note: '' }] };
   await a.setInputFiles('#import-file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(only)) });
-  await a.waitForSelector('#undo-import:not([hidden])');
+  await a.waitForSelector('#undo-import:not([hidden])', { state: 'attached' });
   await synced(a);
   await synced(b);
   assert.deepEqual(await people(b), ['وحيد']);

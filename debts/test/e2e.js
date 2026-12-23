@@ -6,6 +6,7 @@ const path = require('path');
 const assert = require('assert');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
+const { reveal, autoNavigate } = require('./nav.js');
 
 const INDEX = path.resolve(__dirname, '..', 'index.html');
 const URL_ = pathToFileURL(INDEX).href;
@@ -33,6 +34,7 @@ const rows = (page) => page.locator('#entries [data-id]');
 const row = (page, str) => rows(page).filter({ hasText: str });
 const visibleRows = async (page) => {
   let n = 0;
+  await reveal(page.locator('#entries'));
   for (const r of await rows(page).all()) if (await r.isVisible()) n++;
   return n;
 };
@@ -83,6 +85,57 @@ const sampleState = (extra = {}) => ({
 });
 
 // ---------- tests ----------
+test('hamburger menu: side follows device language, one section at a time, back goes home', async (page) => {
+  assert.strictEqual(await page.getAttribute('html', 'data-side'), await page.evaluate(() => /^ar/.test(navigator.language) ? 'right' : 'left'));
+  assert.strictEqual(await page.locator('#menu').isVisible(), false);
+  await page.locator('#menu-btn').click();
+  await page.locator('#menu [data-go="backup"]').click();
+  assert.strictEqual(await page.locator('#menu').isVisible(), false);
+  assert.strictEqual(await page.locator('#export-json').isVisible(), true);
+  assert.strictEqual(await page.locator('#entry-form').isVisible(), false);
+  assert.strictEqual(await page.evaluate(() => window.appBack()), true);
+  assert.strictEqual(await page.locator('#entry-form').isVisible(), true);
+  assert.strictEqual(await page.evaluate(() => window.appBack()), false);
+  for (const [lang, side] of [['ar-JO', 'right'], ['en-US', 'left']]) {
+    const ctx = await page.context().browser().newContext({ locale: lang, viewport: { width: 390, height: 800 } });
+    const p = await ctx.newPage();
+    await p.goto(URL_);
+    const box = await p.locator('#menu-btn').boundingBox();
+    assert.strictEqual(box.x > 195 ? 'right' : 'left', side, lang + ' button side');
+    await p.locator('#menu-btn').click();
+    const nav = await p.locator('#menu').boundingBox();
+    assert.strictEqual(nav.x > 20 ? 'right' : 'left', side, lang + ' drawer side');
+    await ctx.close();
+  }
+});
+
+test('Android bridge: export, contacts, WhatsApp go to the native app', async (page) => {
+  await page.addInitScript(() => {
+    window.calls = [];
+    window.AndroidApp = new Proxy({}, { get: (t, name) => (...args) => window.calls.push([name, ...args]) });
+  });
+  await page.reload();
+  await setMonth(page, MONTH);
+  await add(page, { person: 'سامي', amount: '10' });
+  await page.click('#export-xlsx');
+  await page.click('#export-json');
+  await page.click('#f-pick');
+  await page.evaluate(() => window.onContactPicked('ليلى', '0791234567'));
+  assert.strictEqual(await page.inputValue('#f-person'), 'ليلى');
+  await page.locator('#menu [data-go="people"]').evaluate((b) => b.click());
+  await page.locator('#people button.wa').first().click();
+  await page.fill('#wa-phone', '0781234567');
+  await page.click('#wa-save');
+  await page.click('#wa-chat');
+  await page.click('#wa-pdf');
+  const calls = await page.evaluate(() => window.calls);
+  assert.deepStrictEqual(calls.map((c) => c[0]), ['exportFile', 'exportFile', 'pickContact', 'openChat', 'sendToWhatsApp']);
+  assert.strictEqual(Buffer.from(calls[0][3], 'base64').toString('latin1', 0, 2), 'PK');
+  assert.ok(Buffer.from(calls[1][3], 'base64').toString().includes('سامي'));
+  assert.strictEqual(calls[3][1], '962781234567');
+  assert.strictEqual(calls[4][4], '962781234567');
+});
+
 test('all spec ids exist, RTL Arabic, CSP meta', async (page) => {
   const ids = ['month', 'sum-salary', 'sum-in', 'sum-out', 'sum-remaining', 'sum-iowe', 'sum-owed', 'salary-input',
     'salary-default', 'salary-save', 'entry-form', 'f-type', 'f-person', 'f-amount', 'f-date', 'f-note', 'f-submit',
@@ -596,6 +649,7 @@ test('without the picker API the button is hidden; dialog fits 320px', async (pa
     await context.route(/^(https?|wss?):/, (r) => r.abort());
     context.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) external.push(r.url()); });
     const page = await context.newPage();
+    autoNavigate(page);
     page.setDefaultTimeout(4000);
     page.external = external;
     page.dialogs = [];

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-768i8Zwe3dE0iYJ24P7Fptrn/6OcZxWYZoMcMKTARaQ=' 'sha256-bawAIA0uSDaf6eF+DjCeqYpx5+5ADTfm1KdOPVOkVIQ=' 'sha256-8jLqvoLeLJeyQvSAOZw/FPzGDO4P0SU6u9DcBFpR6AI=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-ueZasotxInPk5bWSQHUotvv/381Eu1oKTx9ALnJ0zVI='; style-src 'sha256-NumCyeaZlNY224cas5C1nn6Y8qWFHrJavotM/bt/z60='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-768i8Zwe3dE0iYJ24P7Fptrn/6OcZxWYZoMcMKTARaQ=' 'sha256-bawAIA0uSDaf6eF+DjCeqYpx5+5ADTfm1KdOPVOkVIQ=' 'sha256-8jLqvoLeLJeyQvSAOZw/FPzGDO4P0SU6u9DcBFpR6AI=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-y7Wdp89SSMVul4nzxYN7yBOh1mTpZIw49xNu40AahhI='; style-src 'sha256-mXG4UcGNCEufzs2WkGzhl+J/rKCVRNSLJjCndypQMjs='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -105,13 +105,34 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 #pick-filter{margin-bottom:8px}
 .pick{display:block;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px}
 dialog .row+.hint{margin-top:10px}
+
+header{position:sticky;top:0;z-index:5}
+header h1{flex:1}
+#menu-btn{order:-1;background:none;border:0;color:#fff;font-size:26px;line-height:1;min-width:44px;padding:0}
+html[data-side=left] #menu-btn{order:9}
+#menu-shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+#menu{position:fixed;top:0;bottom:0;right:0;width:min(300px,82vw);background:var(--card);z-index:11;padding:14px 8px;overflow:auto;box-shadow:0 0 24px rgba(0,0,0,.3)}
+html[data-side=left] #menu{right:auto;left:0}
+#menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;margin-bottom:2px}
+#menu button[aria-current=page]{background:var(--accl);font-weight:700}
 </style>
 </head>
 <body>
 <header>
+  <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
   <label class="month">الشهر <input type="month" id="month"></label>
 </header>
+<div id="menu-shade" hidden></div>
+<nav id="menu" aria-label="الأقسام" hidden>
+  <button type="button" data-go="home">🏠 الرئيسية وإضافة حوالة</button>
+  <button type="button" data-go="salary">💵 الراتب</button>
+  <button type="button" data-go="people">👥 الأشخاص وواتساب</button>
+  <button type="button" data-go="entries">📋 الحركات</button>
+  <button type="button" data-go="export">📤 تصدير تقرير</button>
+  <button type="button" data-go="sync">🔄 المزامنة مع جوجل</button>
+  <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
+</nav>
 <main>
   <noscript><p class="alert">التطبيق يحتاج تفعيل JavaScript.</p></noscript>
   <div id="alert" class="alert" role="alert" hidden>
@@ -120,7 +141,7 @@ dialog .row+.hint{margin-top:10px}
     <button type="button" id="alert-fresh" class="btn ghost" hidden>ابدأ من جديد</button>
   </div>
 
-  <section class="summary" aria-label="ملخص الشهر">
+  <section class="summary" data-view="home" aria-label="ملخص الشهر">
     <div class="stat main"><span>الراتب + حوالات الشهر</span><strong id="sum-remaining">0.000</strong><small>دينار = الراتب + اللي استلمته − اللي حوّلته. لا يشمل المصاريف ولا الأشهر السابقة</small></div>
     <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
@@ -129,7 +150,7 @@ dialog .row+.hint{margin-top:10px}
     <div class="stat owed"><span>مجموع اللي إلي</span><strong id="sum-owed">0.000</strong><small>كل الأشهر</small></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="salary" hidden>
     <h2>الراتب</h2>
     <div class="row">
       <input type="text" id="salary-input" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="قيمة الراتب بالدينار" aria-label="قيمة الراتب">
@@ -140,7 +161,7 @@ dialog .row+.hint{margin-top:10px}
     <p id="salary-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" id="form-card">
+  <section class="card" id="form-card" data-view="home">
     <h2 id="form-title">إضافة حوالة</h2>
     <p id="edit-note" class="edit-note" hidden></p>
     <form id="entry-form" novalidate>
@@ -173,20 +194,20 @@ dialog .row+.hint{margin-top:10px}
     </form>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="people" hidden>
     <h2>الأشخاص</h2>
     <p class="hint">اضغط على الاسم لتشوف كل حركاته، وعلى «واتساب» لتربط رقمه وترسل له كشفه.</p>
     <div id="people"></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="entries" hidden>
     <h2 id="entries-title">حركات الشهر</h2>
     <input type="search" id="filter" placeholder="بحث بالاسم أو الملاحظة" aria-label="بحث">
     <div id="person-view" class="person-view" hidden><p id="person-summary"></p><button type="button" id="person-clear" class="btn ghost">عرض الكل</button></div>
     <div id="entries"></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="sync" hidden>
     <h2>المزامنة مع جوجل</h2>
     <p id="sync-status" class="msg" role="status"></p>
     <div id="sync-off">
@@ -207,7 +228,7 @@ dialog .row+.hint{margin-top:10px}
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="export" hidden>
     <h2>تصدير تقرير</h2>
     <label>شو بدك تصدّر؟
       <select id="export-scope">
@@ -223,7 +244,7 @@ dialog .row+.hint{margin-top:10px}
     <p id="export-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card">
+  <section class="card" data-view="backup" hidden>
     <h2>النسخ الاحتياطي</h2>
     <p class="hint">بياناتك محفوظة على هذا الجهاز بدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
     <p id="last-backup" class="hint"></p>
@@ -1178,6 +1199,7 @@ dialog .row+.hint{margin-top:10px}
   var L = window.Ledger;
   var S = window.Sync;
   var X = window.Export;
+  var A = window.AndroidApp || null; // جسر تطبيق أندرويد إن وُجد
   var C = window.Contacts;
   var KEY = 'debts-ledger-v1';
   var BAD_PREFIX = KEY + '-corrupt-';
@@ -1334,8 +1356,8 @@ dialog .row+.hint{margin-top:10px}
       row.addEventListener('click', function () {
         selected = p.key;
         $('filter').value = '';
+        go('entries');
         renderEntries();
-        $('entries-title').scrollIntoView({ block: 'start' });
       });
       var contact = L.contactFor(state, p.person);
       var wa = el('button', 'wa' + (contact ? ' linked' : ''), 'واتساب');
@@ -1489,7 +1511,7 @@ dialog .row+.hint{margin-top:10px}
     $('form-error').textContent = '';
     renderEntries();
     renderHints();
-    $('form-title').scrollIntoView({ block: 'start' });
+    go('home');
   }
 
   function remove(id) {
@@ -1617,8 +1639,21 @@ dialog .row+.hint{margin-top:10px}
     $('backup-msg').classList.toggle('error', !!isError);
   }
 
+  function toBase64(data) {
+    var bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+    var s = '', i;
+    for (i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
   function exportFile(name, text, type, done) {
     var finish = function () { if (done) done(); };
+    if (A) {
+      // التطبيق المثبت يسأل: حفظ أو مشاركة، ثم يبلغنا عند النجاح
+      window.onExported = finish;
+      A.exportFile(name, type, toBase64(text));
+      return;
+    }
     var file;
     // على الآيفون (خصوصاً من الشاشة الرئيسية) المشاركة أضمن من التنزيل
     try { file = new File([text], name, { type: type }); } catch (e) { file = null; }
@@ -1746,7 +1781,7 @@ dialog .row+.hint{margin-top:10px}
   var picked = null; // آخر جهة اتصال عبّأت حقلي الاسم والرقم في نموذج الحوالة
   var waKey = null;  // مفتاح الشخص في نافذة واتساب
   var android = C.canTargetApp(navigator.userAgent);
-  var picker = !!(navigator.contacts && navigator.contacts.select);
+  var picker = !!A || !!(navigator.contacts && navigator.contacts.select);
   var MAX_VCF = 10 * 1024 * 1024;
   var MAX_SHOWN = 100;
 
@@ -1859,6 +1894,13 @@ dialog .row+.hint{margin-top:10px}
   }
 
   function fromPhone(target) {
+    if (A) {
+      window.onContactPicked = function (name, phone) {
+        choose(target, [{ name: L.normalizeName(name).slice(0, 100), phones: [L.normalizeName(phone)].filter(Boolean) }]);
+      };
+      A.pickContact();
+      return;
+    }
     navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (list) {
       if (!list.length) return;
       choose(target, [{
@@ -1911,7 +1953,7 @@ dialog .row+.hint{margin-top:10px}
     else link.removeAttribute('href');
     // رابط intent يجب أن يفتح في نفس النافذة
     link.target = android ? '_self' : '_blank';
-    $('wa-app-hint').textContent = !c ? 'اربط رقماً أولاً لفتح محادثته.' : android
+    $('wa-app-hint').textContent = !c ? 'اربط رقماً أولاً لفتح محادثته.' : (android || A)
       ? 'سيحاول فتح ' + (c.app === 'wab' ? 'واتساب الأعمال' : 'واتساب') + ' على محادثته. إذا لم يكن مثبتاً قد يفتح المتجر. اضغط إرسال داخل واتساب.'
       : 'هذا الجهاز أو المتصفح لا يسمح للصفحة بتحديد واتساب أو واتساب الأعمال؛ سيفتح الافتراضي. اضغط إرسال داخل واتساب.';
   }
@@ -1954,6 +1996,13 @@ dialog .row+.hint{margin-top:10px}
     var data = build(waStatement());
     if (!data) { waMsg('wa-send-msg', 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
     var name = 'kashf-' + today() + '.' + ext;
+    if (A) {
+      var c = L.contactFor(state, p.person);
+      A.sendToWhatsApp(name, type, toBase64(data), c ? c.phone : '', c ? c.app : 'wa');
+      waMsg('wa-send-msg', c ? 'افتح واتساب وتأكد أن المحادثة لـ«' + p.person + '» قبل الإرسال.'
+        : 'اختر واتساب ثم محادثة «' + p.person + '» نفسه.');
+      return;
+    }
     var file;
     try { file = new File([data], name, { type: type }); } catch (e) { file = null; }
     var fallback = function (openChat) {
@@ -2012,7 +2061,12 @@ dialog .row+.hint{margin-top:10px}
   $('wa-chat').addEventListener('click', function (e) {
     sync();
     renderWa(); // الرصيد قد يكون تغيّر من نافذة ثانية
-    if (!$('wa-chat').hasAttribute('href')) e.preventDefault();
+    if (!$('wa-chat').hasAttribute('href')) { e.preventDefault(); return; }
+    if (A) {
+      e.preventDefault();
+      var p = waPerson(), c = p && L.contactFor(state, p.person);
+      if (c) A.openChat(c.phone, c.app, X.statementText(waStatement()));
+    }
   });
   $('wa-png').addEventListener('click', function () { sendFile('png', 'image/png', X.png); });
   $('wa-pdf').addEventListener('click', function () { sendFile('pdf', 'application/pdf', X.reportPdf); });
@@ -2139,7 +2193,7 @@ dialog .row+.hint{margin-top:10px}
   $('sync-copy').addEventListener('click', function () {
     $('sync-code').select();
     var done = function () { syncStatus('تم نسخ الرمز.'); };
-    if (navigator.clipboard) navigator.clipboard.writeText($('sync-code').value).then(done, function () {});
+    if (navigator.clipboard) navigator.clipboard.writeText($('sync-code').value).then(done, function () { if (document.execCommand('copy')) done(); });
     else if (document.execCommand('copy')) done();
   });
   $('sync-disconnect').addEventListener('click', function () {
@@ -2151,6 +2205,42 @@ dialog .row+.hint{margin-top:10px}
   });
   window.addEventListener('online', runSync);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
+
+  /* ---------- القائمة ---------- */
+  // جهة القائمة حسب لغة الجهاز: العربية وأخواتها يمين، وغيرها يسار
+  document.documentElement.dataset.side = /^(ar|he|fa|ur)\b/i.test(navigator.language || 'ar') ? 'right' : 'left';
+  var views = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
+  var navItems = Array.prototype.slice.call(document.querySelectorAll('#menu [data-go]'));
+  var view = 'home';
+
+  function setMenu(open) {
+    $('menu').hidden = $('menu-shade').hidden = !open;
+    $('menu-btn').setAttribute('aria-expanded', String(open));
+  }
+  function go(name) {
+    view = name;
+    views.forEach(function (s) { s.hidden = s.dataset.view !== name; });
+    navItems.forEach(function (b) {
+      if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    setMenu(false);
+    window.scrollTo(0, 0);
+  }
+  $('menu-btn').addEventListener('click', function () { setMenu($('menu').hidden); });
+  $('menu-shade').addEventListener('click', function () { setMenu(false); });
+  navItems.forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.go); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  // زر الرجوع في أندرويد: true إذا استهلكناه
+  window.appBack = function () {
+    var dialog = document.querySelector('dialog[open]');
+    if (dialog) dialog.close();
+    else if (!$('menu').hidden) setMenu(false);
+    else if (view !== 'home') go('home');
+    else return false;
+    return true;
+  };
+  go('home');
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -2171,7 +2261,7 @@ dialog .row+.hint{margin-top:10px}
   runSync();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
-  if (location.protocol === 'https:' || location.protocol === 'http:') {
+  if (!A && (location.protocol === 'https:' || location.protocol === 'http:')) {
     var link = el('link');
     link.rel = 'manifest';
     link.href = 'manifest.json';

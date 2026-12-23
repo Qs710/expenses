@@ -92,3 +92,13 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 #pick-filter{margin-bottom:8px}
 .pick{display:block;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px}
 dialog .row+.hint{margin-top:10px}
+
+header{position:sticky;top:0;z-index:5}
+header h1{flex:1}
+#menu-btn{order:-1;background:none;border:0;color:#fff;font-size:26px;line-height:1;min-width:44px;padding:0}
+html[data-side=left] #menu-btn{order:9}
+#menu-shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+#menu{position:fixed;top:0;bottom:0;right:0;width:min(300px,82vw);background:var(--card);z-index:11;padding:14px 8px;overflow:auto;box-shadow:0 0 24px rgba(0,0,0,.3)}
+html[data-side=left] #menu{right:auto;left:0}
+#menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;margin-bottom:2px}
+#menu button[aria-current=page]{background:var(--accl);font-weight:700}

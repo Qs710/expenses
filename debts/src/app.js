@@ -3,6 +3,7 @@
   var L = window.Ledger;
   var S = window.Sync;
   var X = window.Export;
+  var A = window.AndroidApp || null; // جسر تطبيق أندرويد إن وُجد
   var C = window.Contacts;
   var KEY = 'debts-ledger-v1';
   var BAD_PREFIX = KEY + '-corrupt-';
@@ -159,8 +160,8 @@
       row.addEventListener('click', function () {
         selected = p.key;
         $('filter').value = '';
+        go('entries');
         renderEntries();
-        $('entries-title').scrollIntoView({ block: 'start' });
       });
       var contact = L.contactFor(state, p.person);
       var wa = el('button', 'wa' + (contact ? ' linked' : ''), 'واتساب');
@@ -314,7 +315,7 @@
     $('form-error').textContent = '';
     renderEntries();
     renderHints();
-    $('form-title').scrollIntoView({ block: 'start' });
+    go('home');
   }
 
   function remove(id) {
@@ -442,8 +443,21 @@
     $('backup-msg').classList.toggle('error', !!isError);
   }
 
+  function toBase64(data) {
+    var bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+    var s = '', i;
+    for (i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
   function exportFile(name, text, type, done) {
     var finish = function () { if (done) done(); };
+    if (A) {
+      // التطبيق المثبت يسأل: حفظ أو مشاركة، ثم يبلغنا عند النجاح
+      window.onExported = finish;
+      A.exportFile(name, type, toBase64(text));
+      return;
+    }
     var file;
     // على الآيفون (خصوصاً من الشاشة الرئيسية) المشاركة أضمن من التنزيل
     try { file = new File([text], name, { type: type }); } catch (e) { file = null; }
@@ -571,7 +585,7 @@
   var picked = null; // آخر جهة اتصال عبّأت حقلي الاسم والرقم في نموذج الحوالة
   var waKey = null;  // مفتاح الشخص في نافذة واتساب
   var android = C.canTargetApp(navigator.userAgent);
-  var picker = !!(navigator.contacts && navigator.contacts.select);
+  var picker = !!A || !!(navigator.contacts && navigator.contacts.select);
   var MAX_VCF = 10 * 1024 * 1024;
   var MAX_SHOWN = 100;
 
@@ -684,6 +698,13 @@
   }
 
   function fromPhone(target) {
+    if (A) {
+      window.onContactPicked = function (name, phone) {
+        choose(target, [{ name: L.normalizeName(name).slice(0, 100), phones: [L.normalizeName(phone)].filter(Boolean) }]);
+      };
+      A.pickContact();
+      return;
+    }
     navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (list) {
       if (!list.length) return;
       choose(target, [{
@@ -736,7 +757,7 @@
     else link.removeAttribute('href');
     // رابط intent يجب أن يفتح في نفس النافذة
     link.target = android ? '_self' : '_blank';
-    $('wa-app-hint').textContent = !c ? 'اربط رقماً أولاً لفتح محادثته.' : android
+    $('wa-app-hint').textContent = !c ? 'اربط رقماً أولاً لفتح محادثته.' : (android || A)
       ? 'سيحاول فتح ' + (c.app === 'wab' ? 'واتساب الأعمال' : 'واتساب') + ' على محادثته. إذا لم يكن مثبتاً قد يفتح المتجر. اضغط إرسال داخل واتساب.'
       : 'هذا الجهاز أو المتصفح لا يسمح للصفحة بتحديد واتساب أو واتساب الأعمال؛ سيفتح الافتراضي. اضغط إرسال داخل واتساب.';
   }
@@ -779,6 +800,13 @@
     var data = build(waStatement());
     if (!data) { waMsg('wa-send-msg', 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
     var name = 'kashf-' + today() + '.' + ext;
+    if (A) {
+      var c = L.contactFor(state, p.person);
+      A.sendToWhatsApp(name, type, toBase64(data), c ? c.phone : '', c ? c.app : 'wa');
+      waMsg('wa-send-msg', c ? 'افتح واتساب وتأكد أن المحادثة لـ«' + p.person + '» قبل الإرسال.'
+        : 'اختر واتساب ثم محادثة «' + p.person + '» نفسه.');
+      return;
+    }
     var file;
     try { file = new File([data], name, { type: type }); } catch (e) { file = null; }
     var fallback = function (openChat) {
@@ -837,7 +865,12 @@
   $('wa-chat').addEventListener('click', function (e) {
     sync();
     renderWa(); // الرصيد قد يكون تغيّر من نافذة ثانية
-    if (!$('wa-chat').hasAttribute('href')) e.preventDefault();
+    if (!$('wa-chat').hasAttribute('href')) { e.preventDefault(); return; }
+    if (A) {
+      e.preventDefault();
+      var p = waPerson(), c = p && L.contactFor(state, p.person);
+      if (c) A.openChat(c.phone, c.app, X.statementText(waStatement()));
+    }
   });
   $('wa-png').addEventListener('click', function () { sendFile('png', 'image/png', X.png); });
   $('wa-pdf').addEventListener('click', function () { sendFile('pdf', 'application/pdf', X.reportPdf); });
@@ -964,7 +997,7 @@
   $('sync-copy').addEventListener('click', function () {
     $('sync-code').select();
     var done = function () { syncStatus('تم نسخ الرمز.'); };
-    if (navigator.clipboard) navigator.clipboard.writeText($('sync-code').value).then(done, function () {});
+    if (navigator.clipboard) navigator.clipboard.writeText($('sync-code').value).then(done, function () { if (document.execCommand('copy')) done(); });
     else if (document.execCommand('copy')) done();
   });
   $('sync-disconnect').addEventListener('click', function () {
@@ -976,6 +1009,42 @@
   });
   window.addEventListener('online', runSync);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
+
+  /* ---------- القائمة ---------- */
+  // جهة القائمة حسب لغة الجهاز: العربية وأخواتها يمين، وغيرها يسار
+  document.documentElement.dataset.side = /^(ar|he|fa|ur)\b/i.test(navigator.language || 'ar') ? 'right' : 'left';
+  var views = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
+  var navItems = Array.prototype.slice.call(document.querySelectorAll('#menu [data-go]'));
+  var view = 'home';
+
+  function setMenu(open) {
+    $('menu').hidden = $('menu-shade').hidden = !open;
+    $('menu-btn').setAttribute('aria-expanded', String(open));
+  }
+  function go(name) {
+    view = name;
+    views.forEach(function (s) { s.hidden = s.dataset.view !== name; });
+    navItems.forEach(function (b) {
+      if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    setMenu(false);
+    window.scrollTo(0, 0);
+  }
+  $('menu-btn').addEventListener('click', function () { setMenu($('menu').hidden); });
+  $('menu-shade').addEventListener('click', function () { setMenu(false); });
+  navItems.forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.go); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  // زر الرجوع في أندرويد: true إذا استهلكناه
+  window.appBack = function () {
+    var dialog = document.querySelector('dialog[open]');
+    if (dialog) dialog.close();
+    else if (!$('menu').hidden) setMenu(false);
+    else if (view !== 'home') go('home');
+    else return false;
+    return true;
+  };
+  go('home');
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -996,7 +1065,7 @@
   runSync();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
-  if (location.protocol === 'https:' || location.protocol === 'http:') {
+  if (!A && (location.protocol === 'https:' || location.protocol === 'http:')) {
     var link = el('link');
     link.rel = 'manifest';
     link.href = 'manifest.json';
