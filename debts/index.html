@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jBt06CXQzVKWByxl8xN+C8b162/DfsESpEUYgvuqEzI=' 'sha256-bawAIA0uSDaf6eF+DjCeqYpx5+5ADTfm1KdOPVOkVIQ=' 'sha256-iBKURSeFQTfaI/5dd5k/fwejzc6uAnFskdLp6dv6pWk=' 'sha256-C7H/kFwTSmw4XlRGmZ17SEdB3HwLVEyoy3vM6S7VvX4='; style-src 'sha256-c3VsyYOPZkK+ACWw1mzdxIG+WBJYWdt4vqg6cFIA3ro='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-768i8Zwe3dE0iYJ24P7Fptrn/6OcZxWYZoMcMKTARaQ=' 'sha256-bawAIA0uSDaf6eF+DjCeqYpx5+5ADTfm1KdOPVOkVIQ=' 'sha256-8jLqvoLeLJeyQvSAOZw/FPzGDO4P0SU6u9DcBFpR6AI=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-ueZasotxInPk5bWSQHUotvv/381Eu1oKTx9ALnJ0zVI='; style-src 'sha256-NumCyeaZlNY224cas5C1nn6Y8qWFHrJavotM/bt/z60='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -83,6 +83,28 @@ button{cursor:pointer}
 .edit-note{background:var(--accl);border-radius:10px;padding:6px 10px}
 .person-view{margin-bottom:8px}
 input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:start}
+
+/* جهات الاتصال وواتساب */
+.person-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.person-row .person{border-top:0;flex:1;min-width:0}
+.wa{flex:none;background:var(--card);border:1px solid #15803d;color:#15803d;padding:2px 10px;font-size:13px;font-weight:700}
+.wa.linked{background:#15803d;color:#fff}
+@media (prefers-color-scheme:dark){.wa{border-color:#4ade80;color:#4ade80}}
+dialog{width:min(600px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.dlg-head h2{margin:0;min-width:0}
+h3{font-size:15px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:10px}
+.contact-tools{margin-bottom:10px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;margin:0;font-size:14px;position:relative;cursor:pointer}
+label.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.filebtn:focus-within{outline:3px solid #f59e0b;outline-offset:2px}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.wa-chat{display:block;text-align:center;border-radius:10px;padding:9px 12px;text-decoration:none;margin-bottom:6px}
+.wa-chat:not([href]){opacity:.5}
+#pick-filter{margin-bottom:8px}
+.pick{display:block;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px}
+dialog .row+.hint{margin-top:10px}
 </style>
 </head>
 <body>
@@ -132,6 +154,12 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
       <label>اسم الشخص <input type="text" id="f-person" list="people-list" autocomplete="off" maxlength="100"></label>
       <datalist id="people-list"></datalist>
       <p id="f-balance" class="preview"></p>
+      <label>رقم واتساب (اختياري) <input type="tel" id="f-phone" dir="ltr" autocomplete="off" maxlength="40" placeholder="0791234567"></label>
+      <p id="f-phone-preview" class="preview" aria-live="polite"></p>
+      <div class="row wrap contact-tools">
+        <button type="button" id="f-pick" class="btn ghost" hidden>من جهات الاتصال</button>
+        <label class="btn ghost filebtn">استيراد ملف ‎.vcf<input type="file" id="f-vcf" accept=".vcf,text/vcard,text/x-vcard"></label>
+      </div>
       <label>المبلغ بالدينار <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 25.500"></label>
       <p id="f-preview" class="preview" aria-live="polite"></p>
       <label>التاريخ <input type="date" id="f-date"></label>
@@ -147,7 +175,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
 
   <section class="card">
     <h2>الأشخاص</h2>
-    <p class="hint">اضغط على الاسم لتشوف كل حركاته.</p>
+    <p class="hint">اضغط على الاسم لتشوف كل حركاته، وعلى «واتساب» لتربط رقمه وترسل له كشفه.</p>
     <div id="people"></div>
   </section>
 
@@ -208,6 +236,49 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="wa-dialog" aria-labelledby="wa-title">
+  <div class="dlg-head"><h2 id="wa-title"></h2><button type="button" id="wa-close" class="btn ghost">إغلاق</button></div>
+
+  <h3>رقمه</h3>
+  <p id="wa-linked" class="preview"></p>
+  <label>رقم الهاتف <input type="tel" id="wa-phone" dir="ltr" autocomplete="off" maxlength="40" placeholder="0791234567 أو +962…"></label>
+  <p id="wa-preview" class="preview" aria-live="polite"></p>
+  <div class="row wrap contact-tools">
+    <button type="button" id="wa-pick" class="btn ghost" hidden>من جهات الاتصال</button>
+    <label class="btn ghost filebtn">استيراد ملف ‎.vcf<input type="file" id="wa-vcf" accept=".vcf,text/vcard,text/x-vcard"></label>
+  </div>
+  <label>التطبيق
+    <select id="wa-app">
+      <option value="wa">واتساب</option>
+      <option value="wab">واتساب الأعمال</option>
+    </select>
+  </label>
+  <div class="row wrap">
+    <button type="button" id="wa-save" class="btn">ربط الرقم</button>
+    <button type="button" id="wa-unlink" class="btn ghost" hidden>فك الربط</button>
+  </div>
+  <p id="wa-msg" class="msg" role="status"></p>
+
+  <h3>إرسال كشفه</h3>
+  <p class="hint">الكشف فيه حوالاته ورصيده فقط.</p>
+  <pre id="wa-message" dir="rtl"></pre>
+  <a id="wa-chat" class="btn wa-chat" rel="noopener noreferrer">فتح المحادثة برسالة الرصيد</a>
+  <p id="wa-app-hint" class="hint"></p>
+  <label class="check"><input type="checkbox" id="wa-notes"> أرفق الملاحظات (تأكد أنها لا تذكر أشخاصاً آخرين)</label>
+  <div class="row wrap">
+    <button type="button" id="wa-png" class="btn">صورة</button>
+    <button type="button" id="wa-pdf" class="btn">PDF</button>
+    <button type="button" id="wa-xlsx" class="btn">إكسل</button>
+  </div>
+  <p class="hint">الملف لا يذهب للرقم تلقائياً: واتساب لا يسمح لصفحة ويب بذلك. تفتح قائمة المشاركة وتختار التطبيق والمحادثة بنفسك، أو ينزل الملف وترفقه من داخل المحادثة (📎).</p>
+  <p id="wa-send-msg" class="msg" role="status"></p>
+</dialog>
+<dialog id="pick-dialog" aria-labelledby="pick-title">
+  <div class="dlg-head"><h2 id="pick-title">اختر من الملف</h2><button type="button" id="pick-close" class="btn ghost">إغلاق</button></div>
+  <input type="search" id="pick-filter" placeholder="بحث بالاسم أو الرقم" aria-label="بحث في جهات الاتصال">
+  <p id="pick-more" class="hint"></p>
+  <div id="pick-list"></div>
+</dialog>
 <script>/* Pure ledger logic (no DOM). All money is an integer number of fils. */
 (function (root, factory) {
   'use strict';
@@ -221,6 +292,9 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   var MAX_NOTE = 500;
   var MAX_ENTRIES = 50000;
   var MAX_TEXT = 20000000;
+  var MAX_CONTACTS = 5000;
+  var APPS = ['wa', 'wab']; // واتساب، واتساب الأعمال
+  var PHONE_RE = /^[1-9]\d{7,14}$/;
   var INVISIBLE = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
   var ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
   var MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -404,6 +478,77 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
   }
 
+  /* ---------- جهات الاتصال ---------- */
+  // أرقام دولية بلا + (كما يريدها واتساب). الأردني المحلي 07[789]xxxxxxx، وغيره يحتاج + أو 00.
+  function normalizePhone(str) {
+    if (typeof str !== 'string' || str.length > 40) return null;
+    var s = str
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/\uFF0B/g, '+')
+      .replace(INVISIBLE, '')
+      .replace(/\(0\)/, '')
+      .replace(/[\s().-]/g, '');
+    if (!/^\+?\d+$/.test(s)) return null;
+    var international = s[0] === '+' || s.slice(0, 2) === '00';
+    var d = s.replace(/^(\+|00)/, '');
+    if (!international) {
+      if (/^07[789]\d{7}$/.test(d)) return '962' + d.slice(1);
+      if (d.slice(0, 3) !== '962') return null;
+    }
+    if (d.slice(0, 3) === '962') return /^962(7[789]\d{7}|[2356]\d{7})$/.test(d) ? d : null;
+    return PHONE_RE.test(d) ? d : null;
+  }
+
+  // المفاتيح من أسماء المستخدم (قد تكون __proto__)، لذلك نبني الكائن بـ fromEntries دائماً
+  function withContacts(state, map) {
+    var next = Object.assign({}, state);
+    if (map.size) next.contacts = Object.fromEntries(map);
+    else delete next.contacts;
+    return next;
+  }
+
+  function toMap(o) { return new Map(Object.entries(o || {})); }
+
+  function contactFor(state, person) {
+    var key = nameKey(person);
+    return state.contacts && has(state.contacts, key) ? state.contacts[key] : null;
+  }
+
+  function setContact(state, person, phone, app) {
+    var name = normalizeName(person), key = nameKey(name);
+    if (!key || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
+    var digits = normalizePhone(phone);
+    if (!digits) return fail(state, 'رقم الهاتف غير صحيح. مثال: 0791234567 أو +962791234567');
+    if (APPS.indexOf(app) === -1) return fail(state, 'اختر واتساب أو واتساب الأعمال');
+    var map = toMap(state.contacts);
+    map.set(key, { name: name, phone: digits, app: app });
+    if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من جهات الاتصال');
+    return success(withContacts(state, map));
+  }
+
+  function removeContact(state, person) {
+    var map = toMap(state.contacts);
+    map.delete(nameKey(person));
+    return withContacts(state, map);
+  }
+
+  function isContacts(o) {
+    return isObject(o) && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
+      var c = o[k];
+      return hasExactKeys(c, ['name', 'phone', 'app']) && typeof c.name === 'string' && c.name.length <= MAX_PERSON &&
+        k !== '' && nameKey(c.name) === k && typeof c.phone === 'string' && PHONE_RE.test(c.phone) &&
+        normalizePhone('+' + c.phone) === c.phone && APPS.indexOf(c.app) !== -1;
+    });
+  }
+
+  // ترتيب مفاتيح ثابت حتى تصح المقارنة عند الدمج
+  function contactsMap(state) {
+    return new Map(Object.entries((state && state.contacts) || {}).map(function (kv) {
+      return [kv[0], { name: kv[1].name, phone: kv[1].phone, app: kv[1].app }];
+    }));
+  }
+
   /* ---------- دمج جهازين ---------- */
   // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
   // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
@@ -426,24 +571,23 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     }));
   }
 
-  function toMap(o) { return new Map(Object.entries(o || {})); }
-
   function mergeStates(base, local, remote) {
     var salary = function (k) {
       return Object.fromEntries(mergeMaps(toMap(base && base[k]), toMap(local[k]), toMap(remote[k])));
     };
-    return {
+    return withContacts({
       version: 1,
       salaryFrom: salary('salaryFrom'),
       salaries: salary('salaries'),
       entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
-    };
+    }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote)));
   }
 
   function canonical(state) {
     var sorted = function (o) { return Object.keys(o).sort().map(function (k) { return [k, o[k]]; }); };
     var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries]);
+    var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts]);
   }
 
   function sameData(a, b) { return canonical(a) === canonical(b); }
@@ -482,7 +626,10 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     if (isObject(d) && d.version > 1) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
-    if (!hasExactKeys(d, ['version', 'salaryFrom', 'salaries', 'entries'])) return bad('بنية الملف غير صحيحة');
+    var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
+    // contacts اختياري: البيانات القديمة لا تحتويه
+    if (isObject(d) && has(d, 'contacts')) keys.push('contacts');
+    if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if (d.version !== 1) return bad('إصدار الملف غير مدعوم');
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -493,6 +640,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
       e.person = normalizeName(e.person);
       ids.add(e.id);
     }
+    if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
     return success(d);
   }
 
@@ -537,7 +685,11 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     sameData: sameData,
     serialize: serialize,
     deserialize: deserialize,
-    toCSV: toCSV
+    toCSV: toCSV,
+    normalizePhone: normalizePhone,
+    contactFor: contactFor,
+    setContact: setContact,
+    removeContact: removeContact
   };
 });
 </script>
@@ -635,6 +787,36 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     };
   }
 
+  /* ---------- كشف شخص واحد يُرسل له ---------- */
+  // الصياغة من طرف المستلم («لك» / «عليك»). لا راتب ولا مجاميع ولا أشخاص آخرين ولا أرقام هواتف.
+  // الملاحظات قد تذكر غيره، فلا تُرفق إلا بطلب.
+  function statement(state, key, opts) {
+    var o = opts || {};
+    var p = L.personBalances(state).filter(function (x) { return x.key === key; })[0];
+    if (!p) return null;
+    var entries = state.entries.filter(function (e) { return L.nameKey(e.person) === key; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
+      .map(function (e) {
+        return { date: e.date, type: e.type === 'in' ? 'حوالة منك لي' : 'حوالة مني لك', amount: e.amount, note: o.notes ? e.note : '' };
+      });
+    var amount = L.formatAmount(Math.abs(p.balance)) + ' دينار';
+    return {
+      kind: 'statement',
+      title: 'كشف حساب: ' + p.person,
+      asOf: o.asOf || '',
+      notes: !!o.notes,
+      balanceText: p.balance > 0 ? 'لك عندي ' + amount : p.balance < 0 ? 'عليك لي ' + amount : 'الحساب مسدد بالكامل',
+      summary: [['مجموع حوالاتك لي', p.in], ['مجموع حوالاتي لك', p.out]],
+      entries: entries
+    };
+  }
+
+  function asOfText(s) { return s.asOf ? 'حتى تاريخ \u2066' + s.asOf + '\u2069' : ''; }
+
+  function statementText(s) {
+    return [s.title, asOfText(s), 'الرصيد: ' + s.balanceText].filter(Boolean).join('\n');
+  }
+
   /* ---------- أدوات ---------- */
   function utf8(s) { return new TextEncoder().encode(s); }
   function concat(parts) {
@@ -693,13 +875,25 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
       widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') +
       '</cols><sheetData>' + body + '</sheetData></worksheet>';
   }
-  function xlsx(r) {
+  // [[اسم الورقة، الصفوف، عرض الأعمدة]]
+  function sheetsOf(r) {
+    if (r.kind === 'statement') {
+      var header = ['التاريخ', 'البيان', 'المبلغ'].concat(r.notes ? ['ملاحظة'] : []);
+      return [['كشف الحساب', [[r.title], [asOfText(r)], ['الرصيد', r.balanceText]]
+        .concat(r.summary.map(function (s) { return [s[0], { m: s[1] }]; }), [[''], header],
+          r.entries.map(function (e) { return [e.date, e.type, { m: e.amount }].concat(r.notes ? [e.note] : []); })),
+      [22, 30, 16, 40]]];
+    }
     var summary = [[r.title]].concat(r.summary.map(function (s) { return [s[0], { m: s[1] }]; }),
       [[''], ['الشخص', 'المبلغ', 'الحالة (كل الأشهر)']],
       r.people.map(function (p) { return [p.person, { m: p.amount }, p.label]; }));
     var entries = [['التاريخ', 'النوع', 'الشخص', 'المبلغ', 'ملاحظة']].concat(r.entries.map(function (e) {
       return [e.date, e.type, e.person, { m: e.amount }, e.note];
     }));
+    return [['الملخص', summary, [28, 16, 20]], ['الحركات', entries, [14, 10, 24, 16, 40]]];
+  }
+  function xlsx(r) {
+    var sheets = sheetsOf(r);
     var ns = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8"?>';
     var type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
     var rel = function (id, kind, target) {
@@ -711,18 +905,16 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
       ['[Content_Types].xml', head + '<Types xmlns="' + ns + 'package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
         override('workbook.xml', 'sheet.main') + override('styles.xml', 'styles') +
-        override('worksheets/sheet1.xml', 'worksheet') + override('worksheets/sheet2.xml', 'worksheet') + '</Types>'],
+        sheets.map(function (x, i) { return override('worksheets/sheet' + (i + 1) + '.xml', 'worksheet'); }).join('') + '</Types>'],
       ['_rels/.rels', rels(rel('rId1', 'officeDocument', 'xl/workbook.xml'))],
       ['xl/workbook.xml', head + '<workbook xmlns="' + ns + 'spreadsheetml/2006/main" xmlns:r="' + ns + 'officeDocument/2006/relationships"><sheets>' +
-        '<sheet name="الملخص" sheetId="1" r:id="rId1"/><sheet name="الحركات" sheetId="2" r:id="rId2"/></sheets></workbook>'],
-      ['xl/_rels/workbook.xml.rels', rels(rel('rId1', 'worksheet', 'worksheets/sheet1.xml') +
-        rel('rId2', 'worksheet', 'worksheets/sheet2.xml') + rel('rId3', 'styles', 'styles.xml'))],
+        sheets.map(function (x, i) { return '<sheet name="' + x[0] + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', rels(sheets.map(function (x, i) { return rel('rId' + (i + 1), 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml'); }).join('') +
+        rel('rId' + (sheets.length + 1), 'styles', 'styles.xml'))],
       ['xl/styles.xml', head + '<styleSheet xmlns="' + ns + 'spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000"/></numFmts>' +
         '<fonts count="1"><font><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
         '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>'],
-      ['xl/worksheets/sheet1.xml', sheet(summary, [28, 16, 20])],
-      ['xl/worksheets/sheet2.xml', sheet(entries, [14, 10, 24, 16, 40])]
-    ]);
+    ].concat(sheets.map(function (x, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheet(x[1], x[2])]; })));
   }
 
   /* ---------- PDF: كل صفحة صورة JPEG ---------- */
@@ -762,6 +954,19 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     var row = function (cells, style) { out.push({ cells: cells, style: style || '' }); };
     var money = function (f) { return L.formatAmount(f); };
     row([[r.title, W - M, W - 2 * M]], 'title');
+    if (r.kind === 'statement') {
+      if (r.asOf) row([[asOfText(r), W - M, W - 2 * M]]);
+      row([[r.balanceText, W - M, W - 2 * M]], 'head');
+      r.summary.forEach(function (s) { row([[s[0], W - M, 600], [money(s[1]), 480, 420, true]]); });
+      row([['الحوالات', W - M, 600]], 'head');
+      var cols = function (e) {
+        return r.notes ? [[e[0], W - M, 180, e[4]], [e[1], 980, 220], [e[2], 740, 220, e[4]], [e[3], 490, 430]]
+          : [[e[0], W - M, 250, e[4]], [e[1], 870, 400], [e[2], 400, 340, e[4]]];
+      };
+      row(cols(['التاريخ', 'البيان', 'المبلغ', 'ملاحظة']), 'bold');
+      r.entries.forEach(function (e) { row(cols([e.date, e.type, money(e.amount), e.note, true])); });
+      return out;
+    }
     r.summary.forEach(function (s) { row([[s[0], W - M, 600], [money(s[1]), 480, 420, true]]); });
     row([['الأرصدة (كل الأشهر)', W - M, 600]], 'head');
     r.people.forEach(function (p) { row([[p.person, W - M, 620], [p.label, 540, 200], [money(p.amount), 300, 240, true]]); });
@@ -839,6 +1044,8 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
 
   return {
     report: report,
+    statement: statement,
+    statementText: statementText,
     xlsx: xlsx,
     pdf: function (pages) { return pdf(pages); },
     reportPdf: function (r) { return pdf(pdfPages(r)); },
@@ -846,11 +1053,132 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   };
 });
 </script>
+<script>/* جهات الاتصال: قراءة ملف vCard (غير موثوق) وروابط المحادثة. بدون DOM. */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ledger.js'));
+  else root.Contacts = factory(root.Ledger);
+})(typeof window !== 'undefined' ? window : this, function (L) {
+  'use strict';
+
+  var MAX_CONTACTS = 2000;
+  var MAX_PHONES = 10;
+  var MAX_PHONE_TEXT = 40;
+  var QP = /;\s*(ENCODING=)?QUOTED-PRINTABLE(?=[;:])/i;
+
+  // يضم الأسطر المطوية (تبدأ بمسافة) وأسطر quoted-printable المنتهية بـ =
+  function unfold(text) {
+    var out = [], cur = null, soft = false;
+    text.split(/\r\n|\r|\n/).forEach(function (line) {
+      var qp = false;
+      if (cur && soft) {
+        cur.push(line);
+        qp = true;
+      } else if (cur && /^[ \t]/.test(line)) {
+        cur.push(line.slice(1));
+        qp = cur.qp;
+      } else {
+        cur = [line];
+        cur.qp = qp = QP.test(line.slice(0, 200));
+        out.push(cur);
+      }
+      soft = qp && cur.qp && line.slice(-1) === '=';
+      if (soft) cur[cur.length - 1] = cur[cur.length - 1].slice(0, -1);
+    });
+    return out.map(function (parts) { return parts.join(''); });
+  }
+
+  // أول «:» خارج علامات التنصيص يفصل الاسم ومعاملاته عن القيمة
+  function split(line) {
+    var quoted = false;
+    for (var i = 0; i < line.length && i < 500; i++) {
+      if (line[i] === '"') quoted = !quoted;
+      else if (line[i] === ':' && !quoted) {
+        var params = line.slice(0, i).split(';');
+        return { name: params[0].replace(/^[^.]*\./, '').trim().toUpperCase(), params: params.slice(1).join(';'), value: line.slice(i + 1) };
+      }
+    }
+    return null;
+  }
+
+  function decodeQp(value, charset) {
+    var bytes = [];
+    value.replace(/=([0-9A-Fa-f]{2})|([\s\S])/g, function (m, hex, ch) {
+      if (hex) bytes.push(parseInt(hex, 16));
+      else new TextEncoder().encode(ch).forEach(function (b) { bytes.push(b); });
+      return '';
+    });
+    var decoder;
+    try { decoder = new TextDecoder(charset); } catch (e) { decoder = new TextDecoder(); }
+    return decoder.decode(new Uint8Array(bytes));
+  }
+
+  function fieldsOf(value) {
+    return value.split(/(?<!\\);/).map(function (v) {
+      return v.replace(/\\([\\,;nN])/g, function (m, c) { return c === 'n' || c === 'N' ? ' ' : c; });
+    });
+  }
+
+  function cleanName(s) { return L.normalizeName(s.replace(/[\u0000-\u001F\u007F]/g, ' ')).slice(0, 100).trim(); }
+
+  // يعيد [{name, phones}] ولا يرمي خطأ مهما كان الملف
+  function parseVCard(text) {
+    var list = [], card = null;
+    if (typeof text !== 'string') return list;
+    var lines = unfold(text);
+    for (var i = 0; i < lines.length && list.length < MAX_CONTACTS; i++) {
+      var p = split(lines[i]);
+      if (!p) continue;
+      var mark = p.value.trim().toUpperCase();
+      if (p.name === 'BEGIN' && mark === 'VCARD') { card = { fn: '', n: '', phones: [] }; continue; }
+      if (!card) continue;
+      if (p.name === 'END' && mark === 'VCARD') {
+        var name = cleanName(card.fn || card.n);
+        if (name || card.phones.length) list.push({ name: name, phones: card.phones });
+        card = null;
+        continue;
+      }
+      if (p.name !== 'FN' && p.name !== 'N' && p.name !== 'TEL') continue;
+      var value = p.value.slice(0, 3000);
+      if (QP.test(';' + p.params + ':')) {
+        var charset = /CHARSET="?([A-Za-z0-9_-]+)/i.exec(p.params);
+        value = decodeQp(value, charset ? charset[1] : 'utf-8');
+      }
+      if (p.name === 'TEL') {
+        var phone = L.normalizeName(value.replace(/^tel:/i, '').replace(/;.*$/, ''));
+        if (phone && phone.length <= MAX_PHONE_TEXT && card.phones.length < MAX_PHONES && card.phones.indexOf(phone) === -1) card.phones.push(phone);
+      } else if (p.name === 'FN') {
+        card.fn = fieldsOf(value).join(';');
+      } else {
+        var f = fieldsOf(value);
+        card.n = [f[3], f[1], f[2], f[0], f[4]].filter(Boolean).join(' ');
+      }
+    }
+    return list;
+  }
+
+  // فقط Chrome على أندرويد (ومشتقاته) يسمح بتحديد التطبيق عبر intent://
+  function canTargetApp(ua) {
+    return /Android/.test(ua) && /Chrome\/\d/.test(ua) && !/; wv\)/.test(ua);
+  }
+
+  function chatUrl(phone, app, text, android) {
+    if (!/^[1-9]\d{7,14}$/.test(phone)) return null;
+    var q = encodeURIComponent(text);
+    if (!android) return 'https://wa.me/' + phone + '?text=' + q;
+    return 'intent://send/?phone=' + phone + '&text=' + q + '#Intent;scheme=whatsapp;package=' +
+      (app === 'wab' ? 'com.whatsapp.w4b' : 'com.whatsapp') + ';end';
+  }
+
+  return { parseVCard: parseVCard, canTargetApp: canTargetApp, chatUrl: chatUrl, MAX_CONTACTS: MAX_CONTACTS };
+});
+</script>
 <script>(function () {
   'use strict';
   var L = window.Ledger;
   var S = window.Sync;
   var X = window.Export;
+  var C = window.Contacts;
   var KEY = 'debts-ledger-v1';
   var BAD_PREFIX = KEY + '-corrupt-';
   var MAX_IMPORT = 10 * 1024 * 1024;
@@ -1009,7 +1337,14 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
         renderEntries();
         $('entries-title').scrollIntoView({ block: 'start' });
       });
-      box.append(row);
+      var contact = L.contactFor(state, p.person);
+      var wa = el('button', 'wa' + (contact ? ' linked' : ''), 'واتساب');
+      wa.type = 'button';
+      wa.setAttribute('aria-label', 'واتساب ' + p.person + (contact ? ' (رقم مربوط)' : ' (بدون رقم)'));
+      wa.addEventListener('click', function () { openWa(p.key); });
+      var wrap = el('div', 'person-row');
+      wrap.append(row, wa);
+      box.append(wrap);
       var opt = el('option');
       opt.value = p.person;
       options.append(opt);
@@ -1076,6 +1411,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     renderPeople();
     renderEntries();
     renderHints();
+    renderWa();
     var last = '', copies = 0;
     try { last = localStorage.getItem(LAST_BACKUP); copies = damagedCopies().length; } catch (e) { /* لا تخزين */ }
     $('last-backup').textContent = last ? 'آخر نسخة احتياطية: ' + last : 'لم تحفظ نسخة احتياطية بعد.';
@@ -1091,6 +1427,7 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
   function renderHints() {
     preview('f-amount', 'f-preview');
     preview('salary-input', 'salary-preview');
+    phonePreview('f-phone', 'f-phone-preview', L.normalizeName($('f-person').value));
     var key = L.nameKey($('f-person').value);
     var p = key && L.personBalances(state).filter(function (x) { return x.key === key; })[0];
     $('f-balance').replaceChildren();
@@ -1115,7 +1452,9 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
 
   function resetForm() {
     editingId = null;
+    picked = null;
     $('entry-form').reset();
+    $('f-phone-preview').textContent = '';
     $('f-date').value = defaultDate();
     $('edit-note').hidden = true;
     $('form-card').classList.remove('editing');
@@ -1201,7 +1540,10 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     if ((fields.date > far || fields.date < '2000-01-01') &&
         !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
     if (!confirmThousands(fields.amount)) return;
-    var err = save(res.state);
+    var linked = linkFromForm(res.state, fields.person);
+    if (linked.error) { $('form-error').textContent = linked.error; return; }
+    var next = wasEdit ? moveContact(linked.state, current.person, fields.person) : linked.state;
+    var err = save(next);
     if (err) { $('form-error').textContent = err; return; }
     // ننتقل لشهر الحوالة حتى يراها المستخدم
     if (fields.date.slice(0, 7) !== month) {
@@ -1215,14 +1557,15 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     lastAdd = Date.now();
     $('form-ok').textContent = (wasEdit ? 'تم حفظ التعديل: ' : 'تمت الإضافة: ') +
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
-      L.formatAmount(L.parseAmount(fields.amount)) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069';
+      L.formatAmount(L.parseAmount(fields.amount)) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069' +
+      (linked.saved ? ' — ورُبط رقم واتساب' : '');
     render();
   });
 
   $('f-cancel').addEventListener('click', function () { resetForm(); render(); });
   $('filter').addEventListener('input', function () { selected = null; renderEntries(); });
   $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); });
-  ['f-amount', 'f-person', 'salary-input'].forEach(function (id) { $(id).addEventListener('input', renderHints); });
+  ['f-amount', 'f-person', 'f-phone', 'salary-input'].forEach(function (id) { $(id).addEventListener('input', renderHints); });
 
   $('month').addEventListener('change', function () {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test($('month').value)) return;
@@ -1343,8 +1686,12 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
       var res = L.deserialize(String(reader.result));
       if (!res.ok) { backupMsg(res.error, true); return; }
       sync();
+      var lost = Object.keys(state.contacts || {}).filter(function (k) {
+        return !Object.prototype.hasOwnProperty.call(res.state.contacts || {}, k);
+      }).length;
       if (!confirm('سيتم استبدال كل البيانات الحالية (' + state.entries.length +
         ' حركة) ببيانات الملف (' + res.state.entries.length + ' حركة). ' +
+        (lost ? 'تنبيه: ' + lost + ' من أرقام واتساب المربوطة غير موجودة في الملف وستُحذف. ' : '') +
         (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') +
         (syncConfig() ? 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ' : '') + 'متابعة؟')) return;
       sync();
@@ -1394,6 +1741,284 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;displ
     exportReport('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', X.xlsx);
   });
   $('export-png').addEventListener('click', function () { exportReport('png', 'image/png', X.png); });
+
+  /* ---------- جهات الاتصال ---------- */
+  var picked = null; // آخر جهة اتصال عبّأت حقلي الاسم والرقم في نموذج الحوالة
+  var waKey = null;  // مفتاح الشخص في نافذة واتساب
+  var android = C.canTargetApp(navigator.userAgent);
+  var picker = !!(navigator.contacts && navigator.contacts.select);
+  var MAX_VCF = 10 * 1024 * 1024;
+  var MAX_SHOWN = 100;
+
+  function ltr(text) {
+    var b = el('bdi', '', text);
+    b.dir = 'ltr';
+    return b;
+  }
+
+  function phonePreview(inputId, outId, name) {
+    var raw = $(inputId).value.trim();
+    var out = $(outId);
+    out.replaceChildren();
+    out.classList.remove('owe-t');
+    if (!raw) return;
+    var phone = L.normalizePhone(raw);
+    if (!phone) {
+      out.textContent = 'رقم غير مكتمل أو غير صحيح (أردني: 07XXXXXXXX، غيره: + ثم رمز الدولة).';
+      out.classList.add('owe-t');
+      return;
+    }
+    out.append('سيُربط الرقم ', ltr('+' + phone));
+    if (name) out.append(' باسم «', el('bdi', '', name), '»');
+  }
+
+  // يربط الرقم المكتوب في النموذج مع الحوالة. حقل فارغ = لا تغيير.
+  function linkFromForm(next, person) {
+    var raw = $('f-phone').value.trim();
+    if (!raw) return { state: next };
+    var old = L.contactFor(next, person);
+    var res = L.setContact(next, person, raw, old ? old.app : 'wa');
+    if (!res.ok) return { error: res.error };
+    var phone = L.contactFor(res.state, person).phone;
+    if (old && old.phone === phone) return { state: next };
+    var name = L.normalizeName(person);
+    if (picked && picked.phone === phone && picked.name && L.nameKey(picked.name) !== L.nameKey(name) &&
+        !confirm('الرقم +' + phone + ' من جهة اتصال «' + picked.name + '». تربطه باسم «' + name + '»؟')) return { state: next };
+    if (old && !confirm('«' + name + '» مربوط بالرقم +' + old.phone + '. تغييره إلى +' + phone + '؟')) return { state: next };
+    return { state: res.state, saved: true };
+  }
+
+  // تعديل اسم آخر حوالة لشخص: نعرض نقل رقمه. لا ننقله بصمت حتى لا يصل كشف لغير صاحبه.
+  function moveContact(next, from, to) {
+    var key = L.nameKey(from), c = L.contactFor(next, from);
+    if (!c || key === L.nameKey(to) || L.contactFor(next, to) ||
+        next.entries.some(function (e) { return L.nameKey(e.person) === key; })) return next;
+    if (!confirm('هل «' + L.normalizeName(to) + '» هو نفسه «' + c.name + '»؟ موافق = انقل رقم واتساب +' + c.phone + ' للاسم الجديد.')) return next;
+    return L.setContact(L.removeContact(next, from), to, '+' + c.phone, c.app).state;
+  }
+
+  function usePhone(input, phone) {
+    var n = L.normalizePhone(phone);
+    $(input).value = n ? '+' + n : phone;
+  }
+
+  // يملأ النموذج أو نافذة واتساب من جهة اتصال
+  function applyContact(target, name, phone) {
+    if (target === 'form') {
+      if (name) $('f-person').value = name.slice(0, 100);
+      // بدون رقم: نفرغ الحقل حتى لا يبقى رقم شخص آخر
+      if (phone) usePhone('f-phone', phone);
+      else $('f-phone').value = '';
+      picked = { name: name, phone: L.normalizePhone(phone || '') };
+      renderHints();
+    } else {
+      $('wa-msg').textContent = '';
+      $('wa-msg').classList.remove('error');
+      if (!phone) { contactError(target, 'جهة الاتصال بدون رقم.'); return; }
+      usePhone('wa-phone', phone);
+      renderWaPreview();
+      $('wa-msg').textContent = (name ? 'من جهة الاتصال «' + name + '». ' : '') + 'تأكد ثم اضغط «ربط الرقم».';
+    }
+  }
+
+  function contactError(target, text) {
+    var box = $(target === 'form' ? 'form-error' : 'wa-msg');
+    box.textContent = text;
+    if (target !== 'form') box.classList.add('error');
+  }
+
+  function choose(target, contacts) {
+    var items = [];
+    contacts.forEach(function (c) {
+      (c.phones.length ? c.phones : ['']).forEach(function (phone) {
+        items.push({ name: c.name, phone: phone, search: L.nameKey(c.name + ' ' + phone) });
+      });
+    });
+    if (!items.length) { contactError(target, 'لم نجد جهات اتصال في الملف.'); return; }
+    if (items.length === 1) { applyContact(target, items[0].name, items[0].phone); return; }
+    var draw = function () {
+      var q = L.nameKey($('pick-filter').value);
+      var found = items.filter(function (x) { return x.search.indexOf(q) !== -1; });
+      $('pick-more').textContent = found.length > MAX_SHOWN ? 'يظهر أول ' + MAX_SHOWN + ' من ' + found.length + '. استعمل البحث.' : '';
+      $('pick-list').replaceChildren.apply($('pick-list'), found.slice(0, MAX_SHOWN).map(function (x) {
+        var b = el('button', 'pick');
+        b.type = 'button';
+        b.append(el('bdi', '', x.name || 'بدون اسم'), ' — ', x.phone ? ltr(x.phone) : 'بدون رقم');
+        if (x.phone && !L.normalizePhone(x.phone)) b.append(' (رقم غير صالح لواتساب)');
+        b.addEventListener('click', function () {
+          $('pick-dialog').close();
+          applyContact(target, x.name, x.phone);
+        });
+        return b;
+      }));
+    };
+    $('pick-filter').value = '';
+    $('pick-filter').oninput = draw;
+    draw();
+    $('pick-dialog').showModal();
+  }
+
+  function fromPhone(target) {
+    navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (list) {
+      if (!list.length) return;
+      choose(target, [{
+        name: L.normalizeName((list[0].name || [])[0] || '').slice(0, 100),
+        phones: (list[0].tel || []).map(function (t) { return L.normalizeName(t); }).filter(Boolean)
+      }]);
+    }).catch(function () { contactError(target, 'تعذّر فتح جهات الاتصال. اكتب الرقم أو استورد ملف vcf.'); });
+  }
+
+  function fromFile(target, input) {
+    var file = input.files[0];
+    if (!file) return;
+    input.value = '';
+    if (file.size > MAX_VCF) { contactError(target, 'ملف جهات الاتصال كبير جداً. صدّر الأشخاص المطلوبين فقط.'); return; }
+    file.text().then(function (text) {
+      choose(target, C.parseVCard(text));
+    }).catch(function () { contactError(target, 'تعذّرت قراءة الملف.'); });
+  }
+
+  /* ---------- واتساب ---------- */
+  function waPerson() {
+    return waKey && L.personBalances(state).filter(function (x) { return x.key === waKey; })[0];
+  }
+
+  function waStatement() {
+    return X.statement(state, waKey, { asOf: today(), notes: $('wa-notes').checked });
+  }
+
+  function renderWaPreview() {
+    var p = waPerson();
+    if (p) phonePreview('wa-phone', 'wa-preview', p.person);
+  }
+
+  // لا يلمس حقل الرقم حتى لا يمسح ما يكتبه المستخدم
+  function renderWa() {
+    if (!waKey) return;
+    var p = waPerson();
+    if (!p) { $('wa-dialog').close(); waKey = null; return; }
+    var c = L.contactFor(state, p.person);
+    $('wa-title').replaceChildren('واتساب — ', el('bdi', '', p.person));
+    $('wa-linked').replaceChildren();
+    if (c) $('wa-linked').append('المربوط: ', ltr('+' + c.phone), c.app === 'wab' ? ' (واتساب الأعمال)' : ' (واتساب)');
+    else $('wa-linked').textContent = 'لا يوجد رقم مربوط.';
+    $('wa-unlink').hidden = !c;
+    var message = X.statementText(waStatement());
+    $('wa-message').textContent = message;
+    var link = $('wa-chat');
+    var url = c && C.chatUrl(c.phone, c.app, message, android);
+    if (url) link.href = url;
+    else link.removeAttribute('href');
+    // رابط intent يجب أن يفتح في نفس النافذة
+    link.target = android ? '_self' : '_blank';
+    $('wa-app-hint').textContent = !c ? 'اربط رقماً أولاً لفتح محادثته.' : android
+      ? 'سيحاول فتح ' + (c.app === 'wab' ? 'واتساب الأعمال' : 'واتساب') + ' على محادثته. إذا لم يكن مثبتاً قد يفتح المتجر. اضغط إرسال داخل واتساب.'
+      : 'هذا الجهاز أو المتصفح لا يسمح للصفحة بتحديد واتساب أو واتساب الأعمال؛ سيفتح الافتراضي. اضغط إرسال داخل واتساب.';
+  }
+
+  function waMsg(id, text, isError) {
+    $(id).textContent = text;
+    $(id).classList.toggle('error', !!isError);
+  }
+
+  function openWa(key) {
+    sync();
+    waKey = key;
+    var p = waPerson();
+    if (!p) { waKey = null; render(); return; }
+    var c = L.contactFor(state, p.person);
+    $('wa-phone').value = c ? '+' + c.phone : '';
+    $('wa-app').value = c ? c.app : 'wa';
+    $('wa-notes').checked = false;
+    waMsg('wa-msg', '');
+    waMsg('wa-send-msg', '');
+    renderWaPreview();
+    renderWa();
+    $('wa-dialog').showModal();
+  }
+
+  function saveContact(change, done) {
+    sync();
+    var p = waPerson();
+    if (!p) { render(); return; }
+    var res = change(p);
+    var err = res.ok ? save(res.state) : res.error;
+    render();
+    waMsg('wa-msg', err || done, !!err);
+  }
+
+  function sendFile(ext, type, build) {
+    sync();
+    var p = waPerson();
+    if (!p || corrupt) { render(); return; }
+    var data = build(waStatement());
+    if (!data) { waMsg('wa-send-msg', 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
+    var name = 'kashf-' + today() + '.' + ext;
+    var file;
+    try { file = new File([data], name, { type: type }); } catch (e) { file = null; }
+    var fallback = function (openChat) {
+      download(name, data, type);
+      var linked = $('wa-chat').hasAttribute('href');
+      if (openChat && linked) $('wa-chat').click();
+      waMsg('wa-send-msg', 'المشاركة المباشرة غير متاحة لهذا الملف هنا، فنزّلناه باسم ' + name + '. ' +
+        (linked ? 'افتح محادثته (الزر أعلاه) وأرفقه من 📎.' : 'أرفقه من داخل المحادثة من 📎.'));
+    };
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      waMsg('wa-send-msg', 'في قائمة المشاركة اختر واتساب ثم محادثة «' + p.person + '» نفسه.');
+      navigator.share({ files: [file] }).catch(function (e) {
+        // انتهت «ضغطة المستخدم» هنا، فلا نفتح نافذة من تلقاء أنفسنا
+        if (e.name !== 'AbortError') fallback(false);
+      });
+      return;
+    }
+    fallback(true);
+  }
+
+  $('f-pick').hidden = $('wa-pick').hidden = !picker;
+  $('f-pick').addEventListener('click', function () { fromPhone('form'); });
+  $('wa-pick').addEventListener('click', function () { fromPhone('wa'); });
+  $('f-vcf').addEventListener('change', function () { $('form-error').textContent = ''; fromFile('form', $('f-vcf')); });
+  $('wa-vcf').addEventListener('change', function () { waMsg('wa-msg', ''); fromFile('wa', $('wa-vcf')); });
+  $('f-person').addEventListener('input', function () {
+    // مسح الاسم يمسح الرقم الذي جاء معه من جهة الاتصال
+    if (!$('f-person').value && picked && L.normalizePhone($('f-phone').value) === picked.phone) {
+      $('f-phone').value = '';
+      picked = null;
+      renderHints();
+    }
+  });
+  $('pick-close').addEventListener('click', function () { $('pick-dialog').close(); });
+  $('wa-close').addEventListener('click', function () { $('wa-dialog').close(); });
+  $('wa-dialog').addEventListener('close', function () {
+    // حدث close متأخر؛ قد تكون النافذة فُتحت من جديد
+    if (!$('wa-dialog').open) waKey = null;
+  });
+  $('wa-phone').addEventListener('input', renderWaPreview);
+  $('wa-notes').addEventListener('change', renderWa);
+  $('wa-save').addEventListener('click', function () {
+    saveContact(function (p) { return L.setContact(state, p.person, $('wa-phone').value, $('wa-app').value); }, 'تم ربط الرقم.');
+  });
+  $('wa-app').addEventListener('change', function () {
+    var p = waPerson(), c = p && L.contactFor(state, p.person);
+    if (c) saveContact(function (x) { var now = L.contactFor(state, x.person) || c;
+      return L.setContact(state, x.person, '+' + now.phone, $('wa-app').value); }, 'تم حفظ اختيار التطبيق.');
+  });
+  $('wa-unlink').addEventListener('click', function () {
+    if (!confirm('فك ربط الرقم؟ الحوالات لا تتأثر.')) return;
+    saveContact(function (p) { return { ok: true, state: L.removeContact(state, p.person) }; }, 'تم فك الربط.');
+    $('wa-phone').value = '';
+    renderWaPreview();
+  });
+  $('wa-chat').addEventListener('click', function (e) {
+    sync();
+    renderWa(); // الرصيد قد يكون تغيّر من نافذة ثانية
+    if (!$('wa-chat').hasAttribute('href')) e.preventDefault();
+  });
+  $('wa-png').addEventListener('click', function () { sendFile('png', 'image/png', X.png); });
+  $('wa-pdf').addEventListener('click', function () { sendFile('pdf', 'application/pdf', X.reportPdf); });
+  $('wa-xlsx').addEventListener('click', function () {
+    sendFile('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', X.xlsx);
+  });
 
   /* ---------- المزامنة ---------- */
   function syncConfig() {

@@ -105,6 +105,23 @@ function fakeGoogle() {
   await synced(a);
   assert.deepEqual(await people(a), ['وحيد']);
 
+  // رقم واتساب ينتقل بين الأجهزة، وفك الربط ينتقل أيضاً
+  await a.click('#people button.wa');
+  await a.fill('#wa-phone', '0791234567');
+  await a.click('#wa-save');
+  await a.click('#wa-close');
+  await synced(a);
+  await synced(b);
+  const phones = (p) => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('debts-ledger-v1')).contacts || {}).map((x) => x.phone));
+  assert.deepEqual(await phones(b), ['962791234567']);
+  assert.ok(!google.files.f1.includes('962791234567'), 'phone not encrypted in cloud');
+  await b.click('#people button.wa');
+  await b.click('#wa-unlink');
+  await b.click('#wa-close');
+  await synced(b);
+  await synced(a);
+  assert.deepEqual(await phones(a), []);
+
   // رمز بمفتاح آخر مرفوض
   const c = await device();
   await connect(c, URL_);

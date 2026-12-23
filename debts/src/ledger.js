@@ -11,6 +11,9 @@
   var MAX_NOTE = 500;
   var MAX_ENTRIES = 50000;
   var MAX_TEXT = 20000000;
+  var MAX_CONTACTS = 5000;
+  var APPS = ['wa', 'wab']; // واتساب، واتساب الأعمال
+  var PHONE_RE = /^[1-9]\d{7,14}$/;
   var INVISIBLE = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
   var ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
   var MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -194,6 +197,77 @@
     return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
   }
 
+  /* ---------- جهات الاتصال ---------- */
+  // أرقام دولية بلا + (كما يريدها واتساب). الأردني المحلي 07[789]xxxxxxx، وغيره يحتاج + أو 00.
+  function normalizePhone(str) {
+    if (typeof str !== 'string' || str.length > 40) return null;
+    var s = str
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/\uFF0B/g, '+')
+      .replace(INVISIBLE, '')
+      .replace(/\(0\)/, '')
+      .replace(/[\s().-]/g, '');
+    if (!/^\+?\d+$/.test(s)) return null;
+    var international = s[0] === '+' || s.slice(0, 2) === '00';
+    var d = s.replace(/^(\+|00)/, '');
+    if (!international) {
+      if (/^07[789]\d{7}$/.test(d)) return '962' + d.slice(1);
+      if (d.slice(0, 3) !== '962') return null;
+    }
+    if (d.slice(0, 3) === '962') return /^962(7[789]\d{7}|[2356]\d{7})$/.test(d) ? d : null;
+    return PHONE_RE.test(d) ? d : null;
+  }
+
+  // المفاتيح من أسماء المستخدم (قد تكون __proto__)، لذلك نبني الكائن بـ fromEntries دائماً
+  function withContacts(state, map) {
+    var next = Object.assign({}, state);
+    if (map.size) next.contacts = Object.fromEntries(map);
+    else delete next.contacts;
+    return next;
+  }
+
+  function toMap(o) { return new Map(Object.entries(o || {})); }
+
+  function contactFor(state, person) {
+    var key = nameKey(person);
+    return state.contacts && has(state.contacts, key) ? state.contacts[key] : null;
+  }
+
+  function setContact(state, person, phone, app) {
+    var name = normalizeName(person), key = nameKey(name);
+    if (!key || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
+    var digits = normalizePhone(phone);
+    if (!digits) return fail(state, 'رقم الهاتف غير صحيح. مثال: 0791234567 أو +962791234567');
+    if (APPS.indexOf(app) === -1) return fail(state, 'اختر واتساب أو واتساب الأعمال');
+    var map = toMap(state.contacts);
+    map.set(key, { name: name, phone: digits, app: app });
+    if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من جهات الاتصال');
+    return success(withContacts(state, map));
+  }
+
+  function removeContact(state, person) {
+    var map = toMap(state.contacts);
+    map.delete(nameKey(person));
+    return withContacts(state, map);
+  }
+
+  function isContacts(o) {
+    return isObject(o) && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
+      var c = o[k];
+      return hasExactKeys(c, ['name', 'phone', 'app']) && typeof c.name === 'string' && c.name.length <= MAX_PERSON &&
+        k !== '' && nameKey(c.name) === k && typeof c.phone === 'string' && PHONE_RE.test(c.phone) &&
+        normalizePhone('+' + c.phone) === c.phone && APPS.indexOf(c.app) !== -1;
+    });
+  }
+
+  // ترتيب مفاتيح ثابت حتى تصح المقارنة عند الدمج
+  function contactsMap(state) {
+    return new Map(Object.entries((state && state.contacts) || {}).map(function (kv) {
+      return [kv[0], { name: kv[1].name, phone: kv[1].phone, app: kv[1].app }];
+    }));
+  }
+
   /* ---------- دمج جهازين ---------- */
   // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
   // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
@@ -216,24 +290,23 @@
     }));
   }
 
-  function toMap(o) { return new Map(Object.entries(o || {})); }
-
   function mergeStates(base, local, remote) {
     var salary = function (k) {
       return Object.fromEntries(mergeMaps(toMap(base && base[k]), toMap(local[k]), toMap(remote[k])));
     };
-    return {
+    return withContacts({
       version: 1,
       salaryFrom: salary('salaryFrom'),
       salaries: salary('salaries'),
       entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
-    };
+    }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote)));
   }
 
   function canonical(state) {
     var sorted = function (o) { return Object.keys(o).sort().map(function (k) { return [k, o[k]]; }); };
     var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries]);
+    var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts]);
   }
 
   function sameData(a, b) { return canonical(a) === canonical(b); }
@@ -272,7 +345,10 @@
     if (isObject(d) && d.version > 1) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
-    if (!hasExactKeys(d, ['version', 'salaryFrom', 'salaries', 'entries'])) return bad('بنية الملف غير صحيحة');
+    var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
+    // contacts اختياري: البيانات القديمة لا تحتويه
+    if (isObject(d) && has(d, 'contacts')) keys.push('contacts');
+    if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if (d.version !== 1) return bad('إصدار الملف غير مدعوم');
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -283,6 +359,7 @@
       e.person = normalizeName(e.person);
       ids.add(e.id);
     }
+    if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
     return success(d);
   }
 
@@ -327,6 +404,10 @@
     sameData: sameData,
     serialize: serialize,
     deserialize: deserialize,
-    toCSV: toCSV
+    toCSV: toCSV,
+    normalizePhone: normalizePhone,
+    contactFor: contactFor,
+    setContact: setContact,
+    removeContact: removeContact
   };
 });

@@ -5,9 +5,10 @@
 
 ## الملفات
 - `src/ledger.js` منطق صرف بلا DOM. UMD: `module.exports` في node و `window.Ledger` في المتصفح.
-- `src/app.js`, `src/style.css`, `src/template.html` (فيه `/*STYLE*/`, `/*LEDGER*/`, `/*APP*/`).
+- `src/app.js`, `src/style.css`, `src/template.html` (فيه `/*STYLE*/`, `/*LEDGER*/`, `/*SYNC*/`, `/*EXPORT*/`, `/*CONTACTS*/`, `/*APP*/`).
 - `src/sync.js` تشفير ونقل المزامنة، و`apps-script.gs` الطرف السحابي (استثناء «بلا طلبات خارجية»: script.google.com فقط عند تفعيل المزامنة).
-- `build.js` يدمج الثلاثة في `index.html` واحد (يُفتح أيضاً من file://). `node build.js`.
+- `src/contacts.js` قراءة vCard وروابط واتساب (`parseVCard`, `canTargetApp`, `chatUrl`)، بلا DOM.
+- `build.js` يدمج الكل في `index.html` واحد (يُفتح أيضاً من file://). `node build.js`.
 - `manifest.json`, `sw.js`, أيقونات (انسخ `../icon-192.png`, `../icon-512.png`). تنبيه: `../sw.js` يحذف كل cache غير `ledger-v1`، وsw الديون يجب أن يحذف فقط caches تبدأ بـ `debts-`.
 
 ## المعنى
@@ -17,7 +18,7 @@
 - كل المبالغ أعداد صحيحة بالفلس (الدينار = 1000 فلس).
 
 ## الحالة
-`{version:1, salaryFrom:{"YYYY-MM":fils}, salaries:{"YYYY-MM":fils}, entries:[{id,type:'in'|'out',person,amount,date:'YYYY-MM-DD',note}]}`
+`{version:1, salaryFrom:{"YYYY-MM":fils}, salaries:{"YYYY-MM":fils}, entries:[{id,type:'in'|'out',person,amount,date:'YYYY-MM-DD',note}]}` و`contacts` اختياري: `{nameKey:{name,phone,app:'wa'|'wab'}}` (الرقم دولي بلا +).
 
 ## API (كل الدوال نقية لا تعدل المدخل)
 - `parseAmount(str)` → فلس أو null. يقبل الأرقام العربية ٠-٩ والفارسية، `.` أو `٫` للكسور، `,` أو `٬` للآلاف (بمواضع صحيحة فقط). حد 3 خانات. >0 و ≤ 1,000,000,000 دينار.
@@ -34,6 +35,12 @@
 - `monthSummary(state,month)` → `{salary,in,out,remaining}`
 - `serialize(state)` → JSON ؛ `deserialize(text)` → `{ok,state,error}` بتحقق صارم (ملف غير موثوق)
 - `toCSV(state)` مع BOM وحماية من حقن المعادلات
+
+- `normalizePhone(s)` → أرقام دولية أو null ؛ `contactFor(state,person)` ؛ `setContact(state,person,phone,app)` → `{ok,state,error}` ؛ `removeContact(state,person)` → state
+- `Export.statement(state,key,{asOf,notes})` كشف شخص واحد بصياغة المستلم (لا راتب ولا مجاميع ولا غيره)؛ `statementText(s)`.
+
+## واتساب
+`button.wa` بجانب كل شخص يفتح `#wa-dialog`. الملفات عبر `navigator.share` وإلا تنزيل + فتح المحادثة. لا يمكن لصفحة ويب إرفاق ملف لرقم محدد؛ تحديد تطبيق الأعمال فقط في Chrome أندرويد (intent://).
 
 ## الواجهة (ids ثابتة)
 `#month` (input month) · ملخص: `#sum-salary #sum-in #sum-out #sum-remaining #sum-iowe #sum-owed`

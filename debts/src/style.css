@@ -70,3 +70,25 @@ button{cursor:pointer}
 .edit-note{background:var(--accl);border-radius:10px;padding:6px 10px}
 .person-view{margin-bottom:8px}
 input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:start}
+
+/* جهات الاتصال وواتساب */
+.person-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.person-row .person{border-top:0;flex:1;min-width:0}
+.wa{flex:none;background:var(--card);border:1px solid #15803d;color:#15803d;padding:2px 10px;font-size:13px;font-weight:700}
+.wa.linked{background:#15803d;color:#fff}
+@media (prefers-color-scheme:dark){.wa{border-color:#4ade80;color:#4ade80}}
+dialog{width:min(600px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.dlg-head h2{margin:0;min-width:0}
+h3{font-size:15px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:10px}
+.contact-tools{margin-bottom:10px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;margin:0;font-size:14px;position:relative;cursor:pointer}
+label.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.filebtn:focus-within{outline:3px solid #f59e0b;outline-offset:2px}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.wa-chat{display:block;text-align:center;border-radius:10px;padding:9px 12px;text-decoration:none;margin-bottom:6px}
+.wa-chat:not([href]){opacity:.5}
+#pick-filter{margin-bottom:8px}
+.pick{display:block;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 2px}
+dialog .row+.hint{margin-top:10px}

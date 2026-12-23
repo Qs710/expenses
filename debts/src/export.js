@@ -28,6 +28,36 @@
     };
   }
 
+  /* ---------- كشف شخص واحد يُرسل له ---------- */
+  // الصياغة من طرف المستلم («لك» / «عليك»). لا راتب ولا مجاميع ولا أشخاص آخرين ولا أرقام هواتف.
+  // الملاحظات قد تذكر غيره، فلا تُرفق إلا بطلب.
+  function statement(state, key, opts) {
+    var o = opts || {};
+    var p = L.personBalances(state).filter(function (x) { return x.key === key; })[0];
+    if (!p) return null;
+    var entries = state.entries.filter(function (e) { return L.nameKey(e.person) === key; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
+      .map(function (e) {
+        return { date: e.date, type: e.type === 'in' ? 'حوالة منك لي' : 'حوالة مني لك', amount: e.amount, note: o.notes ? e.note : '' };
+      });
+    var amount = L.formatAmount(Math.abs(p.balance)) + ' دينار';
+    return {
+      kind: 'statement',
+      title: 'كشف حساب: ' + p.person,
+      asOf: o.asOf || '',
+      notes: !!o.notes,
+      balanceText: p.balance > 0 ? 'لك عندي ' + amount : p.balance < 0 ? 'عليك لي ' + amount : 'الحساب مسدد بالكامل',
+      summary: [['مجموع حوالاتك لي', p.in], ['مجموع حوالاتي لك', p.out]],
+      entries: entries
+    };
+  }
+
+  function asOfText(s) { return s.asOf ? 'حتى تاريخ \u2066' + s.asOf + '\u2069' : ''; }
+
+  function statementText(s) {
+    return [s.title, asOfText(s), 'الرصيد: ' + s.balanceText].filter(Boolean).join('\n');
+  }
+
   /* ---------- أدوات ---------- */
   function utf8(s) { return new TextEncoder().encode(s); }
   function concat(parts) {
@@ -86,13 +116,25 @@
       widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') +
       '</cols><sheetData>' + body + '</sheetData></worksheet>';
   }
-  function xlsx(r) {
+  // [[اسم الورقة، الصفوف، عرض الأعمدة]]
+  function sheetsOf(r) {
+    if (r.kind === 'statement') {
+      var header = ['التاريخ', 'البيان', 'المبلغ'].concat(r.notes ? ['ملاحظة'] : []);
+      return [['كشف الحساب', [[r.title], [asOfText(r)], ['الرصيد', r.balanceText]]
+        .concat(r.summary.map(function (s) { return [s[0], { m: s[1] }]; }), [[''], header],
+          r.entries.map(function (e) { return [e.date, e.type, { m: e.amount }].concat(r.notes ? [e.note] : []); })),
+      [22, 30, 16, 40]]];
+    }
     var summary = [[r.title]].concat(r.summary.map(function (s) { return [s[0], { m: s[1] }]; }),
       [[''], ['الشخص', 'المبلغ', 'الحالة (كل الأشهر)']],
       r.people.map(function (p) { return [p.person, { m: p.amount }, p.label]; }));
     var entries = [['التاريخ', 'النوع', 'الشخص', 'المبلغ', 'ملاحظة']].concat(r.entries.map(function (e) {
       return [e.date, e.type, e.person, { m: e.amount }, e.note];
     }));
+    return [['الملخص', summary, [28, 16, 20]], ['الحركات', entries, [14, 10, 24, 16, 40]]];
+  }
+  function xlsx(r) {
+    var sheets = sheetsOf(r);
     var ns = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8"?>';
     var type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
     var rel = function (id, kind, target) {
@@ -104,18 +146,16 @@
       ['[Content_Types].xml', head + '<Types xmlns="' + ns + 'package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
         override('workbook.xml', 'sheet.main') + override('styles.xml', 'styles') +
-        override('worksheets/sheet1.xml', 'worksheet') + override('worksheets/sheet2.xml', 'worksheet') + '</Types>'],
+        sheets.map(function (x, i) { return override('worksheets/sheet' + (i + 1) + '.xml', 'worksheet'); }).join('') + '</Types>'],
       ['_rels/.rels', rels(rel('rId1', 'officeDocument', 'xl/workbook.xml'))],
       ['xl/workbook.xml', head + '<workbook xmlns="' + ns + 'spreadsheetml/2006/main" xmlns:r="' + ns + 'officeDocument/2006/relationships"><sheets>' +
-        '<sheet name="الملخص" sheetId="1" r:id="rId1"/><sheet name="الحركات" sheetId="2" r:id="rId2"/></sheets></workbook>'],
-      ['xl/_rels/workbook.xml.rels', rels(rel('rId1', 'worksheet', 'worksheets/sheet1.xml') +
-        rel('rId2', 'worksheet', 'worksheets/sheet2.xml') + rel('rId3', 'styles', 'styles.xml'))],
+        sheets.map(function (x, i) { return '<sheet name="' + x[0] + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', rels(sheets.map(function (x, i) { return rel('rId' + (i + 1), 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml'); }).join('') +
+        rel('rId' + (sheets.length + 1), 'styles', 'styles.xml'))],
       ['xl/styles.xml', head + '<styleSheet xmlns="' + ns + 'spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000"/></numFmts>' +
         '<fonts count="1"><font><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
         '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>'],
-      ['xl/worksheets/sheet1.xml', sheet(summary, [28, 16, 20])],
-      ['xl/worksheets/sheet2.xml', sheet(entries, [14, 10, 24, 16, 40])]
-    ]);
+    ].concat(sheets.map(function (x, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheet(x[1], x[2])]; })));
   }
 
   /* ---------- PDF: كل صفحة صورة JPEG ---------- */
@@ -155,6 +195,19 @@
     var row = function (cells, style) { out.push({ cells: cells, style: style || '' }); };
     var money = function (f) { return L.formatAmount(f); };
     row([[r.title, W - M, W - 2 * M]], 'title');
+    if (r.kind === 'statement') {
+      if (r.asOf) row([[asOfText(r), W - M, W - 2 * M]]);
+      row([[r.balanceText, W - M, W - 2 * M]], 'head');
+      r.summary.forEach(function (s) { row([[s[0], W - M, 600], [money(s[1]), 480, 420, true]]); });
+      row([['الحوالات', W - M, 600]], 'head');
+      var cols = function (e) {
+        return r.notes ? [[e[0], W - M, 180, e[4]], [e[1], 980, 220], [e[2], 740, 220, e[4]], [e[3], 490, 430]]
+          : [[e[0], W - M, 250, e[4]], [e[1], 870, 400], [e[2], 400, 340, e[4]]];
+      };
+      row(cols(['التاريخ', 'البيان', 'المبلغ', 'ملاحظة']), 'bold');
+      r.entries.forEach(function (e) { row(cols([e.date, e.type, money(e.amount), e.note, true])); });
+      return out;
+    }
     r.summary.forEach(function (s) { row([[s[0], W - M, 600], [money(s[1]), 480, 420, true]]); });
     row([['الأرصدة (كل الأشهر)', W - M, 600]], 'head');
     r.people.forEach(function (p) { row([[p.person, W - M, 620], [p.label, 540, 200], [money(p.amount), 300, 240, true]]); });
@@ -232,6 +285,8 @@
 
   return {
     report: report,
+    statement: statement,
+    statementText: statementText,
     xlsx: xlsx,
     pdf: function (pages) { return pdf(pages); },
     reportPdf: function (r) { return pdf(pdfPages(r)); },

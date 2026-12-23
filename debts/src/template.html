@@ -60,6 +60,12 @@
       <label>اسم الشخص <input type="text" id="f-person" list="people-list" autocomplete="off" maxlength="100"></label>
       <datalist id="people-list"></datalist>
       <p id="f-balance" class="preview"></p>
+      <label>رقم واتساب (اختياري) <input type="tel" id="f-phone" dir="ltr" autocomplete="off" maxlength="40" placeholder="0791234567"></label>
+      <p id="f-phone-preview" class="preview" aria-live="polite"></p>
+      <div class="row wrap contact-tools">
+        <button type="button" id="f-pick" class="btn ghost" hidden>من جهات الاتصال</button>
+        <label class="btn ghost filebtn">استيراد ملف ‎.vcf<input type="file" id="f-vcf" accept=".vcf,text/vcard,text/x-vcard"></label>
+      </div>
       <label>المبلغ بالدينار <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 25.500"></label>
       <p id="f-preview" class="preview" aria-live="polite"></p>
       <label>التاريخ <input type="date" id="f-date"></label>
@@ -75,7 +81,7 @@
 
   <section class="card">
     <h2>الأشخاص</h2>
-    <p class="hint">اضغط على الاسم لتشوف كل حركاته.</p>
+    <p class="hint">اضغط على الاسم لتشوف كل حركاته، وعلى «واتساب» لتربط رقمه وترسل له كشفه.</p>
     <div id="people"></div>
   </section>
 
@@ -136,9 +142,53 @@
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="wa-dialog" aria-labelledby="wa-title">
+  <div class="dlg-head"><h2 id="wa-title"></h2><button type="button" id="wa-close" class="btn ghost">إغلاق</button></div>
+
+  <h3>رقمه</h3>
+  <p id="wa-linked" class="preview"></p>
+  <label>رقم الهاتف <input type="tel" id="wa-phone" dir="ltr" autocomplete="off" maxlength="40" placeholder="0791234567 أو +962…"></label>
+  <p id="wa-preview" class="preview" aria-live="polite"></p>
+  <div class="row wrap contact-tools">
+    <button type="button" id="wa-pick" class="btn ghost" hidden>من جهات الاتصال</button>
+    <label class="btn ghost filebtn">استيراد ملف ‎.vcf<input type="file" id="wa-vcf" accept=".vcf,text/vcard,text/x-vcard"></label>
+  </div>
+  <label>التطبيق
+    <select id="wa-app">
+      <option value="wa">واتساب</option>
+      <option value="wab">واتساب الأعمال</option>
+    </select>
+  </label>
+  <div class="row wrap">
+    <button type="button" id="wa-save" class="btn">ربط الرقم</button>
+    <button type="button" id="wa-unlink" class="btn ghost" hidden>فك الربط</button>
+  </div>
+  <p id="wa-msg" class="msg" role="status"></p>
+
+  <h3>إرسال كشفه</h3>
+  <p class="hint">الكشف فيه حوالاته ورصيده فقط.</p>
+  <pre id="wa-message" dir="rtl"></pre>
+  <a id="wa-chat" class="btn wa-chat" rel="noopener noreferrer">فتح المحادثة برسالة الرصيد</a>
+  <p id="wa-app-hint" class="hint"></p>
+  <label class="check"><input type="checkbox" id="wa-notes"> أرفق الملاحظات (تأكد أنها لا تذكر أشخاصاً آخرين)</label>
+  <div class="row wrap">
+    <button type="button" id="wa-png" class="btn">صورة</button>
+    <button type="button" id="wa-pdf" class="btn">PDF</button>
+    <button type="button" id="wa-xlsx" class="btn">إكسل</button>
+  </div>
+  <p class="hint">الملف لا يذهب للرقم تلقائياً: واتساب لا يسمح لصفحة ويب بذلك. تفتح قائمة المشاركة وتختار التطبيق والمحادثة بنفسك، أو ينزل الملف وترفقه من داخل المحادثة (📎).</p>
+  <p id="wa-send-msg" class="msg" role="status"></p>
+</dialog>
+<dialog id="pick-dialog" aria-labelledby="pick-title">
+  <div class="dlg-head"><h2 id="pick-title">اختر من الملف</h2><button type="button" id="pick-close" class="btn ghost">إغلاق</button></div>
+  <input type="search" id="pick-filter" placeholder="بحث بالاسم أو الرقم" aria-label="بحث في جهات الاتصال">
+  <p id="pick-more" class="hint"></p>
+  <div id="pick-list"></div>
+</dialog>
 <script>/*LEDGER*/</script>
 <script>/*SYNC*/</script>
 <script>/*EXPORT*/</script>
+<script>/*CONTACTS*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

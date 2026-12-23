@@ -406,6 +406,185 @@ test('CSP blocks outbound connections', async (page) => {
   assert.ok(blocked.includes('img-src'), `remote image not blocked by CSP (${blocked})`);
 });
 
+// ---------- contacts + WhatsApp ----------
+const waBtn = (page, name) => page.locator('#people .person-row').filter({ has: page.locator(`[data-person="${name}"]`) }).locator('button.wa');
+const contactsOf = async (page) => Object.values((await stored(page)).contacts || {});
+const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+const vcf = (body) => ({ name: 'c.vcf', mimeType: 'text/vcard', buffer: Buffer.from(body, 'utf8') });
+const card = (name, ...tels) => ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + name, ...tels.map((t) => 'TEL:' + t), 'END:VCARD'].join('\r\n') + '\r\n';
+// يمنع فتح واتساب فعلياً ويسجل الروابط، ويلتقط النصوص المرسومة على الصورة
+async function spy(page) {
+  await page.evaluate(() => {
+    window.opened = []; window.drawn = [];
+    document.querySelector('#wa-chat').addEventListener('click', (e) => { window.opened.push(e.currentTarget.href); e.preventDefault(); });
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { window.drawn.push(t); return fill.call(this, t, ...a); };
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+  });
+}
+async function privacyWorld(page) {
+  await setMonth(page, MONTH);
+  await setSalary(page, '777', true);
+  await add(page, { person: 'أحمد', amount: '100', note: 'سر سامي' });
+  await add(page, { person: 'أحمد', amount: '40', type: 'out' });
+  await add(page, { person: 'سامي', amount: '555' });
+}
+
+test('form: phone is validated, linked, and included in backup/import', async (page) => {
+  await setMonth(page, MONTH);
+  await page.fill('#f-phone', '12345');
+  await add(page, { person: 'أحمد', amount: '10' });
+  assert.match(await text(page, '#form-error'), /رقم الهاتف/);
+  assert.strictEqual(await entryCount(page), 0);
+  await page.fill('#f-phone', '٠٧٩ ١٢٣ ٤٥٦٧');
+  assert.match(await text(page, '#f-phone-preview'), /\+962791234567/);
+  await page.click('#f-submit');
+  assert.deepStrictEqual(await contactsOf(page), [{ name: 'أحمد', phone: '962791234567', app: 'wa' }]);
+  const backup = await download(page, '#export-json');
+  assert.strictEqual(Object.values(JSON.parse(backup.body).contacts)[0].phone, '962791234567');
+  await importText(page, JSON.stringify(sampleState()));
+  assert.ok(page.dialogs.some((d) => /أرقام واتساب المربوطة/.test(d.message)), 'no warning about losing numbers');
+  assert.deepStrictEqual(await contactsOf(page), []);
+  await importText(page, backup.body);
+  assert.strictEqual((await contactsOf(page))[0].phone, '962791234567');
+  await page.reload();
+  assert.strictEqual((await contactsOf(page)).length, 1);
+});
+
+test('WhatsApp dialog: link, app choice, wa.me link with balance, unlink', async (page) => {
+  await privacyWorld(page);
+  await waBtn(page, 'أحمد').click();
+  assert.strictEqual(await page.getAttribute('#wa-chat', 'href'), null);
+  await page.fill('#wa-phone', '0751234567');
+  await page.click('#wa-save');
+  assert.match(await text(page, '#wa-msg'), /غير صحيح/);
+  await page.fill('#wa-phone', '00962 78 111 2222');
+  await page.selectOption('#wa-app', 'wab');
+  await page.click('#wa-save');
+  assert.deepStrictEqual(await contactsOf(page), [{ name: 'أحمد', phone: '962781112222', app: 'wab' }]);
+  const href = await page.getAttribute('#wa-chat', 'href');
+  assert.ok(href.startsWith('https://wa.me/962781112222?text='), href);
+  const msg = clean(decodeURIComponent(href.split('text=')[1]));
+  assert.ok(msg.includes('لك عندي 60.000 دينار'), msg);
+  for (const leak of ['سامي', '555', '777', '962']) assert.ok(!msg.includes(leak), `${leak} in ${msg}`);
+  assert.match(await text(page, '#wa-app-hint'), /لا يسمح/);
+  await page.selectOption('#wa-app', 'wa');
+  assert.strictEqual((await contactsOf(page))[0].app, 'wa');
+  await page.click('#wa-unlink');
+  assert.deepStrictEqual(await contactsOf(page), []);
+  assert.strictEqual(await page.getAttribute('#wa-chat', 'href'), null);
+});
+
+test('statement files hold only that person; no share API -> download and open chat', async (page) => {
+  await privacyWorld(page);
+  await waBtn(page, 'أحمد').click();
+  await page.fill('#wa-phone', '0791234567');
+  await page.click('#wa-save');
+  await spy(page);
+  const png = await download(page, '#wa-png');
+  assert.match(png.name, /^kashf-.*\.png$/);
+  const drawn = clean((await page.evaluate(() => window.drawn)).join('|'));
+  assert.ok(drawn.includes('لك عندي 60.000 دينار') && drawn.includes('أحمد'), drawn);
+  for (const leak of ['سامي', '555', '777', 'الراتب', '962']) assert.ok(!drawn.includes(leak), `${leak} in image: ${drawn}`);
+  const pdf = await download(page, '#wa-pdf');
+  assert.ok(pdf.body.startsWith('%PDF'));
+  const xlsx = await download(page, '#wa-xlsx');
+  const sheets = xlsx.body.match(/<sheetData>.*?<\/sheetData>/g);
+  assert.strictEqual(sheets.length, 1);
+  for (const leak of ['سامي', '555', '777', 'الراتب', '791234567']) assert.ok(!sheets[0].includes(leak), `${leak} in xlsx`);
+  assert.strictEqual((await page.evaluate(() => window.opened)).length, 3);
+  await page.check('#wa-notes');
+  assert.ok((await download(page, '#wa-xlsx')).body.includes('سر سامي'));
+});
+
+test('share API is used with the file; cancel does not download', async (page) => {
+  await privacyWorld(page);
+  await waBtn(page, 'أحمد').click();
+  await page.evaluate(() => {
+    window.shared = [];
+    navigator.canShare = () => true;
+    navigator.share = (d) => { window.shared.push(d.files[0].name + ' ' + d.files[0].type); return Promise.reject(new DOMException('x', 'AbortError')); };
+  });
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.click('#wa-pdf');
+  await page.waitForTimeout(300);
+  const shared = await page.evaluate(() => window.shared);
+  assert.ok(/^kashf-.*\.pdf application\/pdf$/.test(shared[0]), String(shared));
+  assert.strictEqual(downloads, 0);
+});
+
+test('.vcf import: chooser, hostile names stay text, name/phone filled', async (page) => {
+  await setMonth(page, MONTH);
+  await page.setInputFiles('#f-vcf', vcf(card('<img src=x onerror="window.__xss=1">', '0770000000') + card('أبو سامي', '0781111111', '0782222222')));
+  assert.strictEqual(await page.locator('#pick-list button').count(), 3);
+  assert.strictEqual(await page.locator('#pick-list img').count(), 0);
+  await page.fill('#pick-filter', 'ابو سامي');
+  await page.locator('#pick-list button').nth(1).click();
+  assert.strictEqual(await page.inputValue('#f-person'), 'أبو سامي');
+  assert.strictEqual(await page.inputValue('#f-phone'), '+962782222222');
+  await page.selectOption('#f-type', 'in');
+  await page.fill('#f-amount', '5');
+  await page.click('#f-submit');
+  assert.strictEqual((await contactsOf(page))[0].phone, '962782222222');
+  // من نافذة واتساب: يعبئ الرقم فقط ولا يربط قبل التأكيد
+  await waBtn(page, 'أبو سامي').click();
+  await page.setInputFiles('#wa-vcf', vcf(card('شخص', '0793333333')));
+  await page.waitForFunction(() => document.querySelector('#wa-phone').value === '+962793333333');
+  assert.strictEqual((await contactsOf(page))[0].phone, '962782222222');
+  assert.strictEqual(await page.evaluate(() => window.__xss), undefined);
+});
+
+test('picked number is not silently linked to a different typed name', async (page) => {
+  await setMonth(page, MONTH);
+  await page.setInputFiles('#f-vcf', vcf(card('علي', '0791234567')));
+  await page.waitForFunction(() => document.querySelector('#f-person').value === 'علي');
+  page.confirmAnswer = false;
+  await add(page, { person: 'سامي', amount: '5' });
+  page.confirmAnswer = true;
+  assert.ok(page.dialogs.some((d) => /من جهة اتصال/.test(d.message)));
+  assert.strictEqual(await entryCount(page), 1);
+  assert.deepStrictEqual(await contactsOf(page), []);
+});
+
+test('renaming the only entry asks before moving the number', async (page) => {
+  await setMonth(page, MONTH);
+  await page.fill('#f-phone', '0791234567');
+  await add(page, { person: 'احمد الخطيب', amount: '5' });
+  await rows(page).first().locator('button.edit').click();
+  await page.fill('#f-person', 'أبو محمد');
+  await page.click('#f-submit');
+  assert.deepStrictEqual((await contactsOf(page)).map((c) => c.name), ['أبو محمد']);
+});
+
+test('contact picker API (Android) and intent link for WhatsApp Business', async (page) => {
+  await page.context().addInitScript((ua) => {
+    Object.defineProperty(navigator, 'userAgent', { value: ua });
+    Object.defineProperty(navigator, 'contacts', { value: { select: async () => [{ name: ['ليلى'], tel: ['079 555 6666'] }] } });
+  }, UA_ANDROID);
+  await page.reload();
+  await setMonth(page, MONTH);
+  await page.click('#f-pick');
+  await page.waitForFunction(() => document.querySelector('#f-phone').value === '+962795556666');
+  await add(page, { person: 'ليلى', amount: '9' });
+  await waBtn(page, 'ليلى').click();
+  await page.selectOption('#wa-app', 'wab');
+  const href = await page.getAttribute('#wa-chat', 'href');
+  assert.ok(href.startsWith('intent://send/?phone=962795556666&text='), href);
+  assert.ok(href.endsWith('#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end'), href);
+});
+
+test('without the picker API the button is hidden; dialog fits 320px', async (page) => {
+  assert.strictEqual(await page.locator('#f-pick').isVisible(), false);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.fill('#f-phone', '0791234567');
+  await add(page, { person: 'ا'.repeat(80), amount: '1000000000' });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 321);
+  await page.locator('button.wa').click();
+  const over = await page.locator('#wa-dialog').evaluate((d) => d.scrollWidth - d.clientWidth);
+  assert.ok(over <= 1, `dialog overflows by ${over}px`);
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }
