@@ -287,6 +287,8 @@
           g.direction = ltr ? 'ltr' : 'rtl';
           // داخل نص عربي: أرقام الهواتف ونحوها تبقى بترتيبها
           if (!ltr) text = text.replace(/\+?\d(?:[\d ()+\-]*\d)?/g, '\u2066$&\u2069');
+          // canvas في WebView القديم يعكس الأرقام داخل محارف العزل، وعلامة LRM تعمل في القديم والحديث
+          text = text.replace(/[\u2066\u2069]/g, '\u200E');
           g.fillText(text, c[1], first + n * row.step, c[2]);
         });
       });

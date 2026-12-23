@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TQvAELi1AjbedSoAz+qQ4nDWkRnSYP4K9d8IZWQLosQ=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-xeLDwNg2JGWaauiMggb1z6f6P5/X9LJY8vdeBD5aURA=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-e41/oA0P0PqDlQocaMr9uLG2SPa7HE7mU8xq3TTRl+U='; style-src 'sha256-hUdlhoTnnmIYWntrMBtHzWQU0gdAfDNBF35e6qHmvEY='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TQvAELi1AjbedSoAz+qQ4nDWkRnSYP4K9d8IZWQLosQ=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-O+OenF40xAa1kPHE2FTRT/3x9M9DqgqcevNSb/iV8jw=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-SPpWcQ+ekjbpWfYIgyFF7EODd7VRUQcJ0p1nZ7UEfJU='; style-src 'sha256-ufsK0OVNY7TW6HFtXdxx7kDxigL7CcKJFqJnoA2mlxc='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -98,7 +98,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 h3{font-size:15px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:10px}
 .contact-tools{margin-bottom:10px}
 .filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;margin:0;font-size:14px;position:relative;cursor:pointer}
-label.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+label.filebtn input{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
 .filebtn:focus-within{outline:3px solid #f59e0b;outline-offset:2px}
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:8px 10px;margin:0 0 8px}
 .wa-chat{display:block;text-align:center;border-radius:10px;padding:9px 12px;text-decoration:none;margin-bottom:6px}
@@ -112,7 +112,7 @@ header h1{flex:1 0 auto;white-space:nowrap}
 #sync-flag{display:block;width:100%;margin-bottom:12px;background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
 #menu-btn{order:-1;background:none;border:0;color:#fff;font-size:26px;line-height:1;min-width:44px;padding:0}
 html[data-side=left] #menu-btn{order:9}
-#menu-shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+#menu-shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);z-index:10}
 #menu{position:fixed;top:0;bottom:0;right:0;width:min(300px,82vw);background:var(--card);z-index:11;padding:14px 8px;overflow:auto;box-shadow:0 0 24px rgba(0,0,0,.3)}
 html[data-side=left] #menu{right:auto;left:0}
 #menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;margin-bottom:2px}
@@ -292,7 +292,7 @@ html[data-side=left] #menu{right:auto;left:0}
 
   <h3>رقمه</h3>
   <p id="wa-linked" class="preview"></p>
-  <label>رقم الهاتف <input type="tel" id="wa-phone" dir="ltr" autocomplete="off" maxlength="40" placeholder="0791234567 أو +962…"></label>
+  <label>رقم الهاتف <input type="tel" id="wa-phone" dir="ltr" autocomplete="off" maxlength="40" placeholder="0791234567 / +962…"></label>
   <p id="wa-preview" class="preview" aria-live="polite"></p>
   <div class="row wrap contact-tools">
     <button type="button" id="wa-pick" class="btn ghost" hidden>من جهات الاتصال</button>
@@ -1110,6 +1110,8 @@ html[data-side=left] #menu{right:auto;left:0}
           g.direction = ltr ? 'ltr' : 'rtl';
           // داخل نص عربي: أرقام الهواتف ونحوها تبقى بترتيبها
           if (!ltr) text = text.replace(/\+?\d(?:[\d ()+\-]*\d)?/g, '\u2066$&\u2069');
+          // canvas في WebView القديم يعكس الأرقام داخل محارف العزل، وعلامة LRM تعمل في القديم والحديث
+          text = text.replace(/[\u2066\u2069]/g, '\u200E');
           g.fillText(text, c[1], first + n * row.step, c[2]);
         });
       });
@@ -1279,6 +1281,13 @@ html[data-side=left] #menu{right:auto;left:0}
 </script>
 <script>(function () {
   'use strict';
+  // WebView أقدم من 86 لا يعرف replaceChildren، وبدونها لا تظهر القوائم ولا المجاميع
+  if (!Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function () {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      this.append.apply(this, arguments);
+    };
+  }
   var L = window.Ledger;
   var S = window.Sync;
   var X = window.Export;

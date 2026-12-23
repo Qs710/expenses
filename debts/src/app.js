@@ -1,5 +1,12 @@
 (function () {
   'use strict';
+  // WebView أقدم من 86 لا يعرف replaceChildren، وبدونها لا تظهر القوائم ولا المجاميع
+  if (!Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function () {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      this.append.apply(this, arguments);
+    };
+  }
   var L = window.Ledger;
   var S = window.Sync;
   var X = window.Export;
