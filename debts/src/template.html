@@ -18,7 +18,7 @@
   <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
   <button type="button" id="sync-flag" title="تعذّرت المزامنة" aria-label="تعذّرت المزامنة، افتح شاشة المزامنة" hidden>⚠ المزامنة</button>
-  <label class="month">الشهر <input type="month" id="month"></label>
+  <label class="month"><span class="sr">الشهر</span> <input type="month" id="month"></label>
 </header>
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
@@ -81,6 +81,7 @@
       <label>المبلغ بالدينار <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 25.500"></label>
       <p id="f-preview" class="preview" aria-live="polite"></p>
       <label>التاريخ <input type="date" id="f-date"></label>
+      <p id="f-date-warn" class="preview owe-t" hidden>⚠ التاريخ ليس في الشهر الحالي.</p>
       <label>ملاحظة (اختياري) <input type="text" id="f-note" autocomplete="off" maxlength="500"></label>
       <p id="form-error" class="msg error" role="alert"></p>
       <p id="form-ok" class="msg" role="status"></p>

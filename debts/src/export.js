@@ -221,11 +221,41 @@
     return out;
   }
 
-  function fit(g, text, width) {
-    if (g.measureText(text).width <= width) return text;
-    var chars = Array.from(text);
-    while (chars.length && g.measureText(chars.join('') + '…').width > width) chars.pop();
-    return chars.join('') + '…';
+  // يلف النص على أسطر بدل قطعه؛ الكلمة الأطول من العرض تُقسم
+  function wrap(text, width, measure) {
+    var lines = [], line = '';
+    String(text).replace(/\s+/g, ' ').trim().split(' ').forEach(function (word) {
+      var next = line ? line + ' ' + word : word;
+      if (measure(next) <= width) { line = next; return; }
+      if (line) lines.push(line);
+      line = '';
+      Array.from(word).forEach(function (ch) {
+        if (line && measure(line + ch) > width) { lines.push(line); line = ''; }
+        line += ch;
+      });
+    });
+    lines.push(line);
+    return lines;
+  }
+
+  var LINE = 32;
+  function isBig(row) { return row.style === 'title' || row.style === 'head'; }
+  function fontOf(row) {
+    return (row.style ? 'bold ' : '') + (row.style === 'title' ? 40 : isBig(row) ? 30 : 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
+  }
+
+  // يقسم نصوص كل صف على أسطر ويحسب ارتفاعه
+  function layout(rows) {
+    var g = document.createElement('canvas').getContext('2d');
+    var measure = function (s) { return g.measureText(s).width; };
+    rows.forEach(function (row) {
+      g.font = fontOf(row);
+      row.wrapped = row.cells.map(function (c) { return wrap(c[0], c[2], measure); });
+      var count = Math.max.apply(null, row.wrapped.map(function (l) { return l.length; }));
+      row.step = row.style === 'title' ? 48 : LINE;
+      row.height = (isBig(row) ? ROW * 2 : ROW) + (count - 1) * row.step;
+    });
+    return rows;
   }
 
   function paint(rows, height) {
@@ -238,32 +268,28 @@
     g.textBaseline = 'middle';
     var y = M;
     rows.forEach(function (row) {
-      var big = row.style === 'title' || row.style === 'head';
-      var h = big ? ROW * 2 : ROW;
-      var mid = y + h - ROW / 2;
-      g.font = (row.style ? 'bold ' : '') + (row.style === 'title' ? 40 : big ? 30 : 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
-      g.fillStyle = big ? '#0f766e' : '#1f2a37';
-      row.cells.forEach(function (c) {
+      var first = y + (isBig(row) ? ROW * 2 : ROW) - ROW / 2;
+      g.font = fontOf(row);
+      g.fillStyle = isBig(row) ? '#0f766e' : '#1f2a37';
+      row.cells.forEach(function (c, i) {
         // الأرقام من اليسار لليمين حتى تبقى إشارة السالب في مكانها
         g.direction = c[3] ? 'ltr' : 'rtl';
         g.textAlign = 'right';
-        g.fillText(fit(g, String(c[0]).replace(/\s+/g, ' '), c[2]), c[1], mid);
+        row.wrapped[i].forEach(function (text, n) { g.fillText(text, c[1], first + n * row.step); });
       });
       g.fillStyle = '#e2ded4';
-      g.fillRect(M, y + h - 1, W - 2 * M, 1);
-      y += h;
+      g.fillRect(M, y + row.height - 1, W - 2 * M, 1);
+      y += row.height;
     });
     return canvas;
   }
 
-  function heightOf(row) { return row.style === 'title' || row.style === 'head' ? ROW * 2 : ROW; }
-
   function pdfPages(r) {
     var pages = [[]], used = M;
-    lines(r).forEach(function (row) {
-      if (used + heightOf(row) > PAGE - M) { pages.push([]); used = M; }
+    layout(lines(r)).forEach(function (row) {
+      if (used > M && used + row.height > PAGE - M) { pages.push([]); used = M; }
       pages[pages.length - 1].push(row);
-      used += heightOf(row);
+      used += row.height;
     });
     return pages.map(function (rows) {
       var url = paint(rows, PAGE).toDataURL('image/jpeg', 0.92);
@@ -277,14 +303,15 @@
 
   // صورة طويلة واحدة؛ null إذا كانت أكبر من حد المتصفحات على الموبايل
   function png(r) {
-    var rows = lines(r);
-    var height = rows.reduce(function (n, row) { return n + heightOf(row); }, 2 * M);
+    var rows = layout(lines(r));
+    var height = rows.reduce(function (n, row) { return n + row.height; }, 2 * M);
     if (height > 12000) return null;
     return bytesOf(paint(rows, height).toDataURL('image/png'));
   }
 
   return {
     report: report,
+    wrap: wrap,
     statement: statement,
     statementText: statementText,
     xlsx: xlsx,

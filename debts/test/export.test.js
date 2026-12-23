@@ -42,3 +42,14 @@ test('pdf: one object per page and a correct xref', () => {
     assert.ok(pdf.slice(Number(l.slice(0, 10))).startsWith((i + 1) + ' 0 obj'));
   });
 });
+
+test('wrap: long notes keep every word; long unbroken words are split', () => {
+  const measure = (s) => Array.from(s).length * 10;
+  const note = 'دين لإصلاح السيارة أرجعه آخر الشهر القادم إن شاء الله';
+  const lines = X.wrap(note, 120, measure);
+  assert.ok(lines.length > 1);
+  assert.ok(lines.every((l) => measure(l) <= 120));
+  assert.equal(lines.join(' '), note);
+  assert.equal(X.wrap('ا'.repeat(50), 120, measure).join(''), 'ا'.repeat(50));
+  assert.deepEqual(X.wrap('', 120, measure), ['']);
+});

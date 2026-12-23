@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-768i8Zwe3dE0iYJ24P7Fptrn/6OcZxWYZoMcMKTARaQ=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-8jLqvoLeLJeyQvSAOZw/FPzGDO4P0SU6u9DcBFpR6AI=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-2a3q1IcaTY18b9cQEZelRRWaHLt3I4peKvPWAR8Bddw='; style-src 'sha256-V+gjMSdef1CRcSbGoOUQCVQuAChqdG+bgr7xQ3HeYtI='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-768i8Zwe3dE0iYJ24P7Fptrn/6OcZxWYZoMcMKTARaQ=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-8k+mPJrPHmPYpWVYt3I5O++P7AQKfRqmLb5Sms9R4Ic=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-KZmm3u1avryUPETTmdzu0bJ6I1U804DDOori+sfTLvI='; style-src 'sha256-39K6MXiZBFzwYTpzZXNZVttCX93h3GShLmLcWOVQ3Nc='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -20,7 +20,8 @@ header{background:var(--acc);color:#fff;padding:12px 16px;display:flex;justify-c
 h1{font-size:21px;margin:0}
 h2{font-size:17px;margin:0 0 10px}
 .month{display:flex;align-items:center;gap:8px}
-.month input{width:170px;margin:0}
+.month input{width:160px;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 main{max-width:640px;margin:0 auto;padding:12px 12px 48px}
 .card,.stat{background:var(--card);border:1px solid var(--line);border-radius:14px}
 .card{padding:14px;margin-top:12px}
@@ -107,7 +108,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 dialog .row+.hint{margin-top:10px}
 
 header{position:sticky;top:0;z-index:5}
-header h1{flex:1}
+header h1{flex:1 0 auto;white-space:nowrap}
 #sync-flag{background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
 #menu-btn{order:-1;background:none;border:0;color:#fff;font-size:26px;line-height:1;min-width:44px;padding:0}
 html[data-side=left] #menu-btn{order:9}
@@ -123,7 +124,7 @@ html[data-side=left] #menu{right:auto;left:0}
   <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
   <button type="button" id="sync-flag" title="تعذّرت المزامنة" aria-label="تعذّرت المزامنة، افتح شاشة المزامنة" hidden>⚠ المزامنة</button>
-  <label class="month">الشهر <input type="month" id="month"></label>
+  <label class="month"><span class="sr">الشهر</span> <input type="month" id="month"></label>
 </header>
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
@@ -186,6 +187,7 @@ html[data-side=left] #menu{right:auto;left:0}
       <label>المبلغ بالدينار <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 25.500"></label>
       <p id="f-preview" class="preview" aria-live="polite"></p>
       <label>التاريخ <input type="date" id="f-date"></label>
+      <p id="f-date-warn" class="preview owe-t" hidden>⚠ التاريخ ليس في الشهر الحالي.</p>
       <label>ملاحظة (اختياري) <input type="text" id="f-note" autocomplete="off" maxlength="500"></label>
       <p id="form-error" class="msg error" role="alert"></p>
       <p id="form-ok" class="msg" role="status"></p>
@@ -1029,11 +1031,41 @@ html[data-side=left] #menu{right:auto;left:0}
     return out;
   }
 
-  function fit(g, text, width) {
-    if (g.measureText(text).width <= width) return text;
-    var chars = Array.from(text);
-    while (chars.length && g.measureText(chars.join('') + '…').width > width) chars.pop();
-    return chars.join('') + '…';
+  // يلف النص على أسطر بدل قطعه؛ الكلمة الأطول من العرض تُقسم
+  function wrap(text, width, measure) {
+    var lines = [], line = '';
+    String(text).replace(/\s+/g, ' ').trim().split(' ').forEach(function (word) {
+      var next = line ? line + ' ' + word : word;
+      if (measure(next) <= width) { line = next; return; }
+      if (line) lines.push(line);
+      line = '';
+      Array.from(word).forEach(function (ch) {
+        if (line && measure(line + ch) > width) { lines.push(line); line = ''; }
+        line += ch;
+      });
+    });
+    lines.push(line);
+    return lines;
+  }
+
+  var LINE = 32;
+  function isBig(row) { return row.style === 'title' || row.style === 'head'; }
+  function fontOf(row) {
+    return (row.style ? 'bold ' : '') + (row.style === 'title' ? 40 : isBig(row) ? 30 : 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
+  }
+
+  // يقسم نصوص كل صف على أسطر ويحسب ارتفاعه
+  function layout(rows) {
+    var g = document.createElement('canvas').getContext('2d');
+    var measure = function (s) { return g.measureText(s).width; };
+    rows.forEach(function (row) {
+      g.font = fontOf(row);
+      row.wrapped = row.cells.map(function (c) { return wrap(c[0], c[2], measure); });
+      var count = Math.max.apply(null, row.wrapped.map(function (l) { return l.length; }));
+      row.step = row.style === 'title' ? 48 : LINE;
+      row.height = (isBig(row) ? ROW * 2 : ROW) + (count - 1) * row.step;
+    });
+    return rows;
   }
 
   function paint(rows, height) {
@@ -1046,32 +1078,28 @@ html[data-side=left] #menu{right:auto;left:0}
     g.textBaseline = 'middle';
     var y = M;
     rows.forEach(function (row) {
-      var big = row.style === 'title' || row.style === 'head';
-      var h = big ? ROW * 2 : ROW;
-      var mid = y + h - ROW / 2;
-      g.font = (row.style ? 'bold ' : '') + (row.style === 'title' ? 40 : big ? 30 : 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
-      g.fillStyle = big ? '#0f766e' : '#1f2a37';
-      row.cells.forEach(function (c) {
+      var first = y + (isBig(row) ? ROW * 2 : ROW) - ROW / 2;
+      g.font = fontOf(row);
+      g.fillStyle = isBig(row) ? '#0f766e' : '#1f2a37';
+      row.cells.forEach(function (c, i) {
         // الأرقام من اليسار لليمين حتى تبقى إشارة السالب في مكانها
         g.direction = c[3] ? 'ltr' : 'rtl';
         g.textAlign = 'right';
-        g.fillText(fit(g, String(c[0]).replace(/\s+/g, ' '), c[2]), c[1], mid);
+        row.wrapped[i].forEach(function (text, n) { g.fillText(text, c[1], first + n * row.step); });
       });
       g.fillStyle = '#e2ded4';
-      g.fillRect(M, y + h - 1, W - 2 * M, 1);
-      y += h;
+      g.fillRect(M, y + row.height - 1, W - 2 * M, 1);
+      y += row.height;
     });
     return canvas;
   }
 
-  function heightOf(row) { return row.style === 'title' || row.style === 'head' ? ROW * 2 : ROW; }
-
   function pdfPages(r) {
     var pages = [[]], used = M;
-    lines(r).forEach(function (row) {
-      if (used + heightOf(row) > PAGE - M) { pages.push([]); used = M; }
+    layout(lines(r)).forEach(function (row) {
+      if (used > M && used + row.height > PAGE - M) { pages.push([]); used = M; }
       pages[pages.length - 1].push(row);
-      used += heightOf(row);
+      used += row.height;
     });
     return pages.map(function (rows) {
       var url = paint(rows, PAGE).toDataURL('image/jpeg', 0.92);
@@ -1085,14 +1113,15 @@ html[data-side=left] #menu{right:auto;left:0}
 
   // صورة طويلة واحدة؛ null إذا كانت أكبر من حد المتصفحات على الموبايل
   function png(r) {
-    var rows = lines(r);
-    var height = rows.reduce(function (n, row) { return n + heightOf(row); }, 2 * M);
+    var rows = layout(lines(r));
+    var height = rows.reduce(function (n, row) { return n + row.height; }, 2 * M);
     if (height > 12000) return null;
     return bytesOf(paint(rows, height).toDataURL('image/png'));
   }
 
   return {
     report: report,
+    wrap: wrap,
     statement: statement,
     statementText: statementText,
     xlsx: xlsx,
@@ -1507,12 +1536,40 @@ html[data-side=left] #menu{right:auto;left:0}
     return today().slice(0, 7) === month ? today() : month + '-01';
   }
 
+  var dateTouched = false; // اختار المستخدم تاريخاً بنفسه
+  var seenToday = today();
+
+  function dateWarning() {
+    var v = $('f-date').value;
+    $('f-date-warn').hidden = !v || v.slice(0, 7) === today().slice(0, 7);
+  }
+
+  // التطبيق قد يبقى مفتوحاً أياماً: نحدّث الشهر والتاريخ الافتراضيين حين يتغير اليوم
+  function refreshToday() {
+    var now = today();
+    if (now === seenToday) return;
+    var wasCurrent = month === seenToday.slice(0, 7);
+    seenToday = now;
+    if (editingId) return;
+    if (wasCurrent && !dateTouched && month !== now.slice(0, 7)) {
+      month = now.slice(0, 7);
+      $('month').value = month;
+      selected = null;
+      resetSalaryForm();
+      render();
+    }
+    if (!dateTouched) $('f-date').value = defaultDate();
+    dateWarning();
+  }
+
   function resetForm() {
     editingId = null;
+    dateTouched = false;
     picked = null;
     $('entry-form').reset();
     $('f-phone-preview').textContent = '';
     $('f-date').value = defaultDate();
+    dateWarning();
     $('edit-note').hidden = true;
     $('form-card').classList.remove('editing');
     $('form-title').textContent = 'إضافة حوالة';
@@ -1542,6 +1599,7 @@ html[data-side=left] #menu{right:auto;left:0}
     $('f-person').value = e.person;
     $('f-amount').value = L.formatAmount(e.amount).replace(/,/g, '');
     $('f-date').value = e.date;
+    dateWarning();
     $('f-note').value = e.note || '';
     $('form-title').textContent = 'تعديل الحوالة';
     $('f-submit').textContent = 'حفظ التعديل';
@@ -1577,6 +1635,7 @@ html[data-side=left] #menu{right:auto;left:0}
 
   $('entry-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
+    refreshToday();
     // ضغطة مزدوجة بعد إضافة ناجحة
     if (!$('f-person').value && !$('f-amount').value && Date.now() - lastAdd < 1000) return;
     sync();
@@ -1618,6 +1677,8 @@ html[data-side=left] #menu{right:auto;left:0}
     $('filter').value = '';
     selected = null;
     resetForm();
+    $('f-date').value = today();
+    dateWarning();
     lastAdd = Date.now();
     $('form-ok').textContent = (wasEdit ? 'تم حفظ التعديل: ' : 'تمت الإضافة: ') +
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
@@ -2484,7 +2545,9 @@ html[data-side=left] #menu{right:auto;left:0}
     if (syncConfig()) syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.');
     syncHealth(true);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshToday(); runSync(); } });
+  window.addEventListener('focus', refreshToday);
+  $('f-date').addEventListener('input', function () { dateTouched = true; dateWarning(); });
 
   /* ---------- القائمة ---------- */
   // جهة القائمة حسب لغة الجهاز: العربية وأخواتها يمين، وغيرها يسار

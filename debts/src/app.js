@@ -283,12 +283,40 @@
     return today().slice(0, 7) === month ? today() : month + '-01';
   }
 
+  var dateTouched = false; // اختار المستخدم تاريخاً بنفسه
+  var seenToday = today();
+
+  function dateWarning() {
+    var v = $('f-date').value;
+    $('f-date-warn').hidden = !v || v.slice(0, 7) === today().slice(0, 7);
+  }
+
+  // التطبيق قد يبقى مفتوحاً أياماً: نحدّث الشهر والتاريخ الافتراضيين حين يتغير اليوم
+  function refreshToday() {
+    var now = today();
+    if (now === seenToday) return;
+    var wasCurrent = month === seenToday.slice(0, 7);
+    seenToday = now;
+    if (editingId) return;
+    if (wasCurrent && !dateTouched && month !== now.slice(0, 7)) {
+      month = now.slice(0, 7);
+      $('month').value = month;
+      selected = null;
+      resetSalaryForm();
+      render();
+    }
+    if (!dateTouched) $('f-date').value = defaultDate();
+    dateWarning();
+  }
+
   function resetForm() {
     editingId = null;
+    dateTouched = false;
     picked = null;
     $('entry-form').reset();
     $('f-phone-preview').textContent = '';
     $('f-date').value = defaultDate();
+    dateWarning();
     $('edit-note').hidden = true;
     $('form-card').classList.remove('editing');
     $('form-title').textContent = 'إضافة حوالة';
@@ -318,6 +346,7 @@
     $('f-person').value = e.person;
     $('f-amount').value = L.formatAmount(e.amount).replace(/,/g, '');
     $('f-date').value = e.date;
+    dateWarning();
     $('f-note').value = e.note || '';
     $('form-title').textContent = 'تعديل الحوالة';
     $('f-submit').textContent = 'حفظ التعديل';
@@ -353,6 +382,7 @@
 
   $('entry-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
+    refreshToday();
     // ضغطة مزدوجة بعد إضافة ناجحة
     if (!$('f-person').value && !$('f-amount').value && Date.now() - lastAdd < 1000) return;
     sync();
@@ -394,6 +424,8 @@
     $('filter').value = '';
     selected = null;
     resetForm();
+    $('f-date').value = today();
+    dateWarning();
     lastAdd = Date.now();
     $('form-ok').textContent = (wasEdit ? 'تم حفظ التعديل: ' : 'تمت الإضافة: ') +
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
@@ -1260,7 +1292,9 @@
     if (syncConfig()) syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.');
     syncHealth(true);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) runSync(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshToday(); runSync(); } });
+  window.addEventListener('focus', refreshToday);
+  $('f-date').addEventListener('input', function () { dateTouched = true; dateWarning(); });
 
   /* ---------- القائمة ---------- */
   // جهة القائمة حسب لغة الجهاز: العربية وأخواتها يمين، وغيرها يسار

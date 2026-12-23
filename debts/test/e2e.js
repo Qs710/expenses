@@ -85,6 +85,51 @@ const sampleState = (extra = {}) => ({
 });
 
 // ---------- tests ----------
+test('app left open: the date and current month follow today', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-30T10:00:00'));
+  await page.reload();
+  await page.clock.setFixedTime(new Date('2027-01-04T10:00:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.strictEqual(await page.inputValue('#f-date'), '2027-01-04');
+  assert.strictEqual(await page.inputValue('#month'), '2027-01');
+  // تاريخ اختاره المستخدم لا يتغير
+  await page.fill('#f-date', '2026-12-01');
+  await page.clock.setFixedTime(new Date('2027-01-05T10:00:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  assert.strictEqual(await page.inputValue('#f-date'), '2026-12-01');
+});
+
+test('submit after midnight uses the new day without any resume event', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-30T23:59:00'));
+  await page.reload();
+  await page.selectOption('#f-type', 'in');
+  await page.fill('#f-person', 'ز');
+  await page.fill('#f-amount', '5');
+  await page.clock.setFixedTime(new Date('2026-12-31T00:01:00'));
+  await page.click('#f-submit');
+  assert.strictEqual((await stored(page)).entries[0].date, '2026-12-31');
+});
+
+test('after an old transfer the next one is dated today, and an old date is flagged', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00'));
+  await page.reload();
+  assert.strictEqual(await page.locator('#f-date-warn').isVisible(), false);
+  await add(page, { person: 'قديم', amount: '1', date: '2026-10-15' });
+  assert.strictEqual(await page.inputValue('#f-date'), '2026-12-15');
+  await setMonth(page, '2026-10');
+  assert.strictEqual(await page.inputValue('#f-date'), '2026-10-01');
+  assert.strictEqual(await page.locator('#f-date-warn').isVisible(), true);
+});
+
+test('header title stays on one line on narrow phones', async (page) => {
+  for (const width of [320, 360, 390, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    const h = await page.locator('header h1').evaluate((e) => e.getClientRects()[0].height / parseFloat(getComputedStyle(e).lineHeight));
+    assert.ok(h < 1.5, `title wraps at ${width}px`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width + 1, `overflow at ${width}`);
+  }
+});
+
 test('hamburger menu: side follows device language, one section at a time, back goes home', async (page) => {
   assert.strictEqual(await page.getAttribute('html', 'data-side'), await page.evaluate(() => /^ar/.test(navigator.language) ? 'right' : 'left'));
   assert.strictEqual(await page.locator('#menu').isVisible(), false);
