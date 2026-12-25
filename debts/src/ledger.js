@@ -435,26 +435,29 @@
     var salary = function (k) {
       return Object.fromEntries(mergeMaps(toMap(base && base[k]), toMap(local[k]), toMap(remote[k])));
     };
-    return withContacts({
+    return withRecurring(withContacts({
       version: 1,
       salaryFrom: salary('salaryFrom'),
       salaries: salary('salaries'),
       entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
-    }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote)));
+    }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote))),
+    Array.from(mergeMaps(recurringMap(base), recurringMap(local), recurringMap(remote)).values()));
   }
 
   function canonical(state) {
     var sorted = function (o) { return Object.keys(o).sort().map(function (k) { return [k, o[k]]; }); };
     var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts]);
+    var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring]);
   }
 
   function sameData(a, b) { return canonical(a) === canonical(b); }
 
   // الإصدار 2 فقط عند وجود عملة غير الدينار، حتى ترفضه النسخ القديمة بـ«حدّث» بدل أن تقرأه خطأ
   function serialize(state) {
-    var v = state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
+    var v = state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
@@ -489,14 +492,17 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 2) {
+    if (isObject(d) && d.version > 3) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
     // contacts اختياري: البيانات القديمة لا تحتويه
     if (isObject(d) && has(d, 'contacts')) keys.push('contacts');
+    if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if (d.version !== 1 && d.version !== 2) return bad('إصدار الملف غير مدعوم');
+    if (d.version !== 1 && d.version !== 2 && d.version !== 3) return bad('إصدار الملف غير مدعوم');
+    // العناصر المتكررة والإصدار 3 متلازمان
+    if ((d.version === 3) !== has(d, 'recurring')) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -508,7 +514,92 @@
       ids.add(e.id);
     }
     if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
+    if (has(d, 'recurring') && !isRecurring(d.recurring)) return bad('بيانات العناصر المتكررة غير صحيحة');
     return success(d);
+  }
+
+  /* ---------- العناصر المتكررة ---------- */
+  var MAX_RECURRING = 200;
+  var FREQS = ['month', 'week'];
+
+  // الشهري يحافظ على يوم البداية: 31 كانون الثاني ← 28 شباط ← 31 آذار
+  function nextDate(start, current, freq) {
+    var y = +current.slice(0, 4), m = +current.slice(5, 7), d = +current.slice(8, 10);
+    if (freq === 'week') return new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
+    if (++m > 12) { m = 1; y++; }
+    var day = Math.min(+start.slice(8, 10), new Date(Date.UTC(y, m, 0)).getUTCDate());
+    return y + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+
+  function buildRecurring(o) {
+    var r = {
+      id: o.id, type: o.type, person: normalizeName(o.person), amount: o.amount, freq: o.freq,
+      start: o.start, next: o.next, note: typeof o.note === 'string' ? o.note.trim() : ''
+    };
+    if (o.cur && o.cur !== 'JOD') r.cur = o.cur;
+    return r;
+  }
+
+  function checkRecurring(r) {
+    var e = { type: r.type, person: r.person, amount: r.amount, date: r.start, note: r.note };
+    if (r.cur !== undefined) e.cur = r.cur;
+    if (FREQS.indexOf(r.freq) === -1) return 'اختر التكرار';
+    if (!isDate(r.next)) return 'التاريخ غير صحيح';
+    return checkEntry(e);
+  }
+
+  function withRecurring(state, list) {
+    var next = Object.assign({}, state);
+    if (list.length) next.recurring = list;
+    else delete next.recurring;
+    return next;
+  }
+
+  function addRecurring(state, input) {
+    var f = input || {}, list = state.recurring || [];
+    if (list.length >= MAX_RECURRING) return fail(state, 'وصلت للحد الأقصى من العناصر المتكررة');
+    var r = buildRecurring({ id: newId(list), type: f.type, person: f.person, amount: parseAmount(f.amount),
+      freq: f.freq, start: f.start, next: f.start, note: f.note, cur: f.cur });
+    var err = checkRecurring(r);
+    return err ? fail(state, err) : success(withRecurring(state, list.concat([r])));
+  }
+
+  function removeRecurring(state, id) {
+    return withRecurring(state, (state.recurring || []).filter(function (r) { return r.id !== id; }));
+  }
+
+  function dueRecurring(state, today) {
+    return (state.recurring || []).filter(function (r) { return r.next <= today; })
+      .sort(function (a, b) { return a.next < b.next ? -1 : a.next > b.next ? 1 : 0; });
+  }
+
+  // record: يسجّل حركة الموعد المستحق ثم ينتقل للموعد التالي. معرّفها ثابت فلا تتكرر بين جهازين
+  function advanceRecurring(state, id, record) {
+    var r = (state.recurring || []).filter(function (x) { return x.id === id; })[0];
+    if (!r) return fail(state, 'العنصر غير موجود');
+    var entries = state.entries, entryId = 'rc-' + r.id + '-' + r.next;
+    if (record && !entries.some(function (e) { return e.id === entryId; })) {
+      if (entries.length >= MAX_ENTRIES) return fail(state, 'وصلت للحد الأقصى من الحركات');
+      entries = entries.concat([buildEntry(entryId, r.type, r.person, r.amount, r.next, r.note, r.cur)]);
+    }
+    var moved = buildRecurring(Object.assign({}, r, { next: nextDate(r.start, r.next, r.freq) }));
+    return success(withRecurring(withEntries(state, entries), state.recurring.map(function (x) { return x === r ? moved : x; })));
+  }
+
+  function isRecurring(list) {
+    var ids = new Set();
+    return Array.isArray(list) && list.length > 0 && list.length <= MAX_RECURRING && list.every(function (r) {
+      var keys = ['id', 'type', 'person', 'amount', 'freq', 'start', 'next', 'note'];
+      if (isObject(r) && has(r, 'cur')) keys.push('cur');
+      if (!hasExactKeys(r, keys) || (has(r, 'cur') && OTHER.indexOf(r.cur) === -1) || typeof r.id !== 'string' ||
+          !/^[A-Za-z0-9_-]{1,40}$/.test(r.id) || ids.has(r.id) || typeof r.person !== 'string' || checkRecurring(r) !== null) return false;
+      ids.add(r.id);
+      return true;
+    });
+  }
+
+  function recurringMap(state) {
+    return new Map(((state && state.recurring) || []).map(function (r) { return [r.id, buildRecurring(r)]; }));
   }
 
   // Spreadsheet formula injection: neutralize cells that start (possibly after
@@ -536,6 +627,10 @@
 
   return {
     cut: cut,
+    addRecurring: addRecurring,
+    removeRecurring: removeRecurring,
+    advanceRecurring: advanceRecurring,
+    dueRecurring: dueRecurring,
     overdueDays: overdueDays,
     parseAmount: parseAmount,
     formatAmount: formatAmount,

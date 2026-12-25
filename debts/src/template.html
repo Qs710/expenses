@@ -26,6 +26,7 @@
   <button type="button" data-go="form">📝 إضافة مع رقم واتساب</button>
   <button type="button" data-go="entries">📋 الحركات</button>
   <button type="button" data-go="reports">📊 الإحصائيات</button>
+  <button type="button" data-go="recurring">🔁 المتكررة</button>
   <button type="button" data-go="salary">💵 الراتب</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
   <hr>
@@ -63,6 +64,12 @@
     <label class="check"><input type="checkbox" id="salary-default"> من هذا الشهر وطالع (بدون علامة: لهذا الشهر فقط)</label>
     <p id="salary-preview" class="preview"></p>
     <p id="salary-msg" class="msg" role="status"></p>
+  </section>
+
+  <section class="card" id="due-box" data-view="home" hidden>
+    <h2>🔔 مستحقة الآن</h2>
+    <div id="due-list"></div>
+    <p id="due-msg" class="msg" role="status"></p>
   </section>
 
   <section class="card" data-view="home">
@@ -199,6 +206,23 @@
     <p id="export-msg" class="msg" role="status"></p>
   </section>
 
+  <section class="card" data-view="recurring" hidden>
+    <h2>العناصر المتكررة</h2>
+    <p class="hint">لا تُسجَّل وحدها: في موعدها تظهر في الرئيسية وأنت تسجّلها أو تتخطاها.</p>
+    <form id="rec-form" novalidate>
+      <label>النوع <select id="r-type"><option value="out">عليه (بدفع له)</option><option value="in">له (بستلم منه)</option></select></label>
+      <label>اسم الحساب <input type="text" id="r-person" list="people-list" autocomplete="off" maxlength="100"></label>
+      <label>المبلغ <input type="text" id="r-amount" inputmode="decimal" autocomplete="off" maxlength="20"></label>
+      <label>العملة <select id="r-cur"><option value="JOD">دينار أردني</option><option value="USD">دولار</option><option value="SAR">ريال سعودي</option></select></label>
+      <label>التكرار <select id="r-freq"><option value="month">شهري</option><option value="week">أسبوعي</option></select></label>
+      <label>أول موعد <input type="date" id="r-start"></label>
+      <label>ملاحظة (اختياري) <input type="text" id="r-note" autocomplete="off" maxlength="500"></label>
+      <button type="submit" class="btn wide-block">إضافة عنصر متكرر</button>
+      <p id="rec-msg" class="msg" role="status"></p>
+    </form>
+    <div id="rec-list"></div>
+  </section>
+
   <section class="card" data-view="settings" hidden>
     <h2>الإعدادات</h2>
     <label>المظهر
@@ -251,13 +275,23 @@
     </div>
     <div id="auto-box" hidden>
       <label class="check"><input type="checkbox" id="auto-on"> نسخ احتياطي تلقائي بعد كل عملية</label>
-      <p class="hint">عند التفعيل اختر مكان الملف مرة واحدة (مثل «التنزيلات» أو Drive)، وبعدها يُحدَّث وحده. الملف غير مشفّر.</p>
+      <p class="hint">عند التفعيل اختر مكان الملف مرة واحدة (مثل «التنزيلات» أو Drive)، وبعدها يُحدَّث وحده. </p>
       <p id="auto-status" class="hint"></p>
       <div id="auto-hold" hidden>
         <p class="hint owe-t">أوقفنا النسخ التلقائي حتى لا يُكتب فوق نسختك السابقة. إذا كانت البيانات الحالية صحيحة اضغط استئناف، وإلا استرجع من ملف النسخة أولاً.</p>
         <button type="button" id="auto-resume" class="btn ghost">استئناف النسخ</button>
       </div>
     </div>
+    <details>
+      <summary>كلمة سر لملف النسخة</summary>
+      <p id="key-state" class="hint"></p>
+      <label>كلمة السر <input type="password" id="key-new" autocomplete="new-password" maxlength="100"></label>
+      <label>أعدها <input type="password" id="key-again" autocomplete="new-password" maxlength="100"></label>
+      <div class="row wrap">
+        <button type="button" id="key-set" class="btn ghost">تعيين كلمة سر</button>
+        <button type="button" id="key-off" class="btn ghost" hidden>إلغاء التشفير</button>
+      </div>
+    </details>
     <label class="file">استرجاع نسخة احتياطية <input type="file" id="import-file" accept=".json,application/json"></label>
     <button type="button" id="undo-import" class="btn ghost" hidden>تراجع عن الاسترجاع</button>
     <button type="button" id="damaged-download" class="btn ghost" hidden>تنزيل النسخة التالفة المحفوظة</button>
@@ -270,6 +304,14 @@
   <button type="button" data-tab="reports">📊<span>الإحصائيات</span></button>
   <button type="button" data-tab="settings">⚙️<span>الإعدادات</span></button>
 </nav>
+<dialog id="pass-dialog" aria-labelledby="pass-title">
+  <h2 id="pass-title">النسخة مشفّرة</h2>
+  <form id="pass-form">
+    <label>كلمة السر <input type="password" id="pass-input" autocomplete="off" maxlength="100"></label>
+    <p id="pass-error" class="msg error" role="alert"></p>
+    <div class="row wrap"><button type="submit" class="btn">فتح</button><button type="button" id="pass-cancel" class="btn ghost">إلغاء</button></div>
+  </form>
+</dialog>
 <dialog id="lock-dialog" aria-labelledby="lock-title">
   <h2 id="lock-title" tabindex="-1" autofocus>التطبيق مقفل</h2>
   <div id="lock-pin-box">

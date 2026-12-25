@@ -43,6 +43,7 @@
   var LAST_BACKUP = KEY + '-last-backup';
   var PENDING_BACKUP = KEY + '-pending-backup';
   var MAIN_STAT = KEY + '-main-stat';
+  var BACKUP_KEY = KEY + '-backup-key';
   var AUTO_HOLD = KEY + '-auto-hold'; // النسخ التلقائي متوقف بعد استرجاع أو بدء جديد
 
   function $(id) { return document.getElementById(id); }
@@ -382,6 +383,8 @@
     renderHints();
     renderWa();
     renderAuto();
+    renderRecurring();
+    renderBackupKey();
     var last = '', copies = 0;
     try { last = localStorage.getItem(LAST_BACKUP); copies = damagedCopies().length; } catch (e) { /* لا تخزين */ }
     $('last-backup').textContent = last ? 'آخر نسخة احتياطية: ' + last : 'لم تحفظ نسخة احتياطية بعد.';
@@ -439,8 +442,13 @@
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
-    A.autoBackupWrite(L.serialize(state));
+    if (!state.entries.length && !state.contacts && !state.recurring && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    var n = ++autoSeq, text = L.serialize(state);
+    if (!backupKey()) { A.autoBackupWrite(text); return; }
+    // التشفير غير فوري: لا نكتب إلا أحدث نسخة
+    seal(text).then(function (sealed) {
+      if (n === autoSeq && !autoHeld()) A.autoBackupWrite(sealed);
+    }, function () { window.onAutoBackup(false); });
   }
 
   function renderAuto() {
@@ -1091,7 +1099,9 @@
   $('export-json').addEventListener('click', function () {
     sync();
     if (corrupt) { backupMsg('البيانات الحالية تالفة، نزّل النسخة التالفة من الأعلى.', true); return; }
-    exportFile('debts-backup-' + today() + '.json', L.serialize(state), 'application/json', true);
+    seal(L.serialize(state)).then(function (text) {
+      exportFile('debts-backup-' + today() + '.json', text, 'application/json', true);
+    }, function () { backupMsg('تعذّر تشفير النسخة على هذا المتصفح.', true); });
   });
   $('alert-download').addEventListener('click', function () {
     exportFile('debts-damaged-' + today() + '.txt', badRaw, 'text/plain');
@@ -1135,18 +1145,183 @@
     if (!file) return;
     input.value = '';
     backupMsg('');
-    if (file.size > MAX_IMPORT) { backupMsg('الملف كبير جداً.', true); return; }
+    // المشفّر أكبر بالثلث
+    if (file.size > MAX_IMPORT * 1.4) { backupMsg('الملف كبير جداً.', true); return; }
     var reader = new FileReader();
     reader.onerror = function () { backupMsg('تعذّرت قراءة الملف.', true); };
     reader.onload = function () {
-      var res = L.deserialize(String(reader.result));
-      if (!res.ok) { backupMsg(res.error, true); return; }
-      if (!syncConfig() || blocked) { confirmImport(res, true); return; }
-      // نزامن أولاً حتى يشمل الاستبدال حركات الهواتف الأخرى
-      backupMsg('جارٍ المزامنة قبل الاسترجاع…');
-      runSync().then(function (ok) { backupMsg(''); confirmImport(res, ok); });
+      var text = String(reader.result), box = sealedBox(text);
+      if (box) askPassword(box);
+      else restoreText(text);
     };
     reader.readAsText(file);
+  });
+
+  function restoreText(text) {
+    var res = L.deserialize(text);
+    if (!res.ok) { backupMsg(res.error, true); return; }
+    if (!syncConfig() || blocked) { confirmImport(res, true); return; }
+    // نزامن أولاً حتى يشمل الاستبدال حركات الهواتف الأخرى
+    backupMsg('جارٍ المزامنة قبل الاسترجاع…');
+    runSync().then(function (ok) { backupMsg(''); confirmImport(res, ok); });
+  }
+
+  /* ---------- كلمة سر ملف النسخة ---------- */
+  // نحفظ المفتاح المشتق لا كلمة السر، ليعمل النسخ التلقائي دون سؤال
+  var ITERATIONS = 250000;
+  var autoSeq = 0;
+  function backupKey() {
+    try {
+      var c = JSON.parse(localStorage.getItem(BACKUP_KEY));
+      return c && c.salt && c.key ? c : null;
+    } catch (e) { return null; }
+  }
+  function fromBase64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function derive(password, salt, iterations) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64(salt), iterations: iterations }, k, 256);
+    }).then(function (bits) { return toBase64(new Uint8Array(bits)); });
+  }
+  function aes(key, use) { return crypto.subtle.importKey('raw', fromBase64(key), 'AES-GCM', false, [use]); }
+  function seal(text) {
+    var c = backupKey();
+    if (!c) return Promise.resolve(text);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return aes(c.key, 'encrypt').then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(text));
+    }).then(function (data) {
+      return JSON.stringify({ format: 'debts-encrypted', v: 1, iter: c.iter, salt: c.salt, iv: toBase64(iv), data: toBase64(new Uint8Array(data)) });
+    });
+  }
+  function sealedBox(text) {
+    try {
+      var d = JSON.parse(text.replace(/^\uFEFF/, ''));
+      return d && d.format === 'debts-encrypted' && d.v === 1 && d.iter >= 1000 && d.iter <= 2000000 &&
+        typeof d.salt === 'string' && typeof d.iv === 'string' && typeof d.data === 'string' ? d : null;
+    } catch (e) { return null; }
+  }
+  function unseal(box, password) {
+    return derive(password, box.salt, box.iter).then(function (key) { return aes(key, 'decrypt'); }).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(box.iv) }, k, fromBase64(box.data));
+    }).then(function (data) { return new TextDecoder().decode(data); });
+  }
+  var sealed = null;
+  function askPassword(box) {
+    sealed = box;
+    $('pass-input').value = $('pass-error').textContent = '';
+    $('pass-dialog').showModal();
+  }
+  $('pass-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var box = sealed;
+    if (!box) return;
+    $('pass-error').textContent = 'جارٍ الفتح…';
+    unseal(box, $('pass-input').value).then(function (text) {
+      if (!$('pass-dialog').open) return;
+      $('pass-dialog').close();
+      restoreText(text);
+    }, function () { $('pass-error').textContent = 'كلمة السر غير صحيحة أو الملف تالف.'; });
+  });
+  $('pass-cancel').addEventListener('click', function () { $('pass-dialog').close(); });
+  $('pass-dialog').addEventListener('close', function () { sealed = null; $('pass-input').value = ''; });
+
+  function renderBackupKey() {
+    var on = !!backupKey();
+    $('key-state').textContent = on ? '🔐 ملفات النسخ مشفّرة بكلمة سر.' : 'ملفات النسخ غير مشفّرة.';
+    $('key-set').textContent = on ? 'تغيير كلمة السر' : 'تعيين كلمة سر';
+    $('key-off').hidden = !on;
+  }
+  $('key-set').addEventListener('click', function () {
+    var first = $('key-new').value, say = function (t, bad) { backupMsg(t, bad); };
+    if (first.length < 6) { say('كلمة السر 6 خانات على الأقل.', true); return; }
+    if (first !== $('key-again').value) { say('كلمتا السر غير متطابقتين.', true); return; }
+    if (!confirm('إذا نسيت كلمة السر فلن تستطيع فتح ملفات النسخ أبداً. متابعة؟')) return;
+    var salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
+    derive(first, salt, ITERATIONS).then(function (key) {
+      localStorage.setItem(BACKUP_KEY, JSON.stringify({ salt: salt, key: key, iter: ITERATIONS }));
+      $('key-new').value = $('key-again').value = '';
+      renderBackupKey();
+      autoBackup();
+      say('تم. النسخ الجديدة مشفّرة، والقديمة تبقى كما هي.');
+    }).catch(function () { say('تعذّر تعيين كلمة السر.', true); });
+  });
+  $('key-off').addEventListener('click', function () {
+    if (!confirm('إلغاء تشفير النسخ الجديدة؟')) return;
+    try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* لا تخزين */ }
+    renderBackupKey();
+    autoBackup();
+    backupMsg('أُلغيت كلمة السر.');
+  });
+
+  /* ---------- العناصر المتكررة ---------- */
+  function freqText(f) { return f === 'week' ? 'أسبوعياً' : 'شهرياً'; }
+  function recurringRow(r, buttons) {
+    var row = el('div', 'entry');
+    var top = el('div', 'top'), sum = el('span', 'sum ' + (r.type === 'in' ? 'owe-t' : 'owed-t'));
+    sum.append(num(r.amount), r.cur ? ' ' + L.CURRENCIES[r.cur] + ' ' : ' ', r.type === 'in' ? '▲ له' : '▼ عليه');
+    top.append(el('bdi', 'name', r.person), sum);
+    var date = el('bdi', '', r.next);
+    date.dir = 'ltr';
+    var meta = el('div', 'meta');
+    meta.append(freqText(r.freq) + ' · الموعد ', date);
+    row.append(top, meta);
+    if (r.note) row.append(el('div', 'note', r.note));
+    var acts = el('div', 'acts');
+    buttons.forEach(function (b) {
+      var button = el('button', b[1], b[0]);
+      button.type = 'button';
+      button.setAttribute('aria-label', b[0] + ' ' + r.person + ' ' + r.next);
+      button.addEventListener('click', b[2]);
+      acts.append(button);
+    });
+    row.append(acts);
+    return row;
+  }
+  function changeRecurring(make, done) {
+    sync();
+    var res = make();
+    var err = res.ok ? save(res.state) : res.error;
+    render();
+    $('rec-msg').textContent = $('due-msg').textContent = err || done;
+    $('rec-msg').classList.toggle('error', !!err);
+    $('due-msg').classList.toggle('error', !!err);
+  }
+  function renderRecurring() {
+    var due = L.dueRecurring(state, today());
+    $('due-box').hidden = !due.length;
+    $('due-list').replaceChildren.apply($('due-list'), due.map(function (r) {
+      var advance = function (record) {
+        return function () { changeRecurring(function () { return L.advanceRecurring(state, r.id, record); }, record ? 'تم تسجيلها.' : 'تم تخطّيها.'); };
+      };
+      return recurringRow(r, [['سجّل', 'edit', advance(true)], ['تخطّى', 'del', advance(false)]]);
+    }));
+    var all = state.recurring || [];
+    var box = $('rec-list');
+    box.replaceChildren();
+    if (!all.length) box.append(el('p', 'empty', 'لا توجد عناصر متكررة. أضف الإيجار أو القسط أو الاشتراك.'));
+    all.forEach(function (r) {
+      box.append(recurringRow(r, [['حذف', 'del', function () {
+        if (!confirm('حذف العنصر المتكرر «' + r.person + '»؟ الحركات المسجّلة سابقاً تبقى.')) return;
+        changeRecurring(function () { return { ok: true, state: L.removeRecurring(state, r.id) }; }, 'تم الحذف.');
+      }]]));
+    });
+  }
+  $('rec-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    sync();
+    var msg = $('rec-msg');
+    msg.textContent = '';
+    var fields = { type: $('r-type').value, person: $('r-person').value, amount: $('r-amount').value,
+      cur: $('r-cur').value, freq: $('r-freq').value, start: $('r-start').value, note: $('r-note').value };
+    var res = L.addRecurring(state, fields);
+    msg.classList.toggle('error', !res.ok);
+    if (!res.ok) { msg.textContent = res.error; return; }
+    if (!confirmThousands(fields.amount, fields.cur) || !confirmPerson(fields.person, 'rec-msg')) return;
+    var err = save(res.state);
+    if (err) { msg.textContent = err; msg.classList.add('error'); return; }
+    $('r-person').value = $('r-amount').value = $('r-note').value = '';
+    render();
+    msg.textContent = 'تمت الإضافة.';
   });
 
   function confirmImport(res, synced) {
@@ -1159,6 +1334,7 @@
         : 'سيتم استبدال كل البيانات الحالية (' + state.entries.length + ' حركة') + ') ببيانات الملف (' + res.state.entries.length + ' حركة). ' +
         (lost ? 'تنبيه: ' + lost + ' من أرقام واتساب المربوطة غير موجودة في الملف وستُحذف. ' : '') +
         (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') +
+        (state.recurring && !res.state.recurring ? 'تنبيه: العناصر المتكررة غير موجودة في الملف وستُحذف. ' : '') +
         (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
         (!syncConfig() ? '' : corrupt ? 'المزامنة مفعّلة: الحركات الموجودة بالسحابة سترجع وتندمج مع الملف. '
           : 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ') +
@@ -1887,7 +2063,9 @@
     }).then(function () { button.disabled = false; });
   });
   $('sync-precopy').addEventListener('click', function () {
-    exportFile('debts-before-sync-' + today() + '.json', localStorage.getItem(BEFORE_SYNC), 'application/json');
+    seal(localStorage.getItem(BEFORE_SYNC)).then(function (text) {
+      exportFile('debts-before-sync-' + today() + '.json', text, 'application/json');
+    });
   });
   $('sync-flag').addEventListener('click', function () { go('sync'); });
   $('sync-now').addEventListener('click', runSync);
@@ -2015,6 +2193,7 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
   applyPrefs();
+  $('r-start').value = today();
   $('month').value = month;
   resetForm();
   resetSalaryForm();

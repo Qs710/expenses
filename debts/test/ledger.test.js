@@ -288,3 +288,22 @@ test('أيام التأخير من بداية الدين أو آخر دفعة', 
   s = L.addEntry(s, { type: 'in', person: 'سالم', amount: '60', date: '2026-10-22' }).state;
   assert.strictEqual(L.overdueDays(s, k, '2026-10-31'), 0);
 });
+
+test('العناصر المتكررة: الموعد والتسجيل والدمج', () => {
+  let s = L.addRecurring(L.emptyState(), { type: 'out', person: 'المالك', amount: '200', freq: 'month', start: '2026-01-31' }).state;
+  const id = s.recurring[0].id;
+  assert.equal(L.dueRecurring(s, '2026-01-30').length, 0);
+  const a = L.advanceRecurring(s, id, true).state;
+  assert.equal(a.recurring[0].next, '2026-02-28');
+  assert.equal(L.advanceRecurring(a, id, false).state.recurring[0].next, '2026-03-31');
+  // جهازان سجّلا نفس الموعد
+  const merged = L.mergeStates(s, a, L.advanceRecurring(s, id, true).state);
+  assert.equal(merged.entries.length, 1);
+  const r = L.deserialize(L.serialize(merged));
+  assert.equal(r.ok, true, r.error);
+  assert.equal(JSON.parse(L.serialize(merged)).version, 3);
+  assert.equal(JSON.parse(L.serialize(L.removeRecurring(merged, id))).version, 1);
+  const bad = JSON.parse(L.serialize(merged));
+  bad.recurring[0].freq = 'day';
+  assert.equal(L.deserialize(JSON.stringify(bad)).ok, false);
+});
