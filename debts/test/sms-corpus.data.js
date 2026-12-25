@@ -1,6 +1,10 @@
 // [text, expected] ; expected null or [kind, fils, date?, cur?]. fallback date 2026-12-20. All data invented.
 var E = 'expense', I = 'income';
 module.exports = [
+  ['تمت عملية شراء ببطاقتك بقيمة 15 دينار لدى فرصة مول', [E, 15000]],
+  ['تم خصم 15.000 د.أ من حسابك لدى مطعم احصل عليها', [E, 15000]],
+  ['You have received JOD 100.000 from AHMAD via CliQ. Win big next time', [I, 100000]],
+  ['شراء بقيمة JOD 33.000 من ENJOY CAFE', [E, 33000]],
   // Arab Bank style
   ['تم خصم مبلغ 12.500 دينار من حسابك لدى CARREFOUR. الرصيد المتاح 830.000 دينار', [E, 12500]],
   ['A purchase of JOD 1,234.750 at MALL on 05/12/2026. Available balance JOD 9,000.000', [E, 1234750, '2026-12-05']],

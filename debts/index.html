@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FzKQxUoRLGKitE5VIQku7rPjki8/wNuKLW7WPHpg+Eg=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-w39Yd4eK9WTPAJlAIWwURLqhJkoewZxUUEzKhE/yX4I=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-enP9Sej53MAHiaArZA7ftfJ87GzHNqL7nBUgT5sQjkg=' 'sha256-2O+f3e2XJGafHMVq7SRiL+KYce6khppYGh17lJ2+C0M='; style-src 'sha256-v7HRGjg86KYuOKa0DqxYlUjFlECPSPyetlYIc9EUEec='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T5eHMSQ/FbIViwacE6TfsqmqnCY/NzNxy5cVk3W019w=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-w39Yd4eK9WTPAJlAIWwURLqhJkoewZxUUEzKhE/yX4I=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-enP9Sej53MAHiaArZA7ftfJ87GzHNqL7nBUgT5sQjkg=' 'sha256-2O+f3e2XJGafHMVq7SRiL+KYce6khppYGh17lJ2+C0M='; style-src 'sha256-v7HRGjg86KYuOKa0DqxYlUjFlECPSPyetlYIc9EUEec='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -1551,10 +1551,11 @@ details>summary{min-height:44px;line-height:44px;cursor:pointer}
     // عمليات لم تتم
     'رفض', 'مرفوض', 'لم (?:تتم|يتم|تنجح|تكتمل)', 'فشل', 'تعذر', 'غير كاف', 'عدم كفاية', 'declined', 'rejected', 'failed', 'unsuccessful', 'insufficient', 'not (?:been )?completed',
     // لم تحدث بعد، أو طلب
-    '(?:سيتم|سوف يتم) (?:خصم|سحب|اقتطاع|ايداع|تحويل|اضافة|قيد)', 'will be (?:debited|deducted|charged|credited|transferred)', 'طلب (?:دفع|اموال|تحويل)', 'request to pay', 'requested\\b',
-    // إعلانات
-    'اربح', 'لربح', 'لا تفوت', 'فرصة', 'عرض خاص', 'سحب على', 'احصل', 'استمتع', '\\bwin\\b', '\\benjoy\\b', 'get up to', 'apply now'
+    '(?:سيتم|سوف يتم) (?:خصم|سحب|اقتطاع|ايداع|تحويل|اضافة|قيد)', 'will be (?:debited|deducted|charged|credited|transferred)', 'طلب (?:دفع|اموال|تحويل)', 'request to pay', 'requested\\b'
   ].join('|'), 'i');
+  // كلمات الإعلانات قد ترد في اسم محل أو تذييل البنك، فلا تُسقط رسالة تصف حركة تمت
+  var SMS_AD = /اربح|لربح|لا تفوت|فرصة|عرض خاص|سحب على|احصل|استمتع|\bwin\b|\benjoy\b|get up to|apply now/i;
+  var SMS_DONE = /(?:^| )تم(?:ت)? |\bdebited\b|\bcredited\b|you(?: have)? received|^(?:pos )?purchase\b|^شراء بقيمة/i;
   // تنبيه أمني يُلحق بحركة حقيقية
   var SMS_WARNING = /(?:لا تشارك|لا تفصح عن|never share|do not share) (?:your |ال)?(?:كلمة المرور|كلمة السر|رمز التحقق|الرقم السري|password|pin|otp)[^.\n]*/gi;
   var SMS_UNDO = /refund|revers(?:al|ed)|cash.?back|استرجاع|استرداد|كاش باك|(?:عكس|الغاء) (?:ال)?(?:حركة|عملية|قيد)|اعادة (?:ال)?مبلغ/i;
@@ -1677,7 +1678,7 @@ details>summary{min-height:44px;line-height:44px;cursor:pointer}
     var text = latinDigits(body);
     if (text.length > 1000) return null;
     var t = smsFold(text).replace(SMS_WARNING, '');
-    if (SMS_SKIP.test(t)) return null;
+    if (SMS_SKIP.test(t) || (SMS_AD.test(t) && !SMS_DONE.test(t))) return null;
     // نسبة مئوية أو فاتورة مستحقة بلا «تم»: إعلان أو تذكير
     if (/\d\s?%|مستحق|\bis due\b|due (?:on|date)/i.test(t) && !/تم|debited|credited|\bpaid\b/i.test(t)) return null;
 

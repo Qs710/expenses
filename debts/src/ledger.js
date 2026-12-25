@@ -726,10 +726,11 @@
     // عمليات لم تتم
     'رفض', 'مرفوض', 'لم (?:تتم|يتم|تنجح|تكتمل)', 'فشل', 'تعذر', 'غير كاف', 'عدم كفاية', 'declined', 'rejected', 'failed', 'unsuccessful', 'insufficient', 'not (?:been )?completed',
     // لم تحدث بعد، أو طلب
-    '(?:سيتم|سوف يتم) (?:خصم|سحب|اقتطاع|ايداع|تحويل|اضافة|قيد)', 'will be (?:debited|deducted|charged|credited|transferred)', 'طلب (?:دفع|اموال|تحويل)', 'request to pay', 'requested\\b',
-    // إعلانات
-    'اربح', 'لربح', 'لا تفوت', 'فرصة', 'عرض خاص', 'سحب على', 'احصل', 'استمتع', '\\bwin\\b', '\\benjoy\\b', 'get up to', 'apply now'
+    '(?:سيتم|سوف يتم) (?:خصم|سحب|اقتطاع|ايداع|تحويل|اضافة|قيد)', 'will be (?:debited|deducted|charged|credited|transferred)', 'طلب (?:دفع|اموال|تحويل)', 'request to pay', 'requested\\b'
   ].join('|'), 'i');
+  // كلمات الإعلانات قد ترد في اسم محل أو تذييل البنك، فلا تُسقط رسالة تصف حركة تمت
+  var SMS_AD = /اربح|لربح|لا تفوت|فرصة|عرض خاص|سحب على|احصل|استمتع|\bwin\b|\benjoy\b|get up to|apply now/i;
+  var SMS_DONE = /(?:^| )تم(?:ت)? |\bdebited\b|\bcredited\b|you(?: have)? received|^(?:pos )?purchase\b|^شراء بقيمة/i;
   // تنبيه أمني يُلحق بحركة حقيقية
   var SMS_WARNING = /(?:لا تشارك|لا تفصح عن|never share|do not share) (?:your |ال)?(?:كلمة المرور|كلمة السر|رمز التحقق|الرقم السري|password|pin|otp)[^.\n]*/gi;
   var SMS_UNDO = /refund|revers(?:al|ed)|cash.?back|استرجاع|استرداد|كاش باك|(?:عكس|الغاء) (?:ال)?(?:حركة|عملية|قيد)|اعادة (?:ال)?مبلغ/i;
@@ -852,7 +853,7 @@
     var text = latinDigits(body);
     if (text.length > 1000) return null;
     var t = smsFold(text).replace(SMS_WARNING, '');
-    if (SMS_SKIP.test(t)) return null;
+    if (SMS_SKIP.test(t) || (SMS_AD.test(t) && !SMS_DONE.test(t))) return null;
     // نسبة مئوية أو فاتورة مستحقة بلا «تم»: إعلان أو تذكير
     if (/\d\s?%|مستحق|\bis due\b|due (?:on|date)/i.test(t) && !/تم|debited|credited|\bpaid\b/i.test(t)) return null;
 
