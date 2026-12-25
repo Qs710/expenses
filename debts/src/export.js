@@ -15,7 +15,11 @@
     var totals = L.totals(state), summary = [];
     if (month) {
       var m = L.monthSummary(state, month);
-      summary = [['الراتب', m.salary], ['استلمت', m.in], ['حوّلت', m.out], ['الراتب + حوالات الشهر', m.remaining]];
+      summary = [['الراتب', m.salary], ['استلمت', m.in], ['حوّلت', m.out], ['دخل آخر', m.income], ['مصاريف', m.expense], ['المتبقي', m.remaining]];
+    }
+    if (!month && state.moves) {
+      var t = L.moveTotals(state.moves);
+      summary.push(['مجموع الدخل (بدون الراتب)', t.income], ['مجموع المصاريف', t.expense]);
     }
     summary.push(['مجموع اللي عليّ', totals.iOwe], ['مجموع اللي إلي', totals.owedToMe]);
     L.usedCurrencies(state).slice(1).forEach(function (cur) {
@@ -31,6 +35,10 @@
           return { person: p.person, label: (b > 0 ? 'عليّ له' : b < 0 ? 'إلي عنده' : 'مسدد') + curSuffix(pair[0]), amount: Math.abs(b) };
         });
       })),
+      moves: L.movesList(state, month).reverse().map(function (m) {
+        var cat = (state.cats || []).filter(function (x) { return x.id === m.cat; })[0];
+        return { date: m.date, type: L.KINDS[m.kind] + curSuffix(m.cur), cat: cat ? cat.name : 'بدون فئة', amount: m.amount, note: m.note };
+      }),
       entries: entries.map(function (e) {
         return { date: e.date, type: (e.type === 'in' ? 'استلمت' : 'حوّلت') + curSuffix(e.cur), person: e.person, amount: e.amount, note: e.note };
       })
@@ -149,7 +157,13 @@
     var entries = [['التاريخ', 'النوع', 'الشخص', 'المبلغ', 'ملاحظة']].concat(r.entries.map(function (e) {
       return [e.date, e.type, e.person, { m: e.amount }, e.note];
     }));
-    return [['الملخص', summary, [28, 16, 20]], ['الحركات', entries, [14, 10, 24, 16, 40]]];
+    var sheets = [['الملخص', summary, [28, 16, 20]], ['الحركات', entries, [14, 10, 24, 16, 40]]];
+    if (r.moves && r.moves.length) {
+      sheets.push(['المصاريف والدخل', [['التاريخ', 'النوع', 'الفئة', 'المبلغ', 'ملاحظة']].concat(r.moves.map(function (m) {
+        return [m.date, m.type, m.cat, { m: m.amount }, m.note];
+      })), [14, 14, 24, 16, 40]]);
+    }
+    return sheets;
   }
   function xlsx(r) {
     var sheets = sheetsOf(r);

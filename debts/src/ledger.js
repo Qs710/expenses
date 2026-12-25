@@ -664,7 +664,7 @@
     }
     var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: f.group, budget: budget });
     var err = checkCat(c);
-    if (!err && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
+    if (!err && (!old || nameKey(old.name) !== nameKey(c.name)) && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
     if (err) return fail(state, err);
     var res = success(withList(state, 'cats', old ? list.map(function (x) { return x === old ? c : x; }) : list.concat([c])));
     res.id = c.id;
@@ -715,44 +715,177 @@
   }
 
   /* ---------- رسائل البنك ---------- */
-  var SMS_CUR = '(JOD|JD|د\\.?\\s?أ\\.?|دينار(?:\\s?أردني)?|USD|US\\$|\\$|دولار|SAR|ريال)';
-  var SMS_NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,3})?|\\d+(?:\\.\\d{1,3})?)';
-  var SMS_OUT = /خصم|سحب|شراء|مشتريات|دفع|مدين|debited|purchase|withdr|paid|payment|spent|\bpos\b|\batm\b/i;
-  var SMS_IN = /إيداع|ايداع|إضافة|اضافة|راتب|حوالة واردة|واردة|دائن|credited|deposit|received|salary|refund|استرجاع|استرداد/i;
-  var SMS_SKIP = /\bOTP\b|رمز التحقق|رمز الدخول|كلمة المرور|verification code|one.?time|password|رفض|مرفوض|declined|rejected/i;
+  // كل الأنماط العربية تُطابَق بعد توحيد الهمزات (ا) وحذف الحركات: انظر smsFold
+  // عملة غير مدعومة (يورو، درهم...) تُلتقط أيضاً حتى لا يؤخذ الرصيد مكان المبلغ
+  var SMS_CUR = /(JOD|JDS?(?![a-z])|د\.\s?ا\.?|دا(?![\u0621-\u064A])|دينار(?:ا|ين)?(?:\s?اردني(?:ا)?)?|دنانير(?:\s?اردنية)?|فلس(?:ا)?(?![\u0621-\u064A])|USD|US\$|\$|دولار(?:ا)?(?:\s?امريكي)?|SAR|ر\.\s?س\.?|ريال(?:ا)?(?:\s?سعودي)?|EUR|GBP|AED|KWD|EGP|TRY(?=\s?\d)|QAR|€|£|يورو|درهم|جنيه)/gi;
+  var SMS_NUM = /\d{1,3}(?:,\d{3})+(?:\.\d{1,3})?|\d+(?:\.\d{1,3})?/g;
+  var SMS_SKIP = new RegExp([
+    // رموز التحقق
+    '\\bOTP\\b', 'رمز (?:ال)?(?:تحقق|دخول|تاكيد|تفعيل|امان|سري)', 'الرمز (?:السري|هو)', 'كلمة (?:المرور|السر)',
+    'verification code', 'one.?time', 'password', 'passcode', '(?:لا تشارك|عدم مشاركة) (?:هذا )?الرمز', 'do not share (?:it|this code)',
+    // عمليات لم تتم
+    'رفض', 'مرفوض', 'لم (?:تتم|يتم|تنجح|تكتمل)', 'فشل', 'تعذر', 'غير كاف', 'عدم كفاية', 'declined', 'rejected', 'failed', 'unsuccessful', 'insufficient', 'not (?:been )?completed',
+    // لم تحدث بعد، أو طلب
+    '(?:سيتم|سوف يتم) (?:خصم|سحب|اقتطاع|ايداع|تحويل|اضافة|قيد)', 'will be (?:debited|deducted|charged|credited|transferred)', 'طلب (?:دفع|اموال|تحويل)', 'request to pay', 'requested\\b',
+    // إعلانات
+    'اربح', 'لربح', 'لا تفوت', 'فرصة', 'عرض خاص', 'سحب على', 'احصل', 'استمتع', '\\bwin\\b', '\\benjoy\\b', 'get up to', 'apply now'
+  ].join('|'), 'i');
+  // تنبيه أمني يُلحق بحركة حقيقية
+  var SMS_WARNING = /(?:لا تشارك|لا تفصح عن|never share|do not share) (?:your |ال)?(?:كلمة المرور|كلمة السر|رمز التحقق|الرقم السري|password|pin|otp)[^.\n]*/gi;
+  var SMS_UNDO = /refund|revers(?:al|ed)|cash.?back|استرجاع|استرداد|كاش باك|(?:عكس|الغاء) (?:ال)?(?:حركة|عملية|قيد)|اعادة (?:ال)?مبلغ/i;
+  // أفعال صريحة، ثم جهة الحساب، ثم كلمات أضعف
+  var SMS_STRONG_OUT = /\bdebited\b|\bdeducted\b|outgoing|(?:تم|تمت) (?:خصم|سحب|اقتطاع|دفع|تسديد|سداد|ارسال)|خصم (?:مبلغ|عمولة|رسوم|قسط)|صادرة|you(?: have)? sent|استلام دفعت|استلمنا|received your payment/i;
+  var SMS_STRONG_IN = /\bcredited\b|incoming|deposit|you(?: have)? received|(?:تم|تمت) (?:ايداع|اضافة)|واردة|استلمت|لقد استلمت/i;
+  var SMS_TO_ME = /(?:الى |ل|في )(?:حسابك|محفظتك)|(?:الى|على) محفظتك|(?:to|into) your (?:account|wallet)/i;
+  var SMS_FROM_ME = /من (?:حسابك|محفظتك|بطاقتك)|على (?:حسابك|بطاقتك)|from your (?:account|wallet|card)/i;
+  var SMS_OUT = /خصم|اقتطاع|سحب|شراء|مشتريات|دفع|تسديد|سداد|شحن|مدين|ارسال|ارسلت|debit(?!\s?card)|purchase|withdr|paid|payment|spent|sent|charged|transferred to|top.?up|recharge|\bpos\b|\batm\b/i;
+  var SMS_IN = /ايداع|اضافة|اضيف|راتب|واردة|دائن|استلام|deposit|received|salary/i;
+  // أقرب كلمة قبل الرقم تحدد دوره
+  var SMS_LABELS = [
+    ['bal', /(?:رصيد(?:كم|ك)?|balance|\bbal\b|\bavl\b|available|المتاح|سقف|\blimit\b)(?:(?: (?:حسابك|الحساب|المتاح|الحالي|الجديد|اخر))*(?: بعد (?:هذه |اخر )?(?:ال)?(?:خصم|عملية(?: شراء)?|حركة|سحب|شراء|ايداع|دفع)))?(?: after (?:this )?(?:purchase|transaction|payment|withdrawal))?/gi],
+    ['fee', /عمولة|العمولة|رسوم|ضريبة|\bfees?\b|commission/gi],
+    ['total', /المجموع|الاجمالي|\btotal\b/gi],
+    ['amt', /مبلغ|بقيمة|قيمة الحركة|amount|خصم|سحب|شراء|ايداع|حوالة|تحويل|دفع|debited|credited|purchase|withdrawal|payment|transfer/gi]
+  ];
 
   function latinDigits(s) {
     return String(s).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
       .replace(/\u066B/g, '.').replace(/\u066C/g, ',').replace(INVISIBLE, '');
   }
+  // للمطابقة فقط: لا يدخل في المعرّف ولا في الملاحظة
+  function smsFold(text) {
+    return text.replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ');
+  }
   // معرّف ثابت للرسالة حتى لا تُسجَّل مرتين
   function smsId(body, date) { return 'sms-' + hashText(date + '|' + latinDigits(body).replace(/\s+/g, ' ').trim()); }
+
+  function smsTwo(n) { return (String(n).length < 2 ? '0' : '') + n; }
+
+  // تاريخ المعرّف كما كان دائماً (yyyy فقط)، حتى لا تتكرر الرسائل المسجلة سابقاً
+  function smsIdDate(text, fallbackDate) {
+    var d = /\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d\d)\b/.exec(text), iso = /\b(20\d\d-\d\d-\d\d)\b/.exec(text);
+    if (iso && isDate(iso[1])) return iso[1];
+    if (d && isDate(d[3] + '-' + smsTwo(d[2]) + '-' + smsTwo(d[1]))) return d[3] + '-' + smsTwo(d[2]) + '-' + smsTwo(d[1]);
+    return fallbackDate;
+  }
+
+  // يوم/شهر/سنة (الأردن). تاريخ بعد وصول الرسالة ليس تاريخ الحركة
+  function smsDate(text, fallbackDate) {
+    var months = 'janfebmaraprmayjunjulaugsepoctnovdec';
+    var re = /\b(?:(20\d\d)([\/\-.])(\d{1,2})\2(\d{1,2})|(\d{1,2})([\/\-.])(\d{1,2}|[a-z]{3})\6(20\d\d|\d\d))(?![\d\/])/gi, m;
+    var max = fallbackDate;
+    if (isDate(fallbackDate)) max = new Date(Date.parse(fallbackDate) + 86400000).toISOString().slice(0, 10);
+    while ((m = re.exec(text))) {
+      var mo = m[1] ? m[3] : m[7];
+      if (isNaN(mo)) mo = months.indexOf(mo.toLowerCase()) % 3 ? 0 : months.indexOf(mo.toLowerCase()) / 3 + 1;
+      var y = m[1] || (m[8].length === 2 ? '20' + m[8] : m[8]);
+      var date = y + '-' + smsTwo(mo) + '-' + smsTwo(m[1] ? m[4] : m[5]);
+      if (isDate(date) && date <= max) return date;
+    }
+    return fallbackDate;
+  }
+
+  function smsCurrency(token) {
+    if (/USD|\$|دولار/i.test(token)) return 'USD';
+    if (/SAR|ريال|ر\./i.test(token)) return 'SAR';
+    if (/^فلس/.test(token)) return 'fils';
+    return /^(J|د\.|دا$|دينار|دنانير)/i.test(token) ? 'JOD' : 'other';
+  }
+
+  function smsLabel(before) {
+    var best = '', end = -1, start = 0;
+    SMS_LABELS.forEach(function (pair) {
+      var re = pair[1], m;
+      re.lastIndex = 0;
+      while ((m = re.exec(before))) {
+        // «شحن رصيد» عملية وليست رصيداً
+        if (pair[0] === 'bal' && /(شحن|تعبئة) (ال)?$/.test(before.slice(0, m.index))) continue;
+        var e = m.index + m[0].length;
+        // كلمة داخل عبارة الرصيد («رصيدك بعد الخصم») لا تغلبها
+        if (e > end && !(best === 'bal' && m.index >= start && e <= end)) { best = pair[0]; end = e; start = m.index; }
+      }
+    });
+    return best;
+  }
+
+  // كل المبالغ المقرونة بعملة، مع دور كل منها
+  function smsAmounts(text) {
+    var curs = [], nums = [], m;
+    SMS_CUR.lastIndex = 0;
+    while ((m = SMS_CUR.exec(text))) {
+      // «محمد ا» ليست «د.ا»
+      if (/^[\u0621-\u064A]/.test(m[0]) && /(^|[^ل])[\u0621-\u064A]$/.test(text.slice(Math.max(0, m.index - 2), m.index)) &&
+          !/(^| )[وبل]$/.test(text.slice(Math.max(0, m.index - 2), m.index))) continue;
+      curs.push({ at: m.index, end: m.index + m[0].length, code: smsCurrency(m[0]), used: false });
+    }
+    SMS_NUM.lastIndex = 0;
+    while ((m = SMS_NUM.exec(text))) {
+      var at = m.index, end = at + m[0].length, before = text.slice(Math.max(0, at - 20), at), after = text.slice(end, end + 3);
+      // أجزاء التاريخ والوقت والنسب وأرقام الحسابات والبطاقات
+      if (/\d[\/\-:.,]$|[*#]$|x{2}$/i.test(before) || /^(?:[\/\-:]\d|\s?%|[*x]{2})/i.test(after)) continue;
+      if (/^0\d+$/.test(m[0])) continue;
+      nums.push({ at: at, end: end, raw: m[0], id: /(?:رقم|ref\.?|a\/c|ending|card|account|حساب(?:ك|كم)?|بطاقة)[ :.]*$/i.test(before) });
+    }
+    var gap = function (from, to) { return to >= from && /^[ :()\-]{0,3}$/.test(text.slice(from, to)); };
+    var list = [];
+    nums.forEach(function (n, i) {
+      var pre = null, post = null;
+      curs.forEach(function (c) {
+        if (!c.used && gap(c.end, n.at)) pre = c;
+        if (!c.used && gap(n.end, c.at)) post = c;
+      });
+      // عملة بين رقمين: للأول إن كان مبلغاً بكسور، وإلا لما بعدها
+      var next = nums[i + 1];
+      if (post && next && gap(post.end, next.at) && (n.id || n.raw.indexOf('.') === -1) && !/\./.test(n.raw)) post = null;
+      var c = pre || post;
+      if (!c) return;
+      c.used = true;
+      list.push({ weak: n.id && !pre && n.raw.indexOf('.') === -1, raw: n.raw.replace(/,/g, ''), code: c.code, label: smsLabel(text.slice(Math.max(0, n.at - 60), pre ? pre.at : n.at)),
+        equal: /(?:يعادل|equivalent|equiv\.?)[^\d]{0,15}$/i.test(text.slice(Math.max(0, n.at - 30), n.at)) });
+    });
+    return list;
+  }
 
   // تُرجع {kind, amount, cur, date, note, id} أو null. لا تسجّل شيئاً: المستخدم يراجع كل حركة
   function parseSms(body, fallbackDate) {
     var text = latinDigits(body);
-    if (text.length > 1000 || SMS_SKIP.test(text)) return null;
-    var out = text.search(SMS_OUT), inn = text.search(SMS_IN);
-    if (out === -1 && inn === -1) return null;
-    // استرجاع/استرداد دخل حتى لو ذكر «شراء»
-    var kind = /refund|استرجاع|استرداد/i.test(text) || out === -1 || (inn !== -1 && inn < out) ? 'income' : 'expense';
-    var re = new RegExp(SMS_CUR + '\\s*' + SMS_NUM + '|' + SMS_NUM + '\\s*' + SMS_CUR, 'gi'), hit, found = null;
-    while ((hit = re.exec(text))) {
-      // نتجاوز الرصيد المتبقي
-      if (/(رصيد|balance|bal\.?|avl|available|المتاح)[^\d]{0,25}$/i.test(text.slice(Math.max(0, hit.index - 40), hit.index))) continue;
-      found = hit;
-      break;
-    }
+    if (text.length > 1000) return null;
+    var t = smsFold(text).replace(SMS_WARNING, '');
+    if (SMS_SKIP.test(t)) return null;
+    // نسبة مئوية أو فاتورة مستحقة بلا «تم»: إعلان أو تذكير
+    if (/\d\s?%|مستحق|\bis due\b|due (?:on|date)/i.test(t) && !/تم|debited|credited|\bpaid\b/i.test(t)) return null;
+
+    var undo = SMS_UNDO.test(t), kind = null;
+    var first = function (outRe, inRe) {
+      var o = t.search(outRe), i = t.search(inRe);
+      if (o === -1 && i === -1) return null;
+      return o === -1 || (i !== -1 && i < o) ? 'income' : 'expense';
+    };
+    kind = undo ? 'income' : first(SMS_STRONG_OUT, SMS_STRONG_IN) || first(SMS_FROM_ME, SMS_TO_ME) || first(SMS_OUT, SMS_IN);
+    if (!kind) return null;
+
+    var list = smsAmounts(t).filter(function (a) { return a.label !== 'bal'; });
+    // رقم بعد «حساب/بطاقة» بلا كسور: يؤخذ فقط إن لم يوجد غيره
+    if (list.some(function (a) { return !a.weak; })) list = list.filter(function (a) { return !a.weak; });
+    var pick = function (label) { return list.filter(function (a) { return a.label === label; })[0]; };
+    // الإجمالي إن ذُكر، وإلا المبلغ لا العمولة، وإلا العمولة وحدها
+    var found = pick('total') || list.filter(function (a) { return a.label !== 'fee'; })[0] || list[0];
     if (!found) return null;
-    var cur = (found[1] || found[4]).toUpperCase();
-    cur = /USD|\$|دولار/.test(cur) ? 'USD' : /SAR|ريال/.test(cur) ? 'SAR' : 'JOD';
-    var amount = parseAmount((found[2] || found[3]).replace(/,/g, ''));
+    // عملة أجنبية: نأخذ ما يعادلها بالدينار إن ذُكر
+    if (found.code === 'other') found = list.filter(function (a) { return a.equal && a.code === 'JOD'; })[0];
+    if (!found) return null;
+    var cur = found.code, raw = found.raw;
+    if (cur === 'fils') {
+      if (!/^\d+$/.test(raw)) return null;
+      cur = 'JOD';
+      raw = (Number(raw) / 1000).toFixed(3);
+    }
+    var amount = parseAmount(raw);
     if (!amount) return null;
-    var date = fallbackDate, d = /\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d\d)\b/.exec(text), iso = /\b(20\d\d-\d\d-\d\d)\b/.exec(text);
-    var two = function (n) { return (n.length < 2 ? '0' : '') + n; };
-    if (iso && isDate(iso[1])) date = iso[1];
-    else if (d && isDate(d[3] + '-' + two(d[2]) + '-' + two(d[1]))) date = d[3] + '-' + two(d[2]) + '-' + two(d[1]);
-    var r = { kind: kind, amount: amount, date: date, note: cut(text.replace(/\s+/g, ' ').trim(), 200), id: 'sms-' + hashText(date + '|' + text.replace(/\s+/g, ' ').trim()) };
+    var note = text.replace(/\s+/g, ' ').trim();
+    var r = { kind: kind, amount: amount, date: smsDate(t, fallbackDate), note: cut(note, 200),
+      id: 'sms-' + hashText(smsIdDate(text, fallbackDate) + '|' + note) };
     if (cur !== 'JOD') r.cur = cur;
     return r;
   }

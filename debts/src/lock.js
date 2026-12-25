@@ -23,6 +23,7 @@
     try {
       if (c) localStorage.setItem(KEY, JSON.stringify(c));
       else localStorage.removeItem(KEY);
+      if (window.onLockChange) window.onLockChange();
       return true;
     } catch (e) { return false; }
   }

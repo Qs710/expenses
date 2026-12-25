@@ -10,12 +10,18 @@ import android.content.Intent;
 import android.widget.RemoteViews;
 
 public class BalanceWidget extends AppWidgetProvider {
+    static String month() {
+        return new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US).format(new java.util.Date());
+    }
+
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         SharedPreferences p = c.getSharedPreferences("widget", Context.MODE_PRIVATE);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_balance);
-        String value = p.getString("value", "");
+        // أرقام شهر سابق لا تُعرض على أنها هذا الشهر
+        boolean current = month().equals(p.getString("month", ""));
+        String value = current ? p.getString("value", "") : "";
         v.setTextViewText(R.id.w_value, value.isEmpty() ? "افتح التطبيق" : value);
-        v.setTextViewText(R.id.w_sub, p.getString("sub", ""));
+        v.setTextViewText(R.id.w_sub, current ? p.getString("sub", "") : "");
         v.setOnClickPendingIntent(R.id.w_root, QuickWidget.open(c, null, 0));
         m.updateAppWidget(ids, v);
     }

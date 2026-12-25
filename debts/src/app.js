@@ -179,6 +179,8 @@
   }
 
   /* ---------- العرض ---------- */
+  // مع «إخفاء المبالغ» نحجب الأرقام داخل النصوص أيضاً
+  function masked(text) { return prefs().hide ? String(text).replace(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,]*/g, '•••') : text; }
   function money(fils, cur) { return L.formatAmount(fils) + ' ' + L.CURRENCIES[cur || 'JOD']; }
 
   function balancesNode(p) {
@@ -221,7 +223,7 @@
     var main = { remaining: m.remaining, owed: t.owedToMe, iowe: t.iOwe, net: t.owedToMe - t.iOwe }[choice];
     values['sum-remaining'] = main;
     $('main-stat').value = choice;
-    $('main-hint').textContent = choice === 'remaining' ? (state.moves ? 'دينار · الراتب + المستلم + الدخل − المحوَّل − المصاريف، لهذا الشهر' : 'دينار · الراتب + المستلم − المحوَّل، لهذا الشهر')
+    $('main-hint').textContent = choice === 'remaining' ? (state.moves ? 'دينار · الراتب + الدخل + المستلم − المصاريف − المحوَّل، لهذا الشهر' : 'دينار · الراتب + المستلم − المحوَّل، لهذا الشهر')
       : 'دينار · من كل الأشهر' + (choice === 'net' ? ' · السالب يعني عليّ أكثر' : '');
     Object.keys(values).forEach(function (id) {
       $(id).replaceChildren(num(values[id]));
@@ -649,7 +651,7 @@
     // رقم كُتب أو اختير لشخص آخر لا يُربط بصاحب هذه الحوالة
     $('f-phone').value = '';
     picked = null;
-    $('edit-note').textContent = 'أنت تعدّل حوالة ' + e.person + ' بقيمة ' + money(e.amount, e.cur) + '. للإضافة اضغط إلغاء أولاً.';
+    $('edit-note').textContent = 'أنت تعدّل حوالة ' + e.person + ' بقيمة ' + masked(money(e.amount, e.cur)) + '. للإضافة اضغط إلغاء أولاً.';
     $('edit-note').hidden = false;
     $('form-card').classList.add('editing');
     $('form-ok').textContent = '';
@@ -758,7 +760,7 @@
     lastAdd = Date.now();
     $('form-ok').textContent = (wasEdit ? 'تم حفظ التعديل: ' : 'تمت الإضافة: ') +
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
-      money(L.parseAmount(fields.amount), fields.cur) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069' +
+      masked(money(L.parseAmount(fields.amount), fields.cur)) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069' +
       (linked.saved ? ' — ورُبط رقم واتساب' : '');
     var back = wasEdit && backTo;
     var done = $('form-ok').textContent;
@@ -924,7 +926,7 @@
     $('quick-dialog').close();
     render();
     $('acc-msg').textContent = 'تمت الإضافة: ' + (type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
-      money(L.parseAmount(fields.amount), fields.cur);
+      masked(money(L.parseAmount(fields.amount), fields.cur));
     $('acc-msg').classList.remove('error');
     if (selected !== L.nameKey(fields.person)) openAccount(L.nameKey(fields.person), true);
   }
@@ -1030,7 +1032,8 @@
     applyPrefs();
     if (A && A.setColor) A.setColor(COLORS[prefs().color]);
   });
-  $('eye').addEventListener('click', function () { setPref('hide', !prefs().hide); applyPrefs(); });
+  $('eye').addEventListener('click', function () { setPref('hide', !prefs().hide); applyPrefs(); render(); });
+  window.onLockChange = function () { book.pushWidget(); };
   $('acc-sort').addEventListener('change', function () { setPref('sort', $('acc-sort').value); renderPeople(); });
   [['pref-theme', 'theme'], ['pref-head', 'head'], ['pref-foot', 'foot']].forEach(function (pair) {
     $(pair[0]).addEventListener('change', function () { setPref(pair[1], $(pair[0]).value); applyPrefs(); });
@@ -1387,6 +1390,7 @@
   });
 
   function confirmImport(res, synced) {
+    if (window.Lock && window.Lock.locked()) { setTimeout(function () { confirmImport(res, synced); }, 500); return; }
       sync();
       var lost = Object.keys(state.contacts || {}).filter(function (k) {
         return !Object.prototype.hasOwnProperty.call(res.state.contacts || {}, k);
@@ -1898,7 +1902,8 @@
       if (!o) return null;
       if (o.version) o = { state: o }; // الصيغة القديمة
       if (o.tag && o.tag !== tag) return null;
-      var res = L.deserialize(JSON.stringify(o.state));
+      // serialize يعيد رقم الصيغة الصحيح؛ بدونه يُرفض أساس فيه مصاريف أو فئات أو متكررة
+      var res = L.deserialize(L.serialize(o.state));
       return res.ok ? { rev: o.rev || 0, store: o.store || '', tag: o.tag, state: res.state } : null;
     } catch (e) { return null; }
   }
@@ -2204,6 +2209,7 @@
     view = name;
     if (name !== 'home') guard();
     views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
+    if (name === 'home' && state) $('due-box').hidden = !L.dueRecurring(state, today()).length;
     navItems.forEach(function (b) {
       if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -2253,7 +2259,8 @@
     view: function () { return view; },
     sync: sync, save: save, render: render, go: go, prefs: prefs, setPref: setPref,
     exportFile: exportFile, confirmThousands: confirmThousands,
-    openAccount: openAccount, openQuick: function () { openQuick(); }
+    openAccount: openAccount, masked: masked, balanceText: balanceText,
+    showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); }
   });
 
   /* ---------- التشغيل ---------- */

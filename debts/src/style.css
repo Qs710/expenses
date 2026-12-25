@@ -257,3 +257,17 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
 .six-line progress{margin:0}
 .six-line progress{flex:1;min-width:0}.six-line>:last-child{flex:none;min-width:76px;white-space:nowrap}
 #sms-from{max-height:220px;overflow:auto}
+
+/* أرقام كبيرة وأهداف لمس */
+.stat{padding:8px 4px}
+.stat strong{font-size:clamp(13px,3.9vw,17px);white-space:nowrap;overflow-wrap:normal}
+.stat.main strong{white-space:nowrap}
+.trio strong{font-size:clamp(13px,3.9vw,16px);white-space:nowrap}
+.tap{cursor:pointer}
+.move{flex-wrap:wrap}
+.move>div{flex:1 1 0;min-width:96px}
+.move .acts{margin-inline-start:auto;gap:8px}
+.move .acts button{min-width:48px}
+.catrow b .name{flex:1;min-width:0}
+details>summary{min-height:44px;line-height:44px;cursor:pointer}
+#mv-new-box{margin-bottom:10px}

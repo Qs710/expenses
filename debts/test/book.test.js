@@ -39,3 +39,9 @@ test('رسائل البنك', () => {
   assert.equal(sms('تم رفض عملية شراء بقيمة 20 دينار'), null);
   assert.equal(sms('خصم 50% على كل المنتجات'), null);
 });
+
+test('أساس المزامنة المخزَّن بالصيغة 1 مع المصاريف يُقرأ بعد serialize', () => {
+  const s = L.saveMove(L.emptyState(), { kind: 'expense', amount: '5', date: '2026-12-02' }).state;
+  const stored = Object.assign({}, s, { version: 1 });
+  assert.equal(L.deserialize(L.serialize(stored)).ok, true);
+});

@@ -51,8 +51,8 @@
   </div>
 
   <section class="summary" data-view="home" data-widget="summary" aria-label="ملخص الشهر">
-    <div class="stat main"><select id="main-stat" aria-label="اختر الرقم الكبير"><option value="remaining">الراتب + حوالات الشهر</option><option value="owed">إلي عند الناس</option><option value="iowe">عليّ للناس</option><option value="net">صافي ديوني (إلي − عليّ)</option></select><strong id="sum-remaining">0.000</strong><small id="main-hint"></small></div>
-    <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
+    <div class="stat main"><select id="main-stat" aria-label="اختر الرقم الكبير"><option value="remaining">المتبقي معي هذا الشهر</option><option value="owed">إلي عند الناس</option><option value="iowe">عليّ للناس</option><option value="net">صافي ديوني (إلي − عليّ)</option></select><strong id="sum-remaining">0.000</strong><small id="main-hint"></small></div>
+    <div class="stat tap" id="salary-card" role="button" tabindex="0"><span>الراتب ✎</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
     <div class="stat"><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
     <div class="stat owe"><span>عليّ للناس</span><strong id="sum-iowe">0.000</strong></div>
@@ -80,7 +80,7 @@
   </section>
 
   <section class="card" data-view="home" data-widget="wallet">
-    <h2>مصاريف الشهر ودخله</h2>
+    <h2>دخلي ومصاريفي (بدون الديون)</h2>
     <div class="trio">
       <div><span>الدخل</span><strong id="w-income" class="owed-t"></strong></div>
       <div><span>المصاريف</span><strong id="w-expense" class="owe-t"></strong></div>
@@ -113,6 +113,7 @@
   <section class="card" data-view="home" data-widget="recent">
     <h2>آخر المصاريف والدخل</h2>
     <div id="w-recent"></div>
+    <button type="button" id="w-all" class="link">كل المصاريف والدخل ←</button>
   </section>
 
   <section class="card" data-view="money" hidden>
@@ -149,6 +150,7 @@
       <div><span>دخل</span><strong id="cat-income" class="owed-t"></strong></div>
       <div><span>الصافي</span><strong id="cat-net"></strong></div>
     </div>
+    <p id="cat-foreign" class="hint"></p>
     <p id="cat-budget-text" class="hint"></p>
     <progress id="cat-budget" max="100" value="0"></progress>
     <div class="row">
@@ -435,6 +437,7 @@
   <div class="dlg-head"><h2 id="move-title"></h2><button type="button" id="mv-close" class="x" aria-label="إغلاق">✕</button></div>
   <label>المبلغ <input type="text" id="mv-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 12.500"></label>
   <label>الفئة <select id="mv-cat"></select></label>
+  <div id="mv-new-box" class="row" hidden><input type="text" id="mv-new" maxlength="100" autocomplete="off" placeholder="اسم المشروع أو الفئة" aria-label="اسم الفئة الجديدة"><button type="button" id="mv-new-add" class="btn">إضافة</button></div>
   <label>التفاصيل <input type="text" id="mv-note" autocomplete="off" maxlength="500"></label>
   <label>التاريخ <input type="date" id="mv-date"></label>
   <label>العملة <select id="mv-cur"><option value="JOD">دينار أردني</option><option value="USD">دولار</option><option value="SAR">ريال سعودي</option></select></label>

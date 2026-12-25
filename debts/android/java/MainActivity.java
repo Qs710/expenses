@@ -88,9 +88,17 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
 
         // عند إعادة إنشاء الشاشة لا نكرر الاختصار
-        if (state == null) readShortcut(getIntent());
+        if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) readShortcut(getIntent());
 
         web.setWebViewClient(new WebViewClient() {
+            // ذاكرة قليلة قد تقتل محرك الصفحة؛ نعيد إنشاء الشاشة بدل انهيار التطبيق
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                ((android.view.ViewGroup) v.getParent()).removeView(v);
+                v.destroy();
+                recreate();
+                return true;
+            }
+
             // إذا أُعيد إنشاء الشاشة، ننتظر تحميل الصفحة قبل إبلاغها بنجاح الحفظ
             @Override public void onPageFinished(WebView v, String url) {
                 pageReady = true;
@@ -226,7 +234,8 @@ public class MainActivity extends Activity {
                 .appendPath(id).appendPath(apk.getName()).build();
             Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            runOnUiThread(() -> updateState(start(i) ? "ready" : "failed", 100));
+            // لا يُفتح المثبّت والتطبيق في الخلفية؛ ننتظر العودة
+            runOnUiThread(() -> { pendingInstall = i; runInstall(); });
         } catch (Exception e) {
             apk.delete();
             updateState("failed", 0);
@@ -271,7 +280,8 @@ public class MainActivity extends Activity {
                     String body = c.getString(0);
                     if (body == null || body.length() > 1000 || !body.matches("(?s).*[0-9\u0660-\u0669].*")) continue;
                     list.put(new JSONObject().put("body", body).put("date", day.format(new java.util.Date(c.getLong(1))))
-                        .put("from", c.getString(2) == null ? "" : c.getString(2)));
+                        .put("from", c.getString(2) == null ? "" : c.getString(2))
+                        .put("ts", c.getLong(1)));
                 }
             } catch (Exception e) {
                 sendSms("null");
@@ -286,6 +296,27 @@ public class MainActivity extends Activity {
         if (req != REQ_SMS) return;
         if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) loadSms();
         else sendSms("null");
+    }
+
+    private Intent pendingInstall;
+    private boolean resumed;
+
+    private void runInstall() {
+        if (!resumed || pendingInstall == null) return;
+        Intent i = pendingInstall;
+        pendingInstall = null;
+        updateState(start(i) ? "ready" : "failed", 100);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        runInstall();
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        super.onPause();
     }
 
     private void applySecure(boolean on) {
@@ -521,7 +552,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void setWidget(String value, String sub) {
-            getSharedPreferences("widget", MODE_PRIVATE).edit().putString("value", value).putString("sub", sub).apply();
+            getSharedPreferences("widget", MODE_PRIVATE).edit().putString("value", value).putString("sub", sub)
+                .putString("month", BalanceWidget.month()).apply();
             BalanceWidget.refresh(MainActivity.this);
         }
 
