@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="expense" android:enabled="true" android:shortcutShortLabel="@string/add_expense">
+        <intent android:action="io.github.qs710.debts.EXPENSE" android:targetPackage="io.github.qs710.debts" android:targetClass="io.github.qs710.debts.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="income" android:enabled="true" android:shortcutShortLabel="@string/add_income">
+        <intent android:action="io.github.qs710.debts.INCOME" android:targetPackage="io.github.qs710.debts" android:targetClass="io.github.qs710.debts.MainActivity" />
+    </shortcut>
+</shortcuts>

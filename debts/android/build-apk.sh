@@ -20,7 +20,7 @@ cp "$here/../index.html" "$w/assets/"
 "$ANDROID_BT/aapt2" link -o "$w/base.apk" -I "$ANDROID_JAR" --manifest "$here/AndroidManifest.xml" \
   --min-sdk-version 26 --target-sdk-version 35 --version-code "$VERSION_CODE" --version-name "1.$VERSION_CODE" \
   -A "$w/assets" --java "$w/gen" "$w/res.zip"
-javac -encoding utf-8 -source 8 -target 8 -nowarn -classpath "$ANDROID_JAR" -d "$w/classes" "$here"/java/*.java
+javac -encoding utf-8 -source 8 -target 8 -nowarn -classpath "$ANDROID_JAR" -d "$w/classes" "$here"/java/*.java $(find "$w/gen" -name R.java)
 "$ANDROID_BT/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$w" $(find "$w/classes" -name '*.class')
 (cd "$w" && zip -q base.apk classes.dex)
 "$ANDROID_BT/zipalign" -f 4 "$w/base.apk" "$w/aligned.apk"

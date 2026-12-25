@@ -1,0 +1,28 @@
+package io.github.qs710.debts;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.SharedPreferences;
+import android.content.Context;
+import android.content.Intent;
+import android.widget.RemoteViews;
+
+public class BalanceWidget extends AppWidgetProvider {
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        SharedPreferences p = c.getSharedPreferences("widget", Context.MODE_PRIVATE);
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_balance);
+        String value = p.getString("value", "");
+        v.setTextViewText(R.id.w_value, value.isEmpty() ? "افتح التطبيق" : value);
+        v.setTextViewText(R.id.w_sub, p.getString("sub", ""));
+        v.setOnClickPendingIntent(R.id.w_root, QuickWidget.open(c, null, 0));
+        m.updateAppWidget(ids, v);
+    }
+
+    static void refresh(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, BalanceWidget.class));
+        if (ids.length > 0) new BalanceWidget().onUpdate(c, m, ids);
+    }
+}

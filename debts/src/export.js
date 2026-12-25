@@ -132,6 +132,10 @@
   }
   // [[اسم الورقة، الصفوف، عرض الأعمدة]]
   function sheetsOf(r) {
+    if (r.kind === 'moves') {
+      return [['المصاريف والدخل', [[r.title], ['التاريخ', 'النوع', 'الفئة', 'المبلغ', 'العملة', 'ملاحظة']]
+        .concat(r.rows.map(function (m) { return [m[0], m[1], m[2], { m: m[3] }, m[4], m[5]]; })), [14, 10, 24, 16, 10, 40]]];
+    }
     if (r.kind === 'statement') {
       var header = ['التاريخ', 'البيان', 'المبلغ'].concat(r.notes ? ['ملاحظة'] : []);
       return [['كشف الحساب', [[r.title], [asOfText(r)], ['الرصيد', r.balanceText]]

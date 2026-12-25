@@ -49,7 +49,9 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     // أصل وهمي ثابت: يبقى التخزين نفسه بين التحديثات، ولا يخرج أي طلب له إلى الشبكة
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4;
+    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4, REQ_SMS = 5;
+    private String shortcut; // مصروف/دخل من ودجت أو اختصار، ينتظر تحميل الصفحة
+    private int smsDays = 31;
     // خيط واحد: الكتابات تصل للملف بترتيبها
     private static final ExecutorService AUTO_WRITER = Executors.newSingleThreadExecutor();
 
@@ -85,10 +87,14 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
 
+        // عند إعادة إنشاء الشاشة لا نكرر الاختصار
+        if (state == null) readShortcut(getIntent());
+
         web.setWebViewClient(new WebViewClient() {
             // إذا أُعيد إنشاء الشاشة، ننتظر تحميل الصفحة قبل إبلاغها بنجاح الحفظ
             @Override public void onPageFinished(WebView v, String url) {
                 pageReady = true;
+                runShortcut();
                 if (exportedPending) exported();
             }
 
@@ -228,6 +234,57 @@ public class MainActivity extends Activity {
             if (c != null) c.disconnect();
             updating = false;
         }
+    }
+
+    private void readShortcut(Intent i) {
+        String a = i == null ? null : i.getAction();
+        if ((getPackageName() + ".EXPENSE").equals(a)) shortcut = "expense";
+        else if ((getPackageName() + ".INCOME").equals(a)) shortcut = "income";
+    }
+
+    private void runShortcut() {
+        if (!pageReady || shortcut == null) return;
+        web.evaluateJavascript("window.onShortcut && window.onShortcut('" + shortcut + "')", null);
+        shortcut = null;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        readShortcut(intent);
+        runShortcut();
+    }
+
+    private void sendSms(String json) {
+        runOnUiThread(() -> web.evaluateJavascript("window.onSms && window.onSms(" + json + ")", null));
+    }
+
+    // رسائل الوارد التي فيها رقم فقط؛ التحليل والمراجعة في الصفحة
+    private void loadSms() {
+        int days = smsDays;
+        new Thread(() -> {
+            org.json.JSONArray list = new org.json.JSONArray();
+            long since = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000;
+            try (Cursor c = getContentResolver().query(Uri.parse("content://sms/inbox"), new String[] { "body", "date" },
+                    "date > ?", new String[] { String.valueOf(since) }, "date DESC")) {
+                java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                while (c != null && c.moveToNext() && list.length() < 2000) {
+                    String body = c.getString(0);
+                    if (body == null || body.length() > 1000 || !body.matches("(?s).*[0-9\u0660-\u0669].*")) continue;
+                    list.put(new JSONObject().put("body", body).put("date", day.format(new java.util.Date(c.getLong(1)))));
+                }
+            } catch (Exception e) {
+                sendSms("null");
+                return;
+            }
+            // JSON صالح كجافاسكربت بعد تهريب فاصلي الأسطر
+            sendSms(list.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"));
+        }).start();
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] permissions, int[] results) {
+        if (req != REQ_SMS) return;
+        if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) loadSms();
+        else sendSms("null");
     }
 
     private void applySecure(boolean on) {
@@ -452,6 +509,19 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show()));
+        }
+
+        @JavascriptInterface public void readSms(int days) {
+            runOnUiThread(() -> {
+                smsDays = Math.max(1, Math.min(days, 366));
+                if (checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) loadSms();
+                else requestPermissions(new String[] { android.Manifest.permission.READ_SMS }, REQ_SMS);
+            });
+        }
+
+        @JavascriptInterface public void setWidget(String value, String sub) {
+            getSharedPreferences("widget", MODE_PRIVATE).edit().putString("value", value).putString("sub", sub).apply();
+            BalanceWidget.refresh(MainActivity.this);
         }
 
         @JavascriptInterface public void installUpdate() {

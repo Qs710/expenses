@@ -78,6 +78,9 @@
       hide: p.hide === true,
       secure: p.secure === true,
       autoUpdate: p.autoUpdate !== false,
+      order: Array.isArray(p.order) ? p.order : [],
+      off: Array.isArray(p.off) ? p.off : [],
+      smsSeen: Array.isArray(p.smsSeen) ? p.smsSeen : [],
       color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
@@ -217,7 +220,7 @@
     var main = { remaining: m.remaining, owed: t.owedToMe, iowe: t.iOwe, net: t.owedToMe - t.iOwe }[choice];
     values['sum-remaining'] = main;
     $('main-stat').value = choice;
-    $('main-hint').textContent = choice === 'remaining' ? 'دينار · الراتب + المستلم − المحوَّل، لهذا الشهر'
+    $('main-hint').textContent = choice === 'remaining' ? (state.moves ? 'دينار · الراتب + المستلم + الدخل − المحوَّل − المصاريف، لهذا الشهر' : 'دينار · الراتب + المستلم − المحوَّل، لهذا الشهر')
       : 'دينار · من كل الأشهر' + (choice === 'net' ? ' · السالب يعني عليّ أكثر' : '');
     Object.keys(values).forEach(function (id) {
       $(id).replaceChildren(num(values[id]));
@@ -387,6 +390,7 @@
     renderAuto();
     renderRecurring();
     renderBackupKey();
+    book.render();
     var last = '', copies = 0;
     try { last = localStorage.getItem(LAST_BACKUP); copies = damagedCopies().length; } catch (e) { /* لا تخزين */ }
     $('last-backup').textContent = last ? 'آخر نسخة احتياطية: ' + last : 'لم تحفظ نسخة احتياطية بعد.';
@@ -444,7 +448,7 @@
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !state.recurring && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     var n = ++autoSeq, text = L.serialize(state);
     if (!backupKey()) { A.autoBackupWrite(text); return; }
     // التشفير غير فوري: لا نكتب إلا أحدث نسخة
@@ -1392,6 +1396,8 @@
         (lost ? 'تنبيه: ' + lost + ' من أرقام واتساب المربوطة غير موجودة في الملف وستُحذف. ' : '') +
         (res.state.entries.length ? '' : 'تنبيه: الملف لا يحتوي أي حركة! ') +
         (state.recurring && !res.state.recurring ? 'تنبيه: العناصر المتكررة غير موجودة في الملف وستُحذف. ' : '') +
+        (state.moves && !res.state.moves ? 'تنبيه: المصاريف والدخل (' + state.moves.length + ') غير موجودة في الملف وستُحذف. ' : '') +
+        (state.cats && !res.state.cats ? 'تنبيه: الفئات غير موجودة في الملف وستُحذف. ' : '') +
         (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
         (!syncConfig() ? '' : corrupt ? 'المزامنة مفعّلة: الحركات الموجودة بالسحابة سترجع وتندمج مع الملف. '
           : 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ') +
@@ -2229,6 +2235,7 @@
     var dialog = document.querySelector('#pick-dialog[open]') || document.querySelector('dialog[open]');
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
+    else if (view === 'cat') go('cats');
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
     else if (view === 'entries' && selected) { selected = null; renderEntries(); go('home'); }
     else if (view !== 'home') go('home');
@@ -2237,6 +2244,16 @@
   };
   go('home');
   renderAuto();
+
+  var book = window.Book({
+    L: L, X: X, A: A, $: $, el: el, num: num, today: today,
+    state: function () { return state; },
+    month: function () { return month; },
+    view: function () { return view; },
+    sync: sync, save: save, render: render, go: go, prefs: prefs, setPref: setPref,
+    exportFile: exportFile, confirmThousands: confirmThousands,
+    openAccount: openAccount, openQuick: function () { openQuick(); }
+  });
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -2250,6 +2267,7 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
   applyPrefs();
+  book.start();
   autoCheckUpdate();
   $('r-start').value = today();
   $('month').value = month;

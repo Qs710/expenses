@@ -326,7 +326,9 @@
       if (!e.cur && e.date.slice(0, 7) === month) sum[e.type] += e.amount;
     });
     var salary = salaryFor(state, month);
-    return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
+    var t = moveTotals(movesList(state, month));
+    return { salary: salary, in: sum.in, out: sum.out, income: t.income, expense: t.expense,
+      remaining: salary + sum.in - sum.out + t.income - t.expense };
   }
 
   /* ---------- جهات الاتصال ---------- */
@@ -435,13 +437,17 @@
     var salary = function (k) {
       return Object.fromEntries(mergeMaps(toMap(base && base[k]), toMap(local[k]), toMap(remote[k])));
     };
-    return withRecurring(withContacts({
+    var merged = withRecurring(withContacts({
       version: 1,
       salaryFrom: salary('salaryFrom'),
       salaries: salary('salaries'),
       entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
     }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote))),
     Array.from(mergeMaps(recurringMap(base), recurringMap(local), recurringMap(remote)).values()));
+    [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
+      merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
+    });
+    return merged;
   }
 
   function canonical(state) {
@@ -449,7 +455,8 @@
     var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring]);
+    var byKey = function (key, build) { return Array.from(listMap(state, key, build)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); };
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring, byKey('cats', buildCat), byKey('moves', buildMove)]);
   }
 
   function sameData(a, b) { return canonical(a) === canonical(b); }
@@ -457,7 +464,7 @@
   // الإصدار 2 فقط عند وجود عملة غير الدينار، حتى ترفضه النسخ القديمة بـ«حدّث» بدل أن تقرأه خطأ
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
-    var v = state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    var v = state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
@@ -492,17 +499,22 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 3) {
+    if (isObject(d) && d.version > 4) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
     // contacts اختياري: البيانات القديمة لا تحتويه
     if (isObject(d) && has(d, 'contacts')) keys.push('contacts');
     if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
+    if (isObject(d) && has(d, 'cats')) keys.push('cats');
+    if (isObject(d) && has(d, 'moves')) keys.push('moves');
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if (d.version !== 1 && d.version !== 2 && d.version !== 3) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     // العناصر المتكررة والإصدار 3 متلازمان
-    if ((d.version === 3) !== has(d, 'recurring')) return bad('بنية الملف غير صحيحة');
+    var more = has(d, 'cats') || has(d, 'moves');
+    if (more ? d.version !== 4 : d.version === 4 || (d.version === 3) !== has(d, 'recurring')) return bad('بنية الملف غير صحيحة');
+    if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
+    if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -602,6 +614,172 @@
     return new Map(((state && state.recurring) || []).map(function (r) { return [r.id, buildRecurring(r)]; }));
   }
 
+  /* ---------- الفئات والمصاريف والدخل ---------- */
+  var MAX_CATS = 300, MAX_MOVES = 50000;
+  var GROUPS = { project: 'المشاريع', merchant: 'التجار', general: 'مصاريف ودخل عام' };
+  var KINDS = { expense: 'مصروف', income: 'دخل' };
+
+  function buildCat(o) {
+    var c = { id: o.id, name: normalizeName(o.name), group: o.group };
+    if (o.budget) c.budget = o.budget;
+    return c;
+  }
+  function checkCat(c) {
+    if (!nameKey(c.name)) return 'اسم الفئة مطلوب';
+    if (c.name.length > MAX_PERSON) return 'الاسم طويل جداً';
+    if (!has(GROUPS, c.group)) return 'اختر نوع الفئة';
+    if (c.budget !== undefined && !(Number.isInteger(c.budget) && c.budget > 0 && c.budget <= MAX_FILS)) return 'الميزانية غير صحيحة';
+    return null;
+  }
+  function buildMove(o) {
+    var m = { id: o.id, kind: o.kind, amount: o.amount, date: o.date, note: typeof o.note === 'string' ? o.note.trim() : '', cat: o.cat || '' };
+    if (o.cur && o.cur !== 'JOD') m.cur = o.cur;
+    return m;
+  }
+  function checkMove(m) {
+    if (!has(KINDS, m.kind)) return 'اختر مصروف أو دخل';
+    if (!Number.isInteger(m.amount) || m.amount <= 0 || m.amount > MAX_FILS) return 'المبلغ غير صحيح';
+    if (!isDate(m.date)) return 'التاريخ غير صحيح';
+    if (m.note.length > MAX_NOTE) return 'الملاحظة طويلة جداً';
+    if (m.cur !== undefined && OTHER.indexOf(m.cur) === -1) return 'العملة غير صحيحة';
+    if (typeof m.cat !== 'string' || (m.cat && !ID_RE.test(m.cat))) return 'الفئة غير صحيحة';
+    return null;
+  }
+  function withList(state, key, list) {
+    var next = Object.assign({}, state);
+    if (list.length) next[key] = list;
+    else delete next[key];
+    return next;
+  }
+
+  // input.id موجود = تعديل
+  function saveCat(state, input) {
+    var f = input || {}, list = state.cats || [];
+    var old = list.filter(function (c) { return c.id === f.id; })[0];
+    if (!old && list.length >= MAX_CATS) return fail(state, 'وصلت للحد الأقصى من الفئات');
+    var budget;
+    if (f.budget !== undefined && String(f.budget).trim() !== '') {
+      budget = parseMoney(String(f.budget));
+      if (budget === null) return fail(state, 'الميزانية غير صحيحة');
+    }
+    var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: f.group, budget: budget });
+    var err = checkCat(c);
+    if (!err && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
+    if (err) return fail(state, err);
+    var res = success(withList(state, 'cats', old ? list.map(function (x) { return x === old ? c : x; }) : list.concat([c])));
+    res.id = c.id;
+    return res;
+  }
+  // الحركات تبقى وتظهر «بدون فئة»
+  function removeCat(state, id) {
+    var next = withList(state, 'cats', (state.cats || []).filter(function (c) { return c.id !== id; }));
+    return withList(next, 'moves', (state.moves || []).map(function (m) {
+      return m.cat === id ? buildMove(Object.assign({}, m, { cat: '' })) : m;
+    }));
+  }
+
+  // input.id: تعديل حركة موجودة، أو معرّف ثابت لحركة جديدة (رسائل البنك) حتى لا تتكرر
+  function saveMove(state, input) {
+    var f = input || {}, list = state.moves || [];
+    var old = list.filter(function (m) { return m.id === f.id; })[0];
+    if (!old && list.length >= MAX_MOVES) return fail(state, 'وصلت للحد الأقصى من المصاريف');
+    var m = buildMove({ id: old ? old.id : f.id || newId(list), kind: f.kind, amount: parseAmount(f.amount),
+      date: f.date, note: f.note, cat: f.cat, cur: f.cur });
+    var err = checkMove(m);
+    if (err) return fail(state, err);
+    return success(withList(state, 'moves', old ? list.map(function (x) { return x === old ? m : x; }) : list.concat([m])));
+  }
+  function removeMove(state, id) {
+    return withList(state, 'moves', (state.moves || []).filter(function (m) { return m.id !== id; }));
+  }
+
+  // الأحدث أولاً. month و cat اختياريان
+  function movesList(state, month, cat) {
+    return (state.moves || []).filter(function (m) {
+      return (!month || m.date.slice(0, 7) === month) && (cat === undefined || m.cat === cat);
+    }).reverse().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  }
+  function moveTotals(list) {
+    return list.reduce(function (t, m) {
+      if (!m.cur) t[m.kind] += m.amount;
+      return t;
+    }, { income: 0, expense: 0 });
+  }
+  // مصاريف الشهر بالدينار حسب الفئة، الأكبر أولاً
+  function spendByCat(state, month) {
+    var map = new Map();
+    movesList(state, month).forEach(function (m) {
+      if (m.kind === 'expense' && !m.cur) map.set(m.cat, (map.get(m.cat) || 0) + m.amount);
+    });
+    return Array.from(map).sort(function (a, b) { return b[1] - a[1]; });
+  }
+
+  /* ---------- رسائل البنك ---------- */
+  var SMS_CUR = '(JOD|JD|د\\.?\\s?أ\\.?|دينار(?:\\s?أردني)?|USD|US\\$|\\$|دولار|SAR|ريال)';
+  var SMS_NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,3})?|\\d+(?:\\.\\d{1,3})?)';
+  var SMS_OUT = /خصم|سحب|شراء|مشتريات|دفع|مدين|debited|purchase|withdr|paid|payment|spent|\bpos\b|\batm\b/i;
+  var SMS_IN = /إيداع|ايداع|إضافة|اضافة|راتب|حوالة واردة|واردة|دائن|credited|deposit|received|salary|refund|استرجاع|استرداد/i;
+  var SMS_SKIP = /\bOTP\b|رمز التحقق|رمز الدخول|كلمة المرور|verification code|one.?time|password|رفض|مرفوض|declined|rejected/i;
+
+  function latinDigits(s) {
+    return String(s).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/\u066B/g, '.').replace(/\u066C/g, ',').replace(INVISIBLE, '');
+  }
+  // تُرجع {kind, amount, cur, date, note, id} أو null. لا تسجّل شيئاً: المستخدم يراجع كل حركة
+  function parseSms(body, fallbackDate) {
+    var text = latinDigits(body);
+    if (text.length > 1000 || SMS_SKIP.test(text)) return null;
+    var out = text.search(SMS_OUT), inn = text.search(SMS_IN);
+    if (out === -1 && inn === -1) return null;
+    // استرجاع/استرداد دخل حتى لو ذكر «شراء»
+    var kind = /refund|استرجاع|استرداد/i.test(text) || out === -1 || (inn !== -1 && inn < out) ? 'income' : 'expense';
+    var re = new RegExp(SMS_CUR + '\\s*' + SMS_NUM + '|' + SMS_NUM + '\\s*' + SMS_CUR, 'gi'), hit, found = null;
+    while ((hit = re.exec(text))) {
+      // نتجاوز الرصيد المتبقي
+      if (/(رصيد|balance|bal\.?|avl|available|المتاح)[^\d]{0,25}$/i.test(text.slice(Math.max(0, hit.index - 40), hit.index))) continue;
+      found = hit;
+      break;
+    }
+    if (!found) return null;
+    var cur = (found[1] || found[4]).toUpperCase();
+    cur = /USD|\$|دولار/.test(cur) ? 'USD' : /SAR|ريال/.test(cur) ? 'SAR' : 'JOD';
+    var amount = parseAmount((found[2] || found[3]).replace(/,/g, ''));
+    if (!amount) return null;
+    var date = fallbackDate, d = /\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d\d)\b/.exec(text), iso = /\b(20\d\d-\d\d-\d\d)\b/.exec(text);
+    var two = function (n) { return (n.length < 2 ? '0' : '') + n; };
+    if (iso && isDate(iso[1])) date = iso[1];
+    else if (d && isDate(d[3] + '-' + two(d[2]) + '-' + two(d[1]))) date = d[3] + '-' + two(d[2]) + '-' + two(d[1]);
+    var r = { kind: kind, amount: amount, date: date, note: cut(text.replace(/\s+/g, ' ').trim(), 200), id: 'sms-' + hashText(date + '|' + text.replace(/\s+/g, ' ').trim()) };
+    if (cur !== 'JOD') r.cur = cur;
+    return r;
+  }
+
+  function isCats(list) {
+    var ids = new Set();
+    return Array.isArray(list) && list.length > 0 && list.length <= MAX_CATS && list.every(function (c) {
+      var keys = ['id', 'name', 'group'];
+      if (isObject(c) && has(c, 'budget')) keys.push('budget');
+      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
+          ids.has(c.id) || typeof c.name !== 'string' || typeof c.group !== 'string' || checkCat(c) !== null) return false;
+      ids.add(c.id);
+      return true;
+    });
+  }
+  function isMoves(list) {
+    var ids = new Set();
+    return Array.isArray(list) && list.length > 0 && list.length <= MAX_MOVES && list.every(function (m) {
+      var keys = ['id', 'kind', 'amount', 'date', 'note', 'cat'];
+      if (isObject(m) && has(m, 'cur')) keys.push('cur');
+      if (!hasExactKeys(m, keys) || (has(m, 'cur') && OTHER.indexOf(m.cur) === -1) || typeof m.id !== 'string' ||
+          !ID_RE.test(m.id) || ids.has(m.id) || typeof m.kind !== 'string' || typeof m.note !== 'string' || checkMove(m) !== null) return false;
+      ids.add(m.id);
+      return true;
+    });
+  }
+  function listMap(state, key, build) {
+    return new Map(((state && state[key]) || []).map(function (x) { return [x.id, build(x)]; }));
+  }
+
   // Spreadsheet formula injection: neutralize cells that start (possibly after
   // whitespace or invisible marks) with a formula trigger.
   function csvCell(value) {
@@ -627,6 +805,16 @@
 
   return {
     cut: cut,
+    GROUPS: GROUPS,
+    KINDS: KINDS,
+    saveCat: saveCat,
+    removeCat: removeCat,
+    saveMove: saveMove,
+    removeMove: removeMove,
+    movesList: movesList,
+    moveTotals: moveTotals,
+    spendByCat: spendByCat,
+    parseSms: parseSms,
     addRecurring: addRecurring,
     removeRecurring: removeRecurring,
     advanceRecurring: advanceRecurring,

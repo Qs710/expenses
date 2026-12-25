@@ -222,3 +222,37 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
 .c-green{background:#0f766e}.c-blue{background:#1d4ed8}.c-purple{background:#6d28d9}.c-gold{background:#92400e}.c-slate{background:#334155}
 #update-flag{display:block;width:100%;margin-bottom:8px;color:var(--acc);background:var(--accl);border:1px solid currentColor;border-radius:10px;padding:8px;font-weight:700}
 #update-flag[hidden]{display:none}
+
+/* المصاريف والفئات والودجتس */
+[data-widget].w-off{display:none!important}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:var(--accl);border:1px solid var(--line);color:var(--acc);font-size:20px;padding:8px 2px;min-height:64px}
+.tile span{display:block;font-size:12px;font-weight:700}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:8px}
+.trio span{display:block;color:var(--mut);font-size:13px}
+.trio strong{font-size:16px}
+.move{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 2px}
+.move div{min-width:0}
+.move small{display:block;color:var(--mut);font-size:12px}
+.move .amt{white-space:nowrap;font-weight:700}
+.move .acts{display:flex;gap:4px;flex:none}
+.move .acts button{background:var(--card);border:1px solid var(--line);min-width:40px;padding:0}
+.catrow{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);border-radius:0;text-align:start;padding:8px 2px}
+.catrow b{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.catrow small{color:var(--mut)}
+progress{width:100%;height:10px;accent-color:var(--acc);margin:0 0 8px}
+progress.over{accent-color:var(--red)}
+textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--field);border-radius:10px;padding:8px}
+.sms{border-top:1px solid var(--line);padding:8px 0}
+.sms p{margin:4px 0;font-size:12px;color:var(--mut)}
+.sms .row select{flex:1}
+.widget-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.widget-row label{flex:1;margin:0}
+#tabs button{font-size:18px;min-width:0;flex:1}
+#tabs button span{font-size:11px;white-space:nowrap}
+.day{margin:12px 0 0;font-size:13px;color:var(--mut)}
+.six{border-top:1px solid var(--line);padding:6px 0;font-size:13px}
+.six-line{display:flex;align-items:center;gap:8px}
+.six-line small{width:52px;flex:none}
+.six-line progress{margin:0}
+.six-line progress{flex:1;min-width:0}.six-line>:last-child{flex:none;min-width:76px;white-space:nowrap}

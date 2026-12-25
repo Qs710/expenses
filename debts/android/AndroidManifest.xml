@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- أندرويد 9 يفحص البصمة بالصلاحية القديمة -->
     <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="28" />
+    <!-- رسائل البنك: تُقرأ عند ضغط المستخدم فقط وتبقى على الهاتف -->
+    <uses-permission android:name="android.permission.READ_SMS" />
     <application android:label="سجل الديون" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:supportsRtl="true" android:theme="@style/App">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
@@ -18,7 +20,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <receiver android:name=".QuickWidget" android:exported="false" android:label="سجل الديون: إضافة سريعة">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick" />
+        </receiver>
+        <receiver android:name=".BalanceWidget" android:exported="false" android:label="سجل الديون: ملخص الشهر">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance" />
+        </receiver>
         <provider android:name=".FilesProvider" android:authorities="io.github.qs710.debts.files"
             android:exported="false" android:grantUriPermissions="true" />
     </application>

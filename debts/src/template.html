@@ -23,8 +23,11 @@
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
   <button type="button" data-go="home">🏠 الرئيسية</button>
+  <button type="button" data-go="money">💳 المصاريف والدخل</button>
+  <button type="button" data-go="cats">🗂 الفئات والمشاريع</button>
+  <button type="button" data-go="bank">📩 رسائل البنك</button>
   <button type="button" data-go="form">📝 إضافة مع رقم واتساب</button>
-  <button type="button" data-go="entries">📋 الحركات</button>
+  <button type="button" data-go="entries">📋 الحوالات</button>
   <button type="button" data-go="reports">📊 الإحصائيات</button>
   <button type="button" data-go="recurring">🔁 المتكررة</button>
   <button type="button" data-go="salary">💵 الراتب</button>
@@ -47,7 +50,7 @@
     <button type="button" id="alert-fresh" class="btn ghost" hidden>ابدأ من جديد</button>
   </div>
 
-  <section class="summary" data-view="home" aria-label="ملخص الشهر">
+  <section class="summary" data-view="home" data-widget="summary" aria-label="ملخص الشهر">
     <div class="stat main"><select id="main-stat" aria-label="اختر الرقم الكبير"><option value="remaining">الراتب + حوالات الشهر</option><option value="owed">إلي عند الناس</option><option value="iowe">عليّ للناس</option><option value="net">صافي ديوني (إلي − عليّ)</option></select><strong id="sum-remaining">0.000</strong><small id="main-hint"></small></div>
     <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
@@ -67,13 +70,32 @@
     <p id="salary-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" id="due-box" data-view="home" hidden>
+  <section class="card" data-view="home" data-widget="quick">
+    <div class="quick">
+      <button type="button" id="h-expense" class="tile">➖<span>مصروف</span></button>
+      <button type="button" id="h-income" class="tile">➕<span>دخل</span></button>
+      <button type="button" id="h-transfer" class="tile">⇄<span>حوالة</span></button>
+      <button type="button" id="h-bank" class="tile">📩<span>رسائل البنك</span></button>
+    </div>
+  </section>
+
+  <section class="card" data-view="home" data-widget="wallet">
+    <h2>مصاريف الشهر ودخله</h2>
+    <div class="trio">
+      <div><span>الدخل</span><strong id="w-income" class="owed-t"></strong></div>
+      <div><span>المصاريف</span><strong id="w-expense" class="owe-t"></strong></div>
+      <div><span>الفرق</span><strong id="w-net"></strong></div>
+    </div>
+    <p class="hint">الدخل يشمل الراتب. بالدينار.</p>
+  </section>
+
+  <section class="card" id="due-box" data-view="home" data-widget="due" hidden>
     <h2>🔔 مستحقة الآن</h2>
     <div id="due-list"></div>
     <p id="due-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" data-view="home">
+  <section class="card" data-view="home" data-widget="accounts">
     <h2>الحسابات</h2>
     <input type="search" id="acc-search" placeholder="🔍 ابحث عن حساب" aria-label="بحث عن حساب" hidden>
     <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
@@ -81,6 +103,90 @@
     <p id="first-hint" class="empty" hidden>اضغط «➕ إضافة» لتسجّل أول مبلغ.</p>
     <button type="button" id="quick-open" class="btn fab">➕ إضافة</button>
     <p id="acc-totals" class="acc-totals"></p>
+  </section>
+
+  <section class="card" data-view="home" data-widget="cats">
+    <h2>أكثر الفئات صرفاً هذا الشهر</h2>
+    <div id="w-cats"></div>
+  </section>
+
+  <section class="card" data-view="home" data-widget="recent">
+    <h2>آخر المصاريف والدخل</h2>
+    <div id="w-recent"></div>
+  </section>
+
+  <section class="card" data-view="money" hidden>
+    <h2>المصاريف والدخل</h2>
+    <div class="row">
+      <button type="button" id="m-expense" class="btn wide">➖ مصروف</button>
+      <button type="button" id="m-income" class="btn wide">➕ دخل</button>
+    </div>
+    <p id="m-totals" class="acc-totals"></p>
+    <input type="search" id="m-search" placeholder="🔍 بحث بالفئة أو الملاحظة" aria-label="بحث في المصاريف">
+    <div id="m-list"></div>
+    <button type="button" id="m-xlsx" class="btn ghost wide-block">📊 تصدير الشهر إلى إكسل</button>
+  </section>
+
+  <section class="card" data-view="cats" hidden>
+    <h2>الفئات والمشاريع</h2>
+    <p class="hint">لكل مشروع أو تاجر صفحته: مصاريفه ودخله وميزانيته.</p>
+    <div id="cat-list"></div>
+    <h3>فئة جديدة</h3>
+    <form id="cat-form" novalidate>
+      <label>الاسم <input type="text" id="c-name" maxlength="100" autocomplete="off" placeholder="مثال: مشروع مدرسة الزرقاء"></label>
+      <label>النوع <select id="c-group"><option value="project">مشروع</option><option value="merchant">تاجر</option><option value="general">عام (بيت، سيارة…)</option></select></label>
+      <label>الميزانية بالدينار (اختياري) <input type="text" id="c-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+      <button type="submit" class="btn wide-block">إضافة الفئة</button>
+      <p id="c-msg" class="msg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="card" data-view="cat" hidden>
+    <button type="button" id="cat-back" class="link">→ كل الفئات</button>
+    <h2 id="cat-title"></h2>
+    <div class="trio">
+      <div><span>صرفت</span><strong id="cat-expense" class="owe-t"></strong></div>
+      <div><span>دخل</span><strong id="cat-income" class="owed-t"></strong></div>
+      <div><span>الصافي</span><strong id="cat-net"></strong></div>
+    </div>
+    <p id="cat-budget-text" class="hint"></p>
+    <progress id="cat-budget" max="100" value="0"></progress>
+    <div class="row">
+      <button type="button" id="cat-add-expense" class="btn wide">➖ مصروف</button>
+      <button type="button" id="cat-add-income" class="btn wide">➕ دخل</button>
+    </div>
+    <button type="button" id="cat-person" class="btn ghost wide-block" hidden></button>
+    <div id="cat-moves"></div>
+    <details>
+      <summary>تعديل الفئة</summary>
+      <label>الاسم <input type="text" id="e-name" maxlength="100" autocomplete="off"></label>
+      <label>النوع <select id="e-group"><option value="project">مشروع</option><option value="merchant">تاجر</option><option value="general">عام</option></select></label>
+      <label>الميزانية <input type="text" id="e-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+      <div class="row wrap"><button type="button" id="e-save" class="btn">حفظ</button><button type="button" id="e-delete" class="btn ghost">حذف الفئة</button></div>
+      <p id="e-msg" class="msg" role="status"></p>
+    </details>
+  </section>
+
+  <section class="card" data-view="bank" hidden>
+    <h2>رسائل البنك</h2>
+    <p class="hint">تُقرأ على هاتفك فقط ولا تُرسل لأي مكان. ولا تُسجَّل أي حركة قبل أن تراجعها.</p>
+    <div id="sms-phone" hidden>
+      <label>من آخر
+        <select id="sms-days"><option value="7">أسبوع</option><option value="31" selected>شهر</option><option value="93">3 أشهر</option><option value="366">سنة</option></select>
+      </label>
+      <button type="button" id="sms-read" class="btn wide-block">📩 قراءة رسائل البنك من الهاتف</button>
+    </div>
+    <details>
+      <summary>أو الصق رسالة</summary>
+      <label>نص الرسالة (كل رسالة بسطر) <textarea id="sms-text" rows="4" maxlength="20000"></textarea></label>
+      <button type="button" id="sms-parse" class="btn ghost wide-block">تحليل</button>
+    </details>
+    <p id="sms-msg" class="msg" role="status"></p>
+    <div id="sms-list"></div>
+    <div id="sms-actions" class="row wrap" hidden>
+      <button type="button" id="sms-save" class="btn wide">تسجيل المحدد</button>
+      <button type="button" id="sms-dismiss" class="btn ghost">تجاهل غير المحدد</button>
+    </div>
   </section>
 
   <section class="card" id="form-card" data-view="form" hidden>
@@ -153,6 +259,8 @@
   <section class="card" data-view="reports" hidden>
     <h2>الإحصائيات</h2>
     <div id="stats"></div>
+    <h2>الدخل والمصاريف (6 أشهر)</h2>
+    <div id="six"></div>
     <h2>التقرير الشهري</h2>
     <p class="hint">مجموع ما استلمته وما حوّلته كل شهر، ولكل عملة وحدها.</p>
     <div id="reports"></div>
@@ -226,6 +334,11 @@
 
   <section class="card" data-view="settings" hidden>
     <h2>الإعدادات</h2>
+    <details id="widgets-box">
+      <summary>ودجتس الرئيسية (اختر ورتّب)</summary>
+      <div id="widgets"></div>
+    </details>
+    <p id="android-widgets" class="hint" hidden>ودجت على شاشة الهاتف: اضغط مطولاً على الشاشة، ثم «الأدوات» (Widgets)، ثم «سجل الديون».</p>
     <fieldset id="colors"><legend>لون التطبيق</legend><label><input type="radio" name="pref-color" value="green"><i class="c-green"></i>أخضر</label><label><input type="radio" name="pref-color" value="blue"><i class="c-blue"></i>أزرق</label><label><input type="radio" name="pref-color" value="purple"><i class="c-purple"></i>بنفسجي</label><label><input type="radio" name="pref-color" value="gold"><i class="c-gold"></i>ذهبي</label><label><input type="radio" name="pref-color" value="slate"><i class="c-slate"></i>رمادي</label></fieldset>
     <label>المظهر
       <select id="pref-theme"><option value="auto">حسب الهاتف</option><option value="light">فاتح</option><option value="dark">غامق</option></select>
@@ -304,10 +417,22 @@
 </main>
 <nav id="tabs" aria-label="التنقل السريع">
   <button type="button" data-tab="home" aria-current="page">🏠<span>الرئيسية</span></button>
-  <button type="button" data-tab="entries">📋<span>الحركات</span></button>
+  <button type="button" data-tab="money">💳<span>المصاريف</span></button>
+  <button type="button" data-tab="cats">🗂<span>الفئات</span></button>
+  <button type="button" data-tab="entries">⇄<span>الحوالات</span></button>
   <button type="button" data-tab="reports">📊<span>الإحصائيات</span></button>
   <button type="button" data-tab="settings">⚙️<span>الإعدادات</span></button>
 </nav>
+<dialog id="move-dialog" aria-labelledby="move-title">
+  <div class="dlg-head"><h2 id="move-title"></h2><button type="button" id="mv-close" class="x" aria-label="إغلاق">✕</button></div>
+  <label>المبلغ <input type="text" id="mv-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 12.500"></label>
+  <label>الفئة <select id="mv-cat"></select></label>
+  <label>التفاصيل <input type="text" id="mv-note" autocomplete="off" maxlength="500"></label>
+  <label>التاريخ <input type="date" id="mv-date"></label>
+  <label>العملة <select id="mv-cur"><option value="JOD">دينار أردني</option><option value="USD">دولار</option><option value="SAR">ريال سعودي</option></select></label>
+  <p id="mv-error" class="msg error" role="alert"></p>
+  <button type="button" id="mv-save" class="btn wide-block">حفظ</button>
+</dialog>
 <dialog id="pass-dialog" aria-labelledby="pass-title">
   <h2 id="pass-title">النسخة مشفّرة</h2>
   <form id="pass-form">
@@ -419,6 +544,7 @@
 <script>/*EXPORT*/</script>
 <script>/*CONTACTS*/</script>
 <script>/*LOCK*/</script>
+<script>/*BOOK*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

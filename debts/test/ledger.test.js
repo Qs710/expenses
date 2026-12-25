@@ -156,7 +156,7 @@ test('monthSummary counts only that month; remaining may be negative', () => {
   s = add(s, { amount: '20', date: '2026-12-01' });
   s = add(s, { amount: '150', type: 'out', date: '2026-12-31' });
   s = add(s, { amount: '999', date: '2026-11-30' });
-  assert.deepEqual(L.monthSummary(s, '2026-12'), { salary: 100000, in: 20000, out: 150000, remaining: -30000 });
+  assert.deepEqual(L.monthSummary(s, '2026-12'), { salary: 100000, in: 20000, out: 150000, income: 0, expense: 0, remaining: -30000 });
 });
 
 test('serialize/deserialize round trip, with or without BOM', () => {
