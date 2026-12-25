@@ -28,7 +28,7 @@
   <button type="button" data-go="reports">📊 التقرير الشهري</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
-  <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
+  <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
 </nav>
 <main>
@@ -209,6 +209,11 @@
     <p id="last-backup" class="hint"></p>
     <div class="row wrap">
       <button type="button" id="export-json" class="btn">حفظ نسخة احتياطية</button>
+    </div>
+    <div id="auto-box" hidden>
+      <label class="check"><input type="checkbox" id="auto-on"> نسخ احتياطي تلقائي بعد كل عملية</label>
+      <p class="hint">عند التفعيل اختر مكان الملف مرة واحدة (مثل «التنزيلات» أو Drive)، وبعدها يُحدَّث وحده. الملف غير مشفّر.</p>
+      <p id="auto-status" class="hint"></p>
     </div>
     <label class="file">استرجاع نسخة احتياطية <input type="file" id="import-file" accept=".json,application/json"></label>
     <button type="button" id="undo-import" class="btn ghost" hidden>تراجع عن الاسترجاع</button>

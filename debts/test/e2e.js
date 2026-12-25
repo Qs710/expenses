@@ -161,7 +161,7 @@ test('hamburger menu: side follows device language, one section at a time, back 
 test('Android bridge: export, contacts, WhatsApp go to the native app', async (page) => {
   await page.addInitScript(() => {
     window.calls = [];
-    window.AndroidApp = new Proxy({}, { get: (t, name) => (...args) => window.calls.push([name, ...args]) });
+    window.AndroidApp = new Proxy({}, { get: (t, name) => (...args) => (/^(autoBackup|canBio)/.test(name) ? '' : window.calls.push([name, ...args])) });
   });
   await page.reload();
   await setMonth(page, MONTH);
@@ -692,7 +692,7 @@ test('without the picker API the button is hidden; dialog fits 320px', async (pa
 async function androidBridge(page) {
   await page.addInitScript(() => {
     window.calls = [];
-    window.AndroidApp = new Proxy({}, { get: (t, name) => (...args) => window.calls.push([name, ...args]) });
+    window.AndroidApp = new Proxy({}, { get: (t, name) => (...args) => (/^(autoBackup|canBio)/.test(name) ? '' : window.calls.push([name, ...args])) });
   });
   await page.reload();
 }

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhVkqxqfyCotu7gcDMJCVAxZzHAwKhHR/OCKbsF2lVU=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DAMg1jx+a1xfriIUO/eAjO56VUHspE25A4WGryxzhV8=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-B0uIF/NfxGY1SctwFMYGUEGcc7ACDEhqt6JfhNY/CLk=' 'sha256-VpIN/IM90SiLPAptgIAtCg3kZqM4p8eHd3fY3HE12vY='; style-src 'sha256-uVraF+1uF1qvUlOCK09ePB+VylGTYh1BfDlfG9WcJKk='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhVkqxqfyCotu7gcDMJCVAxZzHAwKhHR/OCKbsF2lVU=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DAMg1jx+a1xfriIUO/eAjO56VUHspE25A4WGryxzhV8=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-B0uIF/NfxGY1SctwFMYGUEGcc7ACDEhqt6JfhNY/CLk=' 'sha256-ZCSY6awKSMKAPpInXL8LChIlt9cqAdETjwAnuFS7zWE='; style-src 'sha256-uVraF+1uF1qvUlOCK09ePB+VylGTYh1BfDlfG9WcJKk='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -171,7 +171,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   <button type="button" data-go="reports">📊 التقرير الشهري</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
-  <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
+  <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
 </nav>
 <main>
@@ -352,6 +352,11 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     <p id="last-backup" class="hint"></p>
     <div class="row wrap">
       <button type="button" id="export-json" class="btn">حفظ نسخة احتياطية</button>
+    </div>
+    <div id="auto-box" hidden>
+      <label class="check"><input type="checkbox" id="auto-on"> نسخ احتياطي تلقائي بعد كل عملية</label>
+      <p class="hint">عند التفعيل اختر مكان الملف مرة واحدة (مثل «التنزيلات» أو Drive)، وبعدها يُحدَّث وحده. الملف غير مشفّر.</p>
+      <p id="auto-status" class="hint"></p>
     </div>
     <label class="file">استرجاع نسخة احتياطية <input type="file" id="import-file" accept=".json,application/json"></label>
     <button type="button" id="undo-import" class="btn ghost" hidden>تراجع عن الاسترجاع</button>
@@ -1940,6 +1945,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     // التراجع عن الاسترجاع يمسح ما أُدخل بعده، فنخفيه عند أول تعديل لاحق
     $('undo-import').hidden = true;
     scheduleSync();
+    autoBackup();
     return '';
   }
 
@@ -2142,6 +2148,57 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     $('salary-msg').textContent = '';
     $('salary-msg').classList.remove('error');
   }
+
+  /* ---------- النسخ التلقائي (أندرويد) ---------- */
+  var AUTO_LAST = KEY + '-auto-last';   // وقت آخر نسخ ناجح
+  var AUTO_FAIL = KEY + '-auto-fail';
+
+  function autoName() { return A && A.autoBackupName ? A.autoBackupName() : ''; }
+
+  // لا نكتب سجلاً فارغاً فوق نسخة سابقة (مثلاً بعد ضياع بيانات التطبيق)
+  function autoBackup() {
+    if (blocked || !autoName()) return;
+    if (!state.entries.length && !state.contacts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    A.autoBackupWrite(L.serialize(state));
+  }
+
+  function renderAuto() {
+    var box = $('auto-box');
+    if (!A || !A.autoBackupName) return;
+    box.hidden = false;
+    var name = autoName(), last = '', failed = false;
+    try { last = localStorage.getItem(AUTO_LAST); failed = !!localStorage.getItem(AUTO_FAIL); } catch (e) { /* لا تخزين */ }
+    $('auto-on').checked = !!name;
+    $('auto-warn').hidden = !(name && failed);
+    $('auto-status').textContent = !name ? '' : failed
+      ? '⚠ آخر نسخ تلقائي فشل. ألغِ التفعيل ثم فعّله واختر المكان من جديد.'
+      : 'الملف: ' + name + (last ? ' — آخر نسخ: ' + last : '');
+    $('auto-status').classList.toggle('owe-t', !!(name && failed));
+  }
+
+  window.onAutoBackupPicked = function () {
+    try { localStorage.removeItem(AUTO_LAST); localStorage.removeItem(AUTO_FAIL); } catch (e) { /* لا تخزين */ }
+    sync();
+    autoBackup();
+    renderAuto();
+  };
+  window.onAutoBackup = function (ok) {
+    try {
+      if (ok) {
+        var d = new Date();
+        localStorage.setItem(AUTO_LAST, today() + ' \u2066' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '\u2069');
+        localStorage.setItem(LAST_BACKUP, today());
+        localStorage.removeItem(AUTO_FAIL);
+      } else localStorage.setItem(AUTO_FAIL, '1');
+    } catch (e) { /* لا تخزين */ }
+    renderAuto();
+  };
+  $('auto-on').addEventListener('change', function () {
+    var want = $('auto-on').checked;
+    if (want) A.autoBackupPick();
+    else A.autoBackupStop();
+    renderAuto(); // تبقى الخانة بدون علامة حتى يختار المكان
+  });
 
   /* ---------- الحركات ---------- */
   // التاريخ الافتراضي داخل الشهر المعروض، لإدخال حركات قديمة بدون أخطاء
@@ -3513,6 +3570,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     return true;
   };
   go('home');
+  renderAuto();
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -3532,6 +3590,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   renderSync();
   syncHealth(false);
   runSync();
+  autoBackup();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
   if (!A && (location.protocol === 'https:' || location.protocol === 'http:')) {

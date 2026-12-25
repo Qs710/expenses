@@ -134,6 +134,7 @@
     // التراجع عن الاسترجاع يمسح ما أُدخل بعده، فنخفيه عند أول تعديل لاحق
     $('undo-import').hidden = true;
     scheduleSync();
+    autoBackup();
     return '';
   }
 
@@ -336,6 +337,57 @@
     $('salary-msg').textContent = '';
     $('salary-msg').classList.remove('error');
   }
+
+  /* ---------- النسخ التلقائي (أندرويد) ---------- */
+  var AUTO_LAST = KEY + '-auto-last';   // وقت آخر نسخ ناجح
+  var AUTO_FAIL = KEY + '-auto-fail';
+
+  function autoName() { return A && A.autoBackupName ? A.autoBackupName() : ''; }
+
+  // لا نكتب سجلاً فارغاً فوق نسخة سابقة (مثلاً بعد ضياع بيانات التطبيق)
+  function autoBackup() {
+    if (blocked || !autoName()) return;
+    if (!state.entries.length && !state.contacts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    A.autoBackupWrite(L.serialize(state));
+  }
+
+  function renderAuto() {
+    var box = $('auto-box');
+    if (!A || !A.autoBackupName) return;
+    box.hidden = false;
+    var name = autoName(), last = '', failed = false;
+    try { last = localStorage.getItem(AUTO_LAST); failed = !!localStorage.getItem(AUTO_FAIL); } catch (e) { /* لا تخزين */ }
+    $('auto-on').checked = !!name;
+    $('auto-warn').hidden = !(name && failed);
+    $('auto-status').textContent = !name ? '' : failed
+      ? '⚠ آخر نسخ تلقائي فشل. ألغِ التفعيل ثم فعّله واختر المكان من جديد.'
+      : 'الملف: ' + name + (last ? ' — آخر نسخ: ' + last : '');
+    $('auto-status').classList.toggle('owe-t', !!(name && failed));
+  }
+
+  window.onAutoBackupPicked = function () {
+    try { localStorage.removeItem(AUTO_LAST); localStorage.removeItem(AUTO_FAIL); } catch (e) { /* لا تخزين */ }
+    sync();
+    autoBackup();
+    renderAuto();
+  };
+  window.onAutoBackup = function (ok) {
+    try {
+      if (ok) {
+        var d = new Date();
+        localStorage.setItem(AUTO_LAST, today() + ' \u2066' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '\u2069');
+        localStorage.setItem(LAST_BACKUP, today());
+        localStorage.removeItem(AUTO_FAIL);
+      } else localStorage.setItem(AUTO_FAIL, '1');
+    } catch (e) { /* لا تخزين */ }
+    renderAuto();
+  };
+  $('auto-on').addEventListener('change', function () {
+    var want = $('auto-on').checked;
+    if (want) A.autoBackupPick();
+    else A.autoBackupStop();
+    renderAuto(); // تبقى الخانة بدون علامة حتى يختار المكان
+  });
 
   /* ---------- الحركات ---------- */
   // التاريخ الافتراضي داخل الشهر المعروض، لإدخال حركات قديمة بدون أخطاء
@@ -1707,6 +1759,7 @@
     return true;
   };
   go('home');
+  renderAuto();
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -1726,6 +1779,7 @@
   renderSync();
   syncHealth(false);
   runSync();
+  autoBackup();
 
   // المانيفست وعامل الخدمة يعملان فقط عبر http وليس من file://
   if (!A && (location.protocol === 'https:' || location.protocol === 'http:')) {

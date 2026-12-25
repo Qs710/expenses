@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.hardware.biometrics.BiometricManager;
@@ -39,12 +40,17 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     // أصل وهمي ثابت: يبقى التخزين نفسه بين التحديثات، ولا يخرج أي طلب له إلى الشبكة
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3;
+    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4;
+    // خيط واحد: الكتابات تصل للملف بترتيبها
+    private static final ExecutorService AUTO_WRITER = Executors.newSingleThreadExecutor();
 
     private WebView web;
     private boolean pageReady, exportedPending;
@@ -167,10 +173,41 @@ public class MainActivity extends Activity {
                         + JSONObject.quote(String.valueOf(c.getString(0))) + "," + JSONObject.quote(String.valueOf(c.getString(1))) + ")", null);
                 }
             }
+        } else if (req == REQ_AUTO) {
+            if (uri != null) keepAutoBackup(uri);
+            web.evaluateJavascript("window.onAutoBackupPicked && window.onAutoBackupPicked()", null);
         } else if (req == REQ_SAVE) {
             if (uri != null) finishSave(uri);
             clearPending();
         }
+    }
+
+    private SharedPreferences autoPrefs() {
+        return getSharedPreferences("auto-backup", MODE_PRIVATE);
+    }
+
+    private void keepAutoBackup(Uri uri) {
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException e) {
+            return; // بدون إذن دائم لا ينفع النسخ التلقائي
+        }
+        String name = "debts-backup-auto.json";
+        try (Cursor c = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
+        } catch (Exception ignored) { }
+        stopAutoBackup();
+        autoPrefs().edit().putString("uri", uri.toString()).putString("name", name).apply();
+    }
+
+    private void stopAutoBackup() {
+        String old = autoPrefs().getString("uri", null);
+        if (old != null) {
+            try {
+                getContentResolver().releasePersistableUriPermission(Uri.parse(old), Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (SecurityException ignored) { }
+        }
+        autoPrefs().edit().clear().apply();
     }
 
     private File pendingDir() {
@@ -330,6 +367,44 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show());
+        }
+
+        @JavascriptInterface public String autoBackupName() {
+            return autoPrefs().getString("name", "");
+        }
+
+        @JavascriptInterface public void autoBackupPick() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "debts-backup-auto.json");
+                try {
+                    startActivityForResult(i, REQ_AUTO);
+                } catch (ActivityNotFoundException e) {
+                    toast("لا يوجد تطبيق ملفات");
+                }
+            });
+        }
+
+        @JavascriptInterface public void autoBackupStop() {
+            stopAutoBackup();
+        }
+
+        // صامت: النتيجة تعود للصفحة وتظهر في شاشة النسخ فقط
+        @JavascriptInterface public void autoBackupWrite(String json) {
+            final String target = autoPrefs().getString("uri", null);
+            if (target == null) return;
+            AUTO_WRITER.execute(() -> {
+                boolean ok = false;
+                try (OutputStream out = getContentResolver().openOutputStream(Uri.parse(target), "wt")) {
+                    out.write(json.getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                    ok = true;
+                } catch (Exception ignored) { }
+                final boolean done = ok;
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) web.evaluateJavascript("window.onAutoBackup && window.onAutoBackup(" + done + ")", null);
+                });
+            });
         }
 
         @JavascriptInterface public boolean canBiometric() {
