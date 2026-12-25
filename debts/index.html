@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhVkqxqfyCotu7gcDMJCVAxZzHAwKhHR/OCKbsF2lVU=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DAMg1jx+a1xfriIUO/eAjO56VUHspE25A4WGryxzhV8=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-B0uIF/NfxGY1SctwFMYGUEGcc7ACDEhqt6JfhNY/CLk=' 'sha256-ZCSY6awKSMKAPpInXL8LChIlt9cqAdETjwAnuFS7zWE='; style-src 'sha256-uVraF+1uF1qvUlOCK09ePB+VylGTYh1BfDlfG9WcJKk='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhVkqxqfyCotu7gcDMJCVAxZzHAwKhHR/OCKbsF2lVU=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DAMg1jx+a1xfriIUO/eAjO56VUHspE25A4WGryxzhV8=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-B0uIF/NfxGY1SctwFMYGUEGcc7ACDEhqt6JfhNY/CLk=' 'sha256-MWLFlf2j4OlT4otZUtDbqreN9pcN1EeAuE+i6FRef/o='; style-src 'sha256-uVraF+1uF1qvUlOCK09ePB+VylGTYh1BfDlfG9WcJKk='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -173,6 +173,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
+  <button type="button" data-go="about">ℹ️ حول التطبيق</button>
 </nav>
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
@@ -344,6 +345,17 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
       </select>
     </label></div>
     <p id="lock-note" class="msg" role="status"></p>
+  </section>
+
+  <section class="card" data-view="about" hidden>
+    <h2>حول التطبيق</h2>
+    <p>سجل الديون</p>
+    <p>رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
+    <div class="row wrap">
+      <button type="button" id="update-check" class="btn">البحث عن تحديثات</button>
+      <a id="update-get" class="btn ghost" hidden rel="noopener noreferrer">تنزيل التحديث</a>
+    </div>
+    <p id="update-msg" class="msg" role="status"></p>
   </section>
 
   <section class="card" data-view="backup" hidden>
@@ -2198,6 +2210,33 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     if (want) A.autoBackupPick();
     else A.autoBackupStop();
     renderAuto(); // تبقى الخانة بدون علامة حتى يختار المكان
+  });
+
+  /* ---------- حول التطبيق ---------- */
+  var VERSION = +'8';
+  var SITE = 'https://qs710.github.io/expenses/debts/';
+  $('about-version').textContent = '1.' + VERSION;
+  // لا اتصال إلا بضغطة المستخدم
+  $('update-check').addEventListener('click', function () {
+    var button = $('update-check'), msg = $('update-msg'), get = $('update-get');
+    var say = function (text, isError) { msg.textContent = text; msg.classList.toggle('error', !!isError); };
+    button.disabled = true;
+    get.hidden = true;
+    say('جارٍ البحث…');
+    fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (latest) {
+      var code = latest && latest.code;
+      if (!Number.isInteger(code) || code < 1 || code > 100000) throw new Error('bad');
+      if (code <= VERSION) { say('عندك أحدث إصدار.'); return; }
+      say('يوجد إصدار أحدث: 1.' + code + (A ? '. نزّله وثبّته فوق الحالي بدون حذف التطبيق.' : '. أعد تحميل الصفحة.'));
+      get.hidden = false;
+      get.textContent = A ? 'تنزيل التحديث' : 'إعادة التحميل';
+      get.href = A ? SITE + 'debts.apk' : location.pathname;
+    }).catch(function () {
+      say('تعذّر البحث. تأكد من الإنترنت وحاول مرة ثانية.', true);
+    }).then(function () { button.disabled = false; });
   });
 
   /* ---------- الحركات ---------- */

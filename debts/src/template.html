@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src /*SCRIPT_HASHES*/; style-src /*STYLE_HASH*/; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src /*SCRIPT_HASHES*/; style-src /*STYLE_HASH*/; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -30,6 +30,7 @@
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
+  <button type="button" data-go="about">ℹ️ حول التطبيق</button>
 </nav>
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
@@ -201,6 +202,17 @@
       </select>
     </label></div>
     <p id="lock-note" class="msg" role="status"></p>
+  </section>
+
+  <section class="card" data-view="about" hidden>
+    <h2>حول التطبيق</h2>
+    <p>سجل الديون</p>
+    <p>رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
+    <div class="row wrap">
+      <button type="button" id="update-check" class="btn">البحث عن تحديثات</button>
+      <a id="update-get" class="btn ghost" hidden rel="noopener noreferrer">تنزيل التحديث</a>
+    </div>
+    <p id="update-msg" class="msg" role="status"></p>
   </section>
 
   <section class="card" data-view="backup" hidden>

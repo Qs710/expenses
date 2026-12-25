@@ -12,6 +12,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath -m "$1")
 w=$(mktemp -d)
 trap 'rm -rf "$w"' EXIT
+grep -q "\"code\":$VERSION_CODE," "$here/../version.json" || { echo "VERSION_CODE must match version.json" >&2; exit 1; }
 node "$here/../build.js"
 mkdir -p "$w/assets" "$w/classes" "$w/gen"
 cp "$here/../index.html" "$w/assets/"

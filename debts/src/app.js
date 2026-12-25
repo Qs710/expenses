@@ -389,6 +389,33 @@
     renderAuto(); // تبقى الخانة بدون علامة حتى يختار المكان
   });
 
+  /* ---------- حول التطبيق ---------- */
+  var VERSION = +'__VERSION_CODE__';
+  var SITE = 'https://qs710.github.io/expenses/debts/';
+  $('about-version').textContent = '1.' + VERSION;
+  // لا اتصال إلا بضغطة المستخدم
+  $('update-check').addEventListener('click', function () {
+    var button = $('update-check'), msg = $('update-msg'), get = $('update-get');
+    var say = function (text, isError) { msg.textContent = text; msg.classList.toggle('error', !!isError); };
+    button.disabled = true;
+    get.hidden = true;
+    say('جارٍ البحث…');
+    fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (latest) {
+      var code = latest && latest.code;
+      if (!Number.isInteger(code) || code < 1 || code > 100000) throw new Error('bad');
+      if (code <= VERSION) { say('عندك أحدث إصدار.'); return; }
+      say('يوجد إصدار أحدث: 1.' + code + (A ? '. نزّله وثبّته فوق الحالي بدون حذف التطبيق.' : '. أعد تحميل الصفحة.'));
+      get.hidden = false;
+      get.textContent = A ? 'تنزيل التحديث' : 'إعادة التحميل';
+      get.href = A ? SITE + 'debts.apk' : location.pathname;
+    }).catch(function () {
+      say('تعذّر البحث. تأكد من الإنترنت وحاول مرة ثانية.', true);
+    }).then(function () { button.disabled = false; });
+  });
+
   /* ---------- الحركات ---------- */
   // التاريخ الافتراضي داخل الشهر المعروض، لإدخال حركات قديمة بدون أخطاء
   function defaultDate() {

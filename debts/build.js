@@ -14,7 +14,9 @@ const sync = inline('sync.js', 'script');
 const exporter = inline('export.js', 'script');
 const contacts = inline('contacts.js', 'script');
 const lock = inline('lock.js', 'script');
-const app = inline('app.js', 'script');
+// رقم الإصدار من version.json: يُنشر مع الموقع ويقارن به زر «البحث عن تحديثات»
+const version = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
+const app = inline('app.js', 'script').replace('__VERSION_CODE__', String(Number(version.code)));
 
 const parts = {
   '/*STYLE_HASH*/': hash(style),
