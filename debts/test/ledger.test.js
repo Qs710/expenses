@@ -278,3 +278,13 @@ test('القص لا يشطر الإيموجي', () => {
   assert.strictEqual(L.cut('ab😀', 3), 'ab');
   assert.doesNotThrow(() => encodeURIComponent(L.cut('x'.repeat(99) + '😀', 100)));
 });
+
+test('أيام التأخير من بداية الدين أو آخر دفعة', () => {
+  let s = L.addEntry(L.emptyState(), { type: 'out', person: 'سالم', amount: '100', date: '2026-10-01' }).state;
+  const k = L.nameKey('سالم');
+  assert.strictEqual(L.overdueDays(s, k, '2026-10-31'), 30);
+  s = L.addEntry(s, { type: 'in', person: 'سالم', amount: '40', date: '2026-10-21' }).state;
+  assert.strictEqual(L.overdueDays(s, k, '2026-10-31'), 10);
+  s = L.addEntry(s, { type: 'in', person: 'سالم', amount: '60', date: '2026-10-22' }).state;
+  assert.strictEqual(L.overdueDays(s, k, '2026-10-31'), 0);
+});

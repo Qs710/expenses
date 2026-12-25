@@ -55,6 +55,7 @@
   // الأرقام دائماً من اليسار لليمين حتى تبقى إشارة السالب في مكانها
   function num(fils, cls) {
     var b = el('bdi', cls, L.formatAmount(fils));
+    b.classList.add('money'); // يُخفى بزر العين
     b.dir = 'ltr';
     return b;
   }
@@ -65,6 +66,28 @@
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
   var month = today().slice(0, 7);
+
+  /* ---------- تفضيلات خاصة بهذا الجهاز ---------- */
+  var PREFS = KEY + '-prefs';
+  function prefs() {
+    var p;
+    try { p = JSON.parse(localStorage.getItem(PREFS)); } catch (e) { p = null; }
+    p = p && typeof p === 'object' ? p : {};
+    return {
+      hide: p.hide === true,
+      secure: p.secure === true,
+      theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
+      sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
+      late: p.late > 0 && p.late <= 3650 ? Math.round(p.late) : 30,
+      head: typeof p.head === 'string' ? p.head.slice(0, 120) : '',
+      foot: typeof p.foot === 'string' ? p.foot.slice(0, 120) : ''
+    };
+  }
+  function setPref(name, value) {
+    var p = prefs();
+    p[name] = value;
+    try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch (e) { /* لا تخزين */ }
+  }
 
   function showAlert(text, withDownload, withFresh) {
     $('alert-text').textContent = text;
@@ -206,6 +229,17 @@
     box.replaceChildren();
     options.replaceChildren();
     if (!list.length) box.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
+    var pref = prefs(), days = {}, last = {};
+    list.forEach(function (p) { days[p.key] = L.overdueDays(state, p.key, today()); });
+    state.entries.forEach(function (e) {
+      var k = L.nameKey(e.person);
+      if (!last[k] || e.date > last[k]) last[k] = e.date;
+    });
+    if (pref.sort === 'name') list.sort(function (a, b) { return a.person.localeCompare(b.person, 'ar'); });
+    else if (pref.sort === 'recent') list.sort(function (a, b) { return last[a.key] < last[b.key] ? 1 : last[a.key] > last[b.key] ? -1 : 0; });
+    else if (pref.sort === 'late') list.sort(function (a, b) { return days[b.key] - days[a.key]; });
+    $('acc-sort').value = pref.sort;
+    $('acc-sort').hidden = list.length < 2;
     list.forEach(function (p) {
       var row = el('button', 'person');
       row.type = 'button';
@@ -213,6 +247,7 @@
       row.dataset.initial = Array.from(p.person)[0];
       var who = el('span', 'who');
       who.append(el('bdi', 'name', p.person), el('span', 'count', p.count === 1 ? 'حركة واحدة' : p.count === 2 ? 'حركتان' : p.count + (p.count <= 10 ? ' حركات' : ' حركة')));
+      if (days[p.key] > pref.late) who.append(el('span', 'late', 'متأخر ' + days[p.key] + ' يوم'));
       row.append(who, balancesNode(p));
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
@@ -844,7 +879,57 @@
   }
 
   /* ---------- التقرير الشهري ---------- */
+  function svg(tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  function legend(cls, label, fils) {
+    var line = el('div', 'legend');
+    line.append(el('span', 'dot ' + cls), label + ' ', num(fils));
+    return line;
+  }
+  function renderStats() {
+    var box = $('stats');
+    box.replaceChildren();
+    if (!state.entries.length) return;
+    var t = L.totals(state), sum = t.owedToMe + t.iOwe;
+    if (sum) {
+      var part = Math.round(t.owedToMe / sum * 1000) / 10;
+      var ring = svg('svg', { viewBox: '0 0 42 42', class: 'donut', role: 'img', 'aria-label': 'إلي عند الناس ' + part + ' بالمئة' });
+      ring.append(svg('circle', { cx: 21, cy: 21, r: 15.915, class: 's-owe' }),
+        svg('circle', { cx: 21, cy: 21, r: 15.915, class: 's-owed', 'stroke-dasharray': part + ' ' + (100 - part), 'stroke-dashoffset': 25 }));
+      box.append(ring);
+    }
+    box.append(legend('owed', 'إلي عند الناس', t.owedToMe), legend('owe', 'عليّ للناس', t.iOwe));
+    var months = [], y = +month.slice(0, 4), m = +month.slice(5, 7), i;
+    for (i = 0; i < 6; i++) {
+      months.unshift(y + '-' + pad(m));
+      if (!--m) { m = 12; y--; }
+    }
+    var data = months.map(function (x) { return L.monthSummary(state, x); });
+    var max = Math.max.apply(null, data.map(function (d) { return Math.max(d.in, d.out); }));
+    box.append(el('h3', '', 'آخر 6 أشهر (دينار)'));
+    var chart = svg('svg', { viewBox: '0 0 300 120', class: 'bars', role: 'img', 'aria-label': 'استلمت وحوّلت لكل شهر' });
+    data.forEach(function (d, n) {
+      // الأقدم على اليمين مثل اتجاه القراءة
+      var x = 300 - (n + 1) * 50;
+      [['in', 's-owe', 27], ['out', 's-owed', 8]].forEach(function (k) {
+        var h = max ? Math.round(d[k[0]] / max * 96) : 0;
+        chart.append(svg('rect', { x: x + k[2], y: 100 - h, width: 15, height: h, class: k[1] }));
+      });
+      var label = svg('text', { x: x + 25, y: 114, 'text-anchor': 'middle' });
+      label.textContent = months[n].slice(5);
+      chart.append(label);
+    });
+    box.append(chart);
+    var key = el('div', 'legend');
+    key.append(el('span', 'dot owe'), 'استلمت ', el('span', 'dot owed'), 'حوّلت');
+    box.append(key);
+  }
+
   function renderReports() {
+    renderStats();
     var box = $('reports');
     var rows = L.monthlyTotals(state);
     box.replaceChildren();
@@ -858,6 +943,40 @@
       row.append(top, line);
       box.append(row);
     });
+  }
+
+  function applyPrefs() {
+    var p = prefs();
+    var root = document.documentElement;
+    if (p.theme === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', p.theme);
+    root.classList.toggle('hide-amounts', p.hide);
+    $('eye').setAttribute('aria-pressed', String(p.hide));
+    $('eye').textContent = p.hide ? '🙈' : '👁';
+    $('pref-theme').value = p.theme;
+    $('pref-late').value = p.late;
+    $('pref-head').value = p.head;
+    $('pref-foot').value = p.foot;
+    $('pref-secure').checked = p.secure;
+    $('pref-secure-row').hidden = !(A && A.setSecure);
+  }
+  $('eye').addEventListener('click', function () { setPref('hide', !prefs().hide); applyPrefs(); });
+  $('acc-sort').addEventListener('change', function () { setPref('sort', $('acc-sort').value); renderPeople(); });
+  [['pref-theme', 'theme'], ['pref-head', 'head'], ['pref-foot', 'foot']].forEach(function (pair) {
+    $(pair[0]).addEventListener('change', function () { setPref(pair[1], $(pair[0]).value); applyPrefs(); });
+  });
+  $('pref-late').addEventListener('change', function () { setPref('late', +$('pref-late').value); applyPrefs(); renderPeople(); });
+  $('pref-secure').addEventListener('change', function () { setPref('secure', $('pref-secure').checked);
+    if (A && A.setSecure) A.setSecure($('pref-secure').checked);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
+    b.addEventListener('click', function () { document.querySelector('#menu [data-go="' + b.dataset.tab + '"]').click(); });
+  });
+  // رأس وتذييل المستخدم على ملفات PDF والصور
+  function decorate(data) {
+    var p = prefs();
+    if (data) { data.head = p.head; data.foot = p.foot; }
+    return data;
   }
 
   $('quick-open').addEventListener('click', function () { openQuick(); });
@@ -1096,7 +1215,7 @@
     var msg = $('export-msg');
     msg.classList.remove('error');
     var scope = $('export-scope').value === 'month' ? month : null;
-    var data = corrupt ? null : build(X.report(state, scope));
+    var data = corrupt ? null : build(decorate(X.report(state, scope)));
     if (!data) {
       msg.textContent = corrupt ? 'البيانات الحالية تالفة، لا يمكن تصديرها.' : 'التقرير أطول من أن يكون صورة. اختر PDF أو إكسل.';
       msg.classList.add('error');
@@ -1383,7 +1502,7 @@
     if (!p || corrupt) { render(); return; }
     var unsaved = unsavedPhone(p);
     if (unsaved) { waMsg('wa-send-msg', unsaved, true); return; }
-    var data = build(waStatement());
+    var data = build(decorate(waStatement()));
     if (!data) { waMsg('wa-send-msg', 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
     var name = statementName(p.person, ext);
     if (A) {
@@ -1847,6 +1966,10 @@
       if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
+      if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
     setMenu(false);
     window.scrollTo(0, 0);
   }
@@ -1891,6 +2014,7 @@
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
+  applyPrefs();
   $('month').value = month;
   resetForm();
   resetSalaryForm();

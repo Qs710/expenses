@@ -17,6 +17,7 @@
 <header>
   <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
   <h1>سجل الديون</h1>
+  <button type="button" id="eye" aria-label="إخفاء المبالغ">👁</button>
   <label class="month"><span class="sr">الشهر</span> <input type="month" id="month"></label>
 </header>
 <div id="menu-shade" hidden></div>
@@ -24,12 +25,13 @@
   <button type="button" data-go="home">🏠 الرئيسية</button>
   <button type="button" data-go="form">📝 إضافة مع رقم واتساب</button>
   <button type="button" data-go="entries">📋 الحركات</button>
-  <button type="button" data-go="reports">📊 التقرير الشهري</button>
+  <button type="button" data-go="reports">📊 الإحصائيات</button>
   <button type="button" data-go="salary">💵 الراتب</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
   <hr>
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
+  <button type="button" data-go="settings">⚙️ الإعدادات</button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
   <button type="button" data-go="about">ℹ️ حول التطبيق</button>
 </nav>
@@ -66,6 +68,7 @@
   <section class="card" data-view="home">
     <h2>الحسابات</h2>
     <input type="search" id="acc-search" placeholder="🔍 ابحث عن حساب" aria-label="بحث عن حساب" hidden>
+    <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
     <div id="people"></div>
     <p id="first-hint" class="empty" hidden>اضغط «➕ إضافة» لتسجّل أول مبلغ.</p>
     <button type="button" id="quick-open" class="btn fab">➕ إضافة</button>
@@ -140,6 +143,8 @@
   </section>
 
   <section class="card" data-view="reports" hidden>
+    <h2>الإحصائيات</h2>
+    <div id="stats"></div>
     <h2>التقرير الشهري</h2>
     <p class="hint">مجموع ما استلمته وما حوّلته كل شهر، ولكل عملة وحدها.</p>
     <div id="reports"></div>
@@ -192,6 +197,17 @@
       <button type="button" id="export-png" class="btn">صورة</button>
     </div>
     <p id="export-msg" class="msg" role="status"></p>
+  </section>
+
+  <section class="card" data-view="settings" hidden>
+    <h2>الإعدادات</h2>
+    <label>المظهر
+      <select id="pref-theme"><option value="auto">حسب الهاتف</option><option value="light">فاتح</option><option value="dark">غامق</option></select>
+    </label>
+    <label>اعتبار الحساب متأخراً بعد (يوم) <input type="number" id="pref-late" min="1" max="3650" inputmode="numeric"></label>
+    <label class="check" id="pref-secure-row" hidden><input type="checkbox" id="pref-secure"> شاشة خاصة: إخفاء التطبيق من «الأخيرة» ومنع لقطات الشاشة</label>
+    <label>سطر أعلى ملف PDF والصورة <input type="text" id="pref-head" maxlength="120" placeholder="مثال: اسمك أو اسم المحل"></label>
+    <label>سطر أسفل الملف <input type="text" id="pref-foot" maxlength="120" placeholder="مثال: رقم هاتفك"></label>
   </section>
 
   <section class="card" data-view="lock" hidden>
@@ -248,6 +264,12 @@
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<nav id="tabs" aria-label="التنقل السريع">
+  <button type="button" data-tab="home" aria-current="page">🏠<span>الرئيسية</span></button>
+  <button type="button" data-tab="entries">📋<span>الحركات</span></button>
+  <button type="button" data-tab="reports">📊<span>الإحصائيات</span></button>
+  <button type="button" data-tab="settings">⚙️<span>الإعدادات</span></button>
+</nav>
 <dialog id="lock-dialog" aria-labelledby="lock-title">
   <h2 id="lock-title" tabindex="-1" autofocus>التطبيق مقفل</h2>
   <div id="lock-pin-box">

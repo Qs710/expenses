@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) pendingSave = state.getString("pendingSave");
+        applySecure(getSharedPreferences("screen", MODE_PRIVATE).getBoolean("secure", false));
         web = new WebView(this);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0F766E);
@@ -160,6 +161,11 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         web.getSettings().setTextZoom(Math.round(c.fontScale * 100));
+    }
+
+    private void applySecure(boolean on) {
+        if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
     }
 
     private void biometricResult(boolean ok) {
@@ -379,6 +385,11 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show()));
+        }
+
+        @JavascriptInterface public void setSecure(boolean on) {
+            getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("secure", on).apply();
+            runOnUiThread(() -> applySecure(on));
         }
 
         @JavascriptInterface public double uptime() {

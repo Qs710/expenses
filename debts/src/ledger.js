@@ -194,6 +194,21 @@
     });
   }
 
+  // أيام مرّت على دين «إلي» بلا دفعة: من بدايته أو من آخر دفعة منه. 0 = لا دين عليه
+  function overdueDays(state, key, today) {
+    var run = {}, since = {};
+    state.entries.filter(function (e) { return nameKey(e.person) === key; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
+      .forEach(function (e) {
+        var c = e.cur || 'JOD';
+        run[c] = (run[c] || 0) + (e.type === 'in' ? e.amount : -e.amount);
+        if (run[c] >= 0) delete since[c];
+        else if (!since[c] || e.type === 'in') since[c] = e.date;
+      });
+    var day = function (d) { return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 86400000; };
+    return Object.keys(since).reduce(function (max, c) { return Math.max(max, day(today) - day(since[c])); }, 0);
+  }
+
   // [العملة، {in,out,balance}] لكل عملة استُعملت مع الشخص؛ الدينار أولاً
   function currenciesOf(p) {
     var list = OTHER.filter(function (c) { return p.cur[c]; }).map(function (c) { return [c, p.cur[c]]; });
@@ -521,6 +536,7 @@
 
   return {
     cut: cut,
+    overdueDays: overdueDays,
     parseAmount: parseAmount,
     formatAmount: formatAmount,
     normalizeName: normalizeName,

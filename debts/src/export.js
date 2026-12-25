@@ -208,6 +208,11 @@
     var out = [];
     var row = function (cells, style) { out.push({ cells: cells, style: style || '' }); };
     var money = function (f) { return L.formatAmount(f); };
+    var foot = function () {
+      if (r.foot) row([[r.foot, W - M, W - 2 * M]]);
+      return out;
+    };
+    if (r.head) row([[r.head, W - M, W - 2 * M]], 'head');
     row([[r.title, W - M, W - 2 * M]], 'title');
     if (r.kind === 'statement') {
       if (r.asOf) row([[asOfText(r), W - M, W - 2 * M]]);
@@ -220,7 +225,7 @@
       };
       row(cols(['التاريخ', 'البيان', 'المبلغ', 'ملاحظة']), 'bold');
       r.entries.forEach(function (e) { row(cols([e.date, e.type, money(e.amount), e.note, true])); });
-      return out;
+      return foot();
     }
     r.summary.forEach(function (s) { row([[s[0], W - M, 600], [money(s[1]), 480, 420, true]]); });
     row([['الأرصدة (كل الأشهر)', W - M, 600]], 'head');
@@ -232,7 +237,7 @@
       row([[e.date, W - M, 180, true], [e.type, 980, 110], [e.person, 850, 280], [money(e.amount), 550, 200, true], [e.note, 330, 270]]);
     });
     if (!r.entries.length) row([['لا توجد حركات.', W - M, 600]]);
-    return out;
+    return foot();
   }
 
   // يلف النص على أسطر بدل قطعه؛ الكلمة الأطول من العرض تُقسم
