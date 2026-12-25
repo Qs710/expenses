@@ -13,22 +13,24 @@ const ledger = inline('ledger.js', 'script');
 const sync = inline('sync.js', 'script');
 const exporter = inline('export.js', 'script');
 const contacts = inline('contacts.js', 'script');
+const lock = inline('lock.js', 'script');
 const app = inline('app.js', 'script');
 
 const parts = {
   '/*STYLE_HASH*/': hash(style),
-  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(sync) + ' ' + hash(exporter) + ' ' + hash(contacts) + ' ' + hash(app),
+  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(sync) + ' ' + hash(exporter) + ' ' + hash(contacts) + ' ' + hash(lock) + ' ' + hash(app),
   '/*STYLE*/': style,
   '/*LEDGER*/': ledger,
   '/*SYNC*/': sync,
   '/*EXPORT*/': exporter,
   '/*CONTACTS*/': contacts,
+  '/*LOCK*/': lock,
   '/*APP*/': app
 };
 let html = read('template.html');
 for (const key of Object.keys(parts)) {
   if (!html.includes(key)) throw new Error('missing placeholder ' + key);
 }
-html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|SYNC|EXPORT|CONTACTS|APP)\*\//g, m => parts[m]);
+html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|SYNC|EXPORT|CONTACTS|LOCK|APP)\*\//g, m => parts[m]);
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('index.html', Buffer.byteLength(html), 'bytes');

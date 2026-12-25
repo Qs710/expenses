@@ -1696,6 +1696,7 @@
   });
   // زر الرجوع في أندرويد: true إذا استهلكناه
   window.appBack = function () {
+    if (window.Lock && window.Lock.locked()) return false; // لا شيء يُغلق والتطبيق مقفل
     // نافذة اختيار جهة الاتصال تفتح فوق نافذة واتساب، فتُغلق أولاً
     var dialog = document.querySelector('#pick-dialog[open]') || document.querySelector('dialog[open]');
     if (dialog) dialog.close();

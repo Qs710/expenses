@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- الإنترنت للمزامنة فقط. لا صلاحية جهات اتصال: المنتقي يعطينا الجهة المختارة وحدها -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application android:label="سجل الديون" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:supportsRtl="true" android:theme="@style/App">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"

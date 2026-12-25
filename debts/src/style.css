@@ -127,3 +127,17 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;border-radius:10px;
 .curs label{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;color:var(--ink)}
 .curs input{width:20px;height:20px;min-height:20px;margin:0}
 #quick-dialog .btn small{display:block;font-size:12px;font-weight:400}
+
+/* القفل */
+html.locked body>:not(#lock-dialog){visibility:hidden}
+#lock-dialog{width:min(340px,calc(100% - 20px));text-align:center}
+html.locked #lock-dialog::backdrop{background:var(--bg)}
+#lock-pin{text-align:center;font-size:24px;letter-spacing:6px}
+.wide-block{display:block;width:100%;margin-top:8px}
+#lock-grid{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(270px,100%);aspect-ratio:1;height:270px;margin:0 auto 10px;touch-action:none;user-select:none}
+#lock-grid svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none}
+#lock-line{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+#lock-grid button{background:none;border:0;padding:0;border-radius:50%;margin:14px;display:flex;align-items:center;justify-content:center}
+#lock-grid button::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--mut)}
+#lock-grid button.on::after{background:var(--acc);width:26px;height:26px}
+#lock-title:focus{outline:none}

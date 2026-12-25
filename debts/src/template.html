@@ -29,6 +29,7 @@
   <button type="button" data-go="export">📤 تصدير تقرير</button>
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي</button>
+  <button type="button" data-go="lock">🔒 قفل التطبيق</button>
 </nav>
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
@@ -181,6 +182,27 @@
     <p id="export-msg" class="msg" role="status"></p>
   </section>
 
+  <section class="card" data-view="lock" hidden>
+    <h2>قفل التطبيق</h2>
+    <p class="hint">يمنع فتح التطبيق بدون رمز. لا يشفّر البيانات ولا النسخ الاحتياطية. إذا نسيت الرمز لا يمكن استرجاعه، فاحفظ نسخة احتياطية.</p>
+    <p id="lock-state" class="msg"></p>
+    <div class="row wrap">
+      <button type="button" id="lock-set-pin" class="btn">رمز سري</button>
+      <button type="button" id="lock-set-pattern" class="btn">نمط</button>
+      <button type="button" id="lock-now" class="btn ghost">اقفل الآن</button>
+      <button type="button" id="lock-off" class="btn ghost">إلغاء القفل</button>
+    </div>
+    <div id="lock-bio-row"><label class="check"><input type="checkbox" id="lock-use-bio"> افتح بالبصمة</label></div>
+    <div id="lock-after-row"><label>يقفل بعد الخروج من التطبيق
+      <select id="lock-after">
+        <option value="0">فوراً</option>
+        <option value="60">بعد دقيقة</option>
+        <option value="300">بعد 5 دقائق</option>
+      </select>
+    </label></div>
+    <p id="lock-note" class="msg" role="status"></p>
+  </section>
+
   <section class="card" data-view="backup" hidden>
     <h2>النسخ الاحتياطي</h2>
     <p class="hint">بياناتك محفوظة على هذا الجهاز بدون تشفير. نزّل نسخة احتياطية (JSON) كل أسبوع. على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً ثم أدخل بياناتك.</p>
@@ -194,6 +216,28 @@
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="lock-dialog" aria-labelledby="lock-title">
+  <h2 id="lock-title" tabindex="-1" autofocus>التطبيق مقفل</h2>
+  <div id="lock-pin-box">
+    <form id="lock-form">
+      <label>الرمز السري <input type="password" id="lock-pin" inputmode="numeric" autocomplete="off" maxlength="8" dir="ltr"></label>
+      <button type="submit" class="btn wide-block">تم</button>
+    </form>
+  </div>
+  <div id="lock-pattern-box">
+    <div id="lock-grid" dir="ltr">
+      <svg viewBox="0 0 300 300" aria-hidden="true"><polyline id="lock-line" points=""/></svg>
+      <button type="button" data-dot="0" aria-label="نقطة 1"></button><button type="button" data-dot="1" aria-label="نقطة 2"></button><button type="button" data-dot="2" aria-label="نقطة 3"></button>
+      <button type="button" data-dot="3" aria-label="نقطة 4"></button><button type="button" data-dot="4" aria-label="نقطة 5"></button><button type="button" data-dot="5" aria-label="نقطة 6"></button>
+      <button type="button" data-dot="6" aria-label="نقطة 7"></button><button type="button" data-dot="7" aria-label="نقطة 8"></button><button type="button" data-dot="8" aria-label="نقطة 9"></button>
+    </div>
+    <div class="row"><button type="button" id="lock-done" class="btn wide">تم</button><button type="button" id="lock-clear" class="btn ghost">مسح</button></div>
+  </div>
+  <p id="lock-msg" class="msg" role="status"></p>
+  <button type="button" id="lock-bio" class="btn ghost wide-block">استعمل البصمة</button>
+  <button type="button" id="lock-cancel" class="btn ghost wide-block">إلغاء</button>
+  <p id="lock-forgot" class="hint">نسيت الرمز؟ لا يمكن استرجاعه. امسح بيانات التطبيق من إعدادات الهاتف ثم استرجع نسخة احتياطية أو اربط المزامنة برمزها.</p>
+</dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
   <div class="dlg-head"><h2 id="quick-title">إضافة مبلغ</h2><button type="button" id="q-close" class="btn ghost">إغلاق</button></div>
   <label>اسم الحساب <input type="text" id="q-person" list="people-list" autocomplete="off" maxlength="100"></label>
@@ -273,6 +317,7 @@
 <script>/*SYNC*/</script>
 <script>/*EXPORT*/</script>
 <script>/*CONTACTS*/</script>
+<script>/*LOCK*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

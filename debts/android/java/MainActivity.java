@@ -6,9 +6,13 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.fingerprint.FingerprintManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.provider.ContactsContract;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
@@ -138,6 +142,10 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         web.getSettings().setTextZoom(Math.round(c.fontScale * 100));
+    }
+
+    private void biometricResult(boolean ok) {
+        web.evaluateJavascript("window.onBiometric && window.onBiometric(" + ok + ")", null);
     }
 
     @Override public void onBackPressed() {
@@ -322,6 +330,36 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show());
+        }
+
+        @JavascriptInterface public boolean canBiometric() {
+            if (Build.VERSION.SDK_INT >= 29) {
+                BiometricManager m = getSystemService(BiometricManager.class);
+                return m != null && m.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                FingerprintManager f = getSystemService(FingerprintManager.class);
+                return f != null && f.isHardwareDetected() && f.hasEnrolledFingerprints();
+            }
+            return false;
+        }
+
+        @JavascriptInterface public void biometric() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT < 28) { biometricResult(false); return; }
+                try {
+                    new BiometricPrompt.Builder(MainActivity.this)
+                        .setTitle("سجل الديون")
+                        .setNegativeButton("استعمل الرمز", getMainExecutor(), (d, w) -> biometricResult(false))
+                        .build()
+                        .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { biometricResult(true); }
+                            @Override public void onAuthenticationError(int code, CharSequence text) { biometricResult(false); }
+                        });
+                } catch (RuntimeException e) {
+                    biometricResult(false);
+                }
+            });
         }
 
         @JavascriptInterface public void pickContact() {
