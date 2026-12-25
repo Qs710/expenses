@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhVkqxqfyCotu7gcDMJCVAxZzHAwKhHR/OCKbsF2lVU=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DAMg1jx+a1xfriIUO/eAjO56VUHspE25A4WGryxzhV8=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-B0uIF/NfxGY1SctwFMYGUEGcc7ACDEhqt6JfhNY/CLk=' 'sha256-MWLFlf2j4OlT4otZUtDbqreN9pcN1EeAuE+i6FRef/o='; style-src 'sha256-uVraF+1uF1qvUlOCK09ePB+VylGTYh1BfDlfG9WcJKk='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bhVkqxqfyCotu7gcDMJCVAxZzHAwKhHR/OCKbsF2lVU=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DAMg1jx+a1xfriIUO/eAjO56VUHspE25A4WGryxzhV8=' 'sha256-myUUI2eCrXYYLob1sIksl+Q6chr97rSqm/dY41iNnVQ=' 'sha256-B0uIF/NfxGY1SctwFMYGUEGcc7ACDEhqt6JfhNY/CLk=' 'sha256-GRmZ40/08L0Dg1WiRTYW9GvQduFeuD1ylVwFWSWZebM='; style-src 'sha256-INGMpuQeQgZkBmM8YHtIEDW2tEZWZ4HNruX9XsK0+wM='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -29,8 +29,6 @@ main{max-width:640px;margin:0 auto;padding:12px 12px 48px}
 .stat{grid-column:span 2;padding:8px 10px;min-width:0;text-align:center}
 .stat span,.stat small{display:block;color:var(--mut);font-size:13px}
 .stat strong{display:block;font-size:17px;overflow-wrap:anywhere}
-@media (max-width:479px){.stat:not(.main):not(.owe):not(.owed){grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}}
-@media (max-width:359px){.stat.owe,.stat.owed{grid-column:1/-1}}
 .stat.main{grid-column:1/-1;background:var(--accl);border-color:var(--acc)}
 .stat.main strong{font-size:clamp(22px,8vw,34px);color:var(--acc)}
 .stat.main strong.neg{color:var(--red)}
@@ -154,6 +152,36 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
 #lock-grid button::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--mut)}
 #lock-grid button.on::after{background:var(--acc);width:26px;height:26px}
 #lock-title:focus{outline:none}
+
+/* تبسيط الواجهة */
+.summary{gap:6px}
+.stat strong{font-size:clamp(14px,4.2vw,17px)}
+#people .person-row:first-child{border-top:0}
+.person{justify-content:flex-start;flex-wrap:nowrap;padding:10px 0}
+.person::before{content:attr(data-initial);flex:none;width:40px;height:40px;border-radius:50%;background:var(--accl);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.person .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.person .who .name{flex:none}
+.count{background:none;padding:0;min-width:0;text-align:start;color:var(--mut);font-weight:400;font-size:12px}
+.wa,.wa.linked{width:44px;min-width:44px;padding:0;border-radius:50%;font-size:18px;background:none;border:1px solid var(--line)}
+.wa.linked{border-color:#15803d;background:#15803d22}
+.fab{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:4;min-height:54px;border-radius:99px;padding:8px 36px;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+main{padding-bottom:96px}
+.link{background:none;border:0;color:var(--acc);padding:0 4px;font-weight:700;font-size:14px}
+#person-summary{text-align:center;margin:4px 0 12px}
+#person-summary>.name{display:block;font-size:22px;font-weight:700}
+#person-summary .bals{align-items:center}
+#person-summary .bal{font-size:20px;font-weight:700}
+.acc-main{margin-top:8px}
+.acc-main .btn{flex:1;justify-content:center}
+#acc-more{margin:8px 0}
+#acc-more summary{color:var(--acc);font-size:14px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.account #filter,.account #entries-title,.account .entry .name{display:none}
+.account .entry .top{justify-content:flex-start}
+.account .entry .sum{font-size:18px}
+.entry .acts button{border:0;color:var(--acc);padding:2px 10px}
+.x{flex:none;background:none;border:0;width:44px;font-size:20px;color:var(--mut)}
+#menu hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.calc[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -164,12 +192,13 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
 </header>
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
-  <button type="button" data-go="home">🏠 الرئيسية وإضافة حوالة</button>
-  <button type="button" data-go="salary">💵 الراتب</button>
-  <button type="button" data-go="people">👥 الحسابات</button>
+  <button type="button" data-go="home">🏠 الرئيسية</button>
+  <button type="button" data-go="form">📝 إضافة مع رقم واتساب</button>
   <button type="button" data-go="entries">📋 الحركات</button>
   <button type="button" data-go="reports">📊 التقرير الشهري</button>
+  <button type="button" data-go="salary">💵 الراتب</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
+  <hr>
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
@@ -185,12 +214,12 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   </div>
 
   <section class="summary" data-view="home" aria-label="ملخص الشهر">
-    <div class="stat main"><span>الراتب + حوالات الشهر</span><strong id="sum-remaining">0.000</strong><small>دينار = الراتب + اللي استلمته − اللي حوّلته. لا يشمل المصاريف ولا الأشهر السابقة</small></div>
+    <div class="stat main"><span>الراتب + حوالات الشهر (دينار)</span><strong id="sum-remaining">0.000</strong><small>الراتب + المستلم − المحوَّل، لهذا الشهر فقط</small></div>
     <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
-    <div class="stat"><span>حوّلت للناس</span><strong id="sum-out">0.000</strong></div>
-    <div class="stat owe"><span>مجموع اللي عليّ</span><strong id="sum-iowe">0.000</strong><small>كل الأشهر</small></div>
-    <div class="stat owed"><span>مجموع اللي إلي</span><strong id="sum-owed">0.000</strong><small>كل الأشهر</small></div>
+    <div class="stat"><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
+    <div class="stat owe"><span>عليّ للناس</span><strong id="sum-iowe">0.000</strong></div>
+    <div class="stat owed"><span>إلي عند الناس</span><strong id="sum-owed">0.000</strong></div>
   </section>
 
   <section class="card" data-view="salary" hidden>
@@ -204,13 +233,16 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     <p id="salary-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" data-view="people home">
-    <div class="dlg-head"><h2>الحسابات</h2><button type="button" id="quick-open" class="btn">➕ إضافة مبلغ</button></div>
+  <section class="card" data-view="home">
+    <h2>الحسابات</h2>
+    <input type="search" id="acc-search" placeholder="🔍 ابحث عن حساب" aria-label="بحث عن حساب" hidden>
     <div id="people"></div>
+    <p id="first-hint" class="empty" hidden>اضغط «➕ إضافة» لتسجّل أول مبلغ.</p>
+    <button type="button" id="quick-open" class="btn fab">➕ إضافة</button>
     <p id="acc-totals" class="acc-totals"></p>
   </section>
 
-  <section class="card" id="form-card" data-view="home">
+  <section class="card" id="form-card" data-view="form" hidden>
     <h2 id="form-title">إضافة حوالة</h2>
     <p id="edit-note" class="edit-note" hidden></p>
     <form id="entry-form" novalidate>
@@ -254,17 +286,23 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   <section class="card" data-view="entries" hidden>
     <h2 id="entries-title">حركات الشهر</h2>
     <input type="search" id="filter" placeholder="بحث بالاسم أو الملاحظة" aria-label="بحث">
-    <div id="person-view" class="person-view" hidden><p id="person-summary"></p>
-      <div class="row wrap acc-actions">
-        <button type="button" id="acc-add" class="btn">➕ مبلغ</button>
-        <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف PDF</button>
+    <div id="person-view" class="person-view" hidden>
+      <button type="button" id="person-clear" class="link">→ رجوع للحسابات</button>
+      <div id="person-summary"></div>
+      <button type="button" id="acc-add" class="btn wide-block">➕ إضافة مبلغ</button>
+      <div class="row acc-main">
+        <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف</button>
         <a id="acc-call" class="btn ghost" rel="noopener noreferrer">📞 اتصال</a>
-        <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
-        <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
-        <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
-        <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
-        <button type="button" id="person-clear" class="btn ghost">عرض الكل</button>
       </div>
+      <details id="acc-more">
+        <summary>خيارات أكثر</summary>
+        <div class="row wrap">
+          <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
+          <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
+          <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
+          <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
+        </div>
+      </details>
       <p id="acc-msg" class="msg" role="status"></p>
     </div>
     <div id="entries"></div>
@@ -399,10 +437,11 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   <p id="lock-forgot" class="hint">نسيت الرمز؟ لا يمكن استرجاعه. امسح بيانات التطبيق من إعدادات الهاتف ثم استرجع نسخة احتياطية أو اربط المزامنة برمزها.</p>
 </dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
-  <div class="dlg-head"><h2 id="quick-title">إضافة مبلغ</h2><button type="button" id="q-close" class="btn ghost">إغلاق</button></div>
+  <div class="dlg-head"><h2 id="quick-title">إضافة مبلغ</h2><button type="button" id="q-close" class="x" aria-label="إغلاق">✕</button></div>
   <label>اسم الحساب <input type="text" id="q-person" list="people-list" autocomplete="off" maxlength="100"></label>
   <label>المبلغ <input type="text" id="q-amount" inputmode="decimal" autocomplete="off" maxlength="60" placeholder="مثال: 25.500"></label>
-  <div class="row calc" aria-label="حاسبة">
+  <button type="button" id="q-calc-toggle" class="link" aria-expanded="false">🧮 حاسبة</button>
+  <div id="q-calc" class="row calc" aria-label="حاسبة" hidden>
     <button type="button" data-op="+">+</button><button type="button" data-op="−">−</button>
     <button type="button" data-op="×">×</button><button type="button" data-op="÷">÷</button>
     <button type="button" id="q-equals">=</button>
@@ -2006,20 +2045,18 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
       var row = el('button', 'person');
       row.type = 'button';
       row.dataset.person = p.person;
-      var count = el('span', 'count', String(p.count));
-      row.append(el('bdi', 'name', p.person), count, balancesNode(p));
+      row.dataset.initial = Array.from(p.person)[0];
+      var who = el('span', 'who');
+      who.append(el('bdi', 'name', p.person), el('span', 'count', p.count === 1 ? 'حركة واحدة' : p.count === 2 ? 'حركتان' : p.count + (p.count <= 10 ? ' حركات' : ' حركة')));
+      row.append(who, balancesNode(p));
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
-      var wa = el('button', 'wa' + (contact ? ' linked' : ''), 'واتساب');
+      var wa = el('button', 'wa' + (contact ? ' linked' : ''), '💬');
       wa.type = 'button';
       wa.setAttribute('aria-label', 'واتساب ' + p.person + (contact ? ' (رقم مربوط)' : ' (بدون رقم)'));
       wa.addEventListener('click', function () { openWa(p.key); });
-      var plus = el('button', 'plus', '➕');
-      plus.type = 'button';
-      plus.setAttribute('aria-label', 'إضافة مبلغ لـ' + p.person);
-      plus.addEventListener('click', function () { openQuick(p.person); });
       var wrap = el('div', 'person-row');
-      wrap.append(plus, row, wa);
+      wrap.append(row, wa);
       box.append(wrap);
       var opt = el('option');
       opt.value = p.person;
@@ -2034,6 +2071,16 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
       foot.append(line);
     });
     foot.hidden = !list.length;
+    $('first-hint').hidden = !!list.length;
+    $('acc-search').hidden = list.length < 6;
+    filterAccounts();
+  }
+
+  function filterAccounts() {
+    var q = $('acc-search').hidden ? '' : L.nameKey($('acc-search').value);
+    Array.prototype.forEach.call($('people').querySelectorAll('.person-row'), function (row) {
+      row.hidden = L.nameKey(row.querySelector('.name').textContent).indexOf(q) === -1;
+    });
   }
 
   function renderPersonView() {
@@ -2041,7 +2088,9 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     if (!p) selected = null;
     $('person-view').hidden = !p;
     if (!p) return null;
-    $('person-summary').replaceChildren(el('bdi', 'name', p.person), ' — استلمت ', num(p.in), ' · حوّلت ', num(p.out), ' · ', balancesNode(p));
+    var totalsLine = el('div', 'meta');
+    totalsLine.append('استلمت ', num(p.in), ' · حوّلت ', num(p.out));
+    $('person-summary').replaceChildren(el('bdi', 'name', p.person), balancesNode(p), totalsLine);
     renderAccActions(p);
     return p;
   }
@@ -2066,6 +2115,8 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     });
     renderAccFoot(p);
     $('entries-title').textContent = p ? 'كل حركات الشخص' : q ? 'نتائج البحث (كل الأشهر)' : 'حركات الشهر';
+    // شاشة الحساب: الاسم في الأعلى، فلا نكرره ولا نعرض البحث
+    $('entries').closest('section').classList.toggle('account', !!p);
     box.replaceChildren();
     if (!rows.length) {
       box.append(el('p', 'empty', q ? 'لا توجد نتائج.' : 'لا توجد حركات في هذا الشهر.'));
@@ -2213,7 +2264,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   });
 
   /* ---------- حول التطبيق ---------- */
-  var VERSION = +'8';
+  var VERSION = +'9';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
   // لا اتصال إلا بضغطة المستخدم
@@ -2325,8 +2376,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     $('form-error').textContent = '';
     renderEntries();
     renderHints();
-    go('home');
-    guard();
+    go('form');
     $('form-card').scrollIntoView();
   }
 
@@ -2426,7 +2476,13 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   $('f-cur').addEventListener('change', renderHints);
   $('f-cancel').addEventListener('click', function () { resetForm(); refreshToday(); render(); });
   $('filter').addEventListener('input', function () { selected = null; renderEntries(); });
-  $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); });
+  $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); go('home'); });
+  $('acc-search').addEventListener('input', filterAccounts);
+  $('q-calc-toggle').addEventListener('click', function () {
+    var open = $('q-calc').hidden;
+    $('q-calc').hidden = !open;
+    $('q-calc-toggle').setAttribute('aria-expanded', String(open));
+  });
   ['f-amount', 'f-person', 'f-phone', 'salary-input'].forEach(function (id) { $(id).addEventListener('input', renderHints); });
 
   $('month').addEventListener('change', function () {
@@ -2540,6 +2596,8 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     document.querySelector('input[name=q-cur][value=JOD]').checked = true;
     $('q-error').textContent = '';
     $('q-preview').textContent = '';
+    $('q-calc').hidden = true;
+    $('q-calc-toggle').setAttribute('aria-expanded', 'false');
     $('quick-dialog').showModal();
     (person ? $('q-amount') : $('q-person')).focus();
     guard();
@@ -3569,7 +3627,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا
-      if (editingId && name !== 'home') { resetForm(); refreshToday(); renderEntries(); }
+      if (editingId && name !== 'form') { resetForm(); refreshToday(); renderEntries(); }
       ['form-error', 'form-ok', 'salary-msg', 'export-msg', 'backup-msg'].forEach(function (id) { $(id).textContent = ''; });
     }
     view = name;
@@ -3604,6 +3662,7 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
+    else if (view === 'entries' && selected) { selected = null; renderEntries(); go('home'); }
     else if (view !== 'home') go('home');
     else return false;
     return true;

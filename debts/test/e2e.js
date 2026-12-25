@@ -143,7 +143,7 @@ test('hamburger menu: side follows device language, one section at a time, back 
   assert.strictEqual(await page.locator('#export-json').isVisible(), true);
   assert.strictEqual(await page.locator('#entry-form').isVisible(), false);
   assert.strictEqual(await page.evaluate(() => window.appBack()), true);
-  assert.strictEqual(await page.locator('#entry-form').isVisible(), true);
+  assert.strictEqual(await page.locator('#quick-open').isVisible(), true);
   assert.strictEqual(await page.evaluate(() => window.appBack()), false);
   for (const [lang, side] of [['ar-JO', 'right'], ['en-US', 'left']]) {
     const ctx = await page.context().browser().newContext({ locale: lang, viewport: { width: 390, height: 800 } });
@@ -171,7 +171,7 @@ test('Android bridge: export, contacts, WhatsApp go to the native app', async (p
   await page.click('#f-pick');
   await page.evaluate(() => window.onContactPicked('ليلى', '0791234567'));
   assert.strictEqual(await page.inputValue('#f-person'), 'ليلى');
-  await page.locator('#menu [data-go="people"]').evaluate((b) => b.click());
+  await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
   await page.locator('#people button.wa').first().click();
   await page.fill('#wa-phone', '0781234567');
   await page.click('#wa-save');
@@ -706,7 +706,7 @@ async function load(page, state) {
   await setMonth(page, MONTH);
 }
 const openWa = async (page, name) => {
-  await page.locator('#menu [data-go="people"]').evaluate((b) => b.click());
+  await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
   await waBtn(page, name).click();
 };
 
@@ -862,7 +862,7 @@ test('leaving an edit cancels it, back does not quit the app', async (page) => {
   assert.strictEqual(await page.locator('#entries').isVisible(), true);
   await page.click('#entries button.edit');
   await page.click('#menu-btn');
-  await page.click('#menu [data-go="people"]');
+  await page.click('#menu [data-go="home"]');
   await page.click('#menu-btn');
   await page.click('#menu [data-go="home"]');
   assert.strictEqual(await page.locator('#f-cancel').isVisible(), false);

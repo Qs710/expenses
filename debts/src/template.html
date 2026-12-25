@@ -21,12 +21,13 @@
 </header>
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
-  <button type="button" data-go="home">🏠 الرئيسية وإضافة حوالة</button>
-  <button type="button" data-go="salary">💵 الراتب</button>
-  <button type="button" data-go="people">👥 الحسابات</button>
+  <button type="button" data-go="home">🏠 الرئيسية</button>
+  <button type="button" data-go="form">📝 إضافة مع رقم واتساب</button>
   <button type="button" data-go="entries">📋 الحركات</button>
   <button type="button" data-go="reports">📊 التقرير الشهري</button>
+  <button type="button" data-go="salary">💵 الراتب</button>
   <button type="button" data-go="export">📤 تصدير تقرير</button>
+  <hr>
   <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
   <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
   <button type="button" data-go="lock">🔒 قفل التطبيق</button>
@@ -42,12 +43,12 @@
   </div>
 
   <section class="summary" data-view="home" aria-label="ملخص الشهر">
-    <div class="stat main"><span>الراتب + حوالات الشهر</span><strong id="sum-remaining">0.000</strong><small>دينار = الراتب + اللي استلمته − اللي حوّلته. لا يشمل المصاريف ولا الأشهر السابقة</small></div>
+    <div class="stat main"><span>الراتب + حوالات الشهر (دينار)</span><strong id="sum-remaining">0.000</strong><small>الراتب + المستلم − المحوَّل، لهذا الشهر فقط</small></div>
     <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
-    <div class="stat"><span>حوّلت للناس</span><strong id="sum-out">0.000</strong></div>
-    <div class="stat owe"><span>مجموع اللي عليّ</span><strong id="sum-iowe">0.000</strong><small>كل الأشهر</small></div>
-    <div class="stat owed"><span>مجموع اللي إلي</span><strong id="sum-owed">0.000</strong><small>كل الأشهر</small></div>
+    <div class="stat"><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
+    <div class="stat owe"><span>عليّ للناس</span><strong id="sum-iowe">0.000</strong></div>
+    <div class="stat owed"><span>إلي عند الناس</span><strong id="sum-owed">0.000</strong></div>
   </section>
 
   <section class="card" data-view="salary" hidden>
@@ -61,13 +62,16 @@
     <p id="salary-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" data-view="people home">
-    <div class="dlg-head"><h2>الحسابات</h2><button type="button" id="quick-open" class="btn">➕ إضافة مبلغ</button></div>
+  <section class="card" data-view="home">
+    <h2>الحسابات</h2>
+    <input type="search" id="acc-search" placeholder="🔍 ابحث عن حساب" aria-label="بحث عن حساب" hidden>
     <div id="people"></div>
+    <p id="first-hint" class="empty" hidden>اضغط «➕ إضافة» لتسجّل أول مبلغ.</p>
+    <button type="button" id="quick-open" class="btn fab">➕ إضافة</button>
     <p id="acc-totals" class="acc-totals"></p>
   </section>
 
-  <section class="card" id="form-card" data-view="home">
+  <section class="card" id="form-card" data-view="form" hidden>
     <h2 id="form-title">إضافة حوالة</h2>
     <p id="edit-note" class="edit-note" hidden></p>
     <form id="entry-form" novalidate>
@@ -111,17 +115,23 @@
   <section class="card" data-view="entries" hidden>
     <h2 id="entries-title">حركات الشهر</h2>
     <input type="search" id="filter" placeholder="بحث بالاسم أو الملاحظة" aria-label="بحث">
-    <div id="person-view" class="person-view" hidden><p id="person-summary"></p>
-      <div class="row wrap acc-actions">
-        <button type="button" id="acc-add" class="btn">➕ مبلغ</button>
-        <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف PDF</button>
+    <div id="person-view" class="person-view" hidden>
+      <button type="button" id="person-clear" class="link">→ رجوع للحسابات</button>
+      <div id="person-summary"></div>
+      <button type="button" id="acc-add" class="btn wide-block">➕ إضافة مبلغ</button>
+      <div class="row acc-main">
+        <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف</button>
         <a id="acc-call" class="btn ghost" rel="noopener noreferrer">📞 اتصال</a>
-        <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
-        <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
-        <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
-        <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
-        <button type="button" id="person-clear" class="btn ghost">عرض الكل</button>
       </div>
+      <details id="acc-more">
+        <summary>خيارات أكثر</summary>
+        <div class="row wrap">
+          <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
+          <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
+          <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
+          <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
+        </div>
+      </details>
       <p id="acc-msg" class="msg" role="status"></p>
     </div>
     <div id="entries"></div>
@@ -256,10 +266,11 @@
   <p id="lock-forgot" class="hint">نسيت الرمز؟ لا يمكن استرجاعه. امسح بيانات التطبيق من إعدادات الهاتف ثم استرجع نسخة احتياطية أو اربط المزامنة برمزها.</p>
 </dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title">
-  <div class="dlg-head"><h2 id="quick-title">إضافة مبلغ</h2><button type="button" id="q-close" class="btn ghost">إغلاق</button></div>
+  <div class="dlg-head"><h2 id="quick-title">إضافة مبلغ</h2><button type="button" id="q-close" class="x" aria-label="إغلاق">✕</button></div>
   <label>اسم الحساب <input type="text" id="q-person" list="people-list" autocomplete="off" maxlength="100"></label>
   <label>المبلغ <input type="text" id="q-amount" inputmode="decimal" autocomplete="off" maxlength="60" placeholder="مثال: 25.500"></label>
-  <div class="row calc" aria-label="حاسبة">
+  <button type="button" id="q-calc-toggle" class="link" aria-expanded="false">🧮 حاسبة</button>
+  <div id="q-calc" class="row calc" aria-label="حاسبة" hidden>
     <button type="button" data-op="+">+</button><button type="button" data-op="−">−</button>
     <button type="button" data-op="×">×</button><button type="button" data-op="÷">÷</button>
     <button type="button" id="q-equals">=</button>

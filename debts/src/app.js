@@ -183,20 +183,18 @@
       var row = el('button', 'person');
       row.type = 'button';
       row.dataset.person = p.person;
-      var count = el('span', 'count', String(p.count));
-      row.append(el('bdi', 'name', p.person), count, balancesNode(p));
+      row.dataset.initial = Array.from(p.person)[0];
+      var who = el('span', 'who');
+      who.append(el('bdi', 'name', p.person), el('span', 'count', p.count === 1 ? 'حركة واحدة' : p.count === 2 ? 'حركتان' : p.count + (p.count <= 10 ? ' حركات' : ' حركة')));
+      row.append(who, balancesNode(p));
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
-      var wa = el('button', 'wa' + (contact ? ' linked' : ''), 'واتساب');
+      var wa = el('button', 'wa' + (contact ? ' linked' : ''), '💬');
       wa.type = 'button';
       wa.setAttribute('aria-label', 'واتساب ' + p.person + (contact ? ' (رقم مربوط)' : ' (بدون رقم)'));
       wa.addEventListener('click', function () { openWa(p.key); });
-      var plus = el('button', 'plus', '➕');
-      plus.type = 'button';
-      plus.setAttribute('aria-label', 'إضافة مبلغ لـ' + p.person);
-      plus.addEventListener('click', function () { openQuick(p.person); });
       var wrap = el('div', 'person-row');
-      wrap.append(plus, row, wa);
+      wrap.append(row, wa);
       box.append(wrap);
       var opt = el('option');
       opt.value = p.person;
@@ -211,6 +209,16 @@
       foot.append(line);
     });
     foot.hidden = !list.length;
+    $('first-hint').hidden = !!list.length;
+    $('acc-search').hidden = list.length < 6;
+    filterAccounts();
+  }
+
+  function filterAccounts() {
+    var q = $('acc-search').hidden ? '' : L.nameKey($('acc-search').value);
+    Array.prototype.forEach.call($('people').querySelectorAll('.person-row'), function (row) {
+      row.hidden = L.nameKey(row.querySelector('.name').textContent).indexOf(q) === -1;
+    });
   }
 
   function renderPersonView() {
@@ -218,7 +226,9 @@
     if (!p) selected = null;
     $('person-view').hidden = !p;
     if (!p) return null;
-    $('person-summary').replaceChildren(el('bdi', 'name', p.person), ' — استلمت ', num(p.in), ' · حوّلت ', num(p.out), ' · ', balancesNode(p));
+    var totalsLine = el('div', 'meta');
+    totalsLine.append('استلمت ', num(p.in), ' · حوّلت ', num(p.out));
+    $('person-summary').replaceChildren(el('bdi', 'name', p.person), balancesNode(p), totalsLine);
     renderAccActions(p);
     return p;
   }
@@ -243,6 +253,8 @@
     });
     renderAccFoot(p);
     $('entries-title').textContent = p ? 'كل حركات الشخص' : q ? 'نتائج البحث (كل الأشهر)' : 'حركات الشهر';
+    // شاشة الحساب: الاسم في الأعلى، فلا نكرره ولا نعرض البحث
+    $('entries').closest('section').classList.toggle('account', !!p);
     box.replaceChildren();
     if (!rows.length) {
       box.append(el('p', 'empty', q ? 'لا توجد نتائج.' : 'لا توجد حركات في هذا الشهر.'));
@@ -502,8 +514,7 @@
     $('form-error').textContent = '';
     renderEntries();
     renderHints();
-    go('home');
-    guard();
+    go('form');
     $('form-card').scrollIntoView();
   }
 
@@ -603,7 +614,13 @@
   $('f-cur').addEventListener('change', renderHints);
   $('f-cancel').addEventListener('click', function () { resetForm(); refreshToday(); render(); });
   $('filter').addEventListener('input', function () { selected = null; renderEntries(); });
-  $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); });
+  $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); go('home'); });
+  $('acc-search').addEventListener('input', filterAccounts);
+  $('q-calc-toggle').addEventListener('click', function () {
+    var open = $('q-calc').hidden;
+    $('q-calc').hidden = !open;
+    $('q-calc-toggle').setAttribute('aria-expanded', String(open));
+  });
   ['f-amount', 'f-person', 'f-phone', 'salary-input'].forEach(function (id) { $(id).addEventListener('input', renderHints); });
 
   $('month').addEventListener('change', function () {
@@ -717,6 +734,8 @@
     document.querySelector('input[name=q-cur][value=JOD]').checked = true;
     $('q-error').textContent = '';
     $('q-preview').textContent = '';
+    $('q-calc').hidden = true;
+    $('q-calc-toggle').setAttribute('aria-expanded', 'false');
     $('quick-dialog').showModal();
     (person ? $('q-amount') : $('q-person')).focus();
     guard();
@@ -1746,7 +1765,7 @@
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا
-      if (editingId && name !== 'home') { resetForm(); refreshToday(); renderEntries(); }
+      if (editingId && name !== 'form') { resetForm(); refreshToday(); renderEntries(); }
       ['form-error', 'form-ok', 'salary-msg', 'export-msg', 'backup-msg'].forEach(function (id) { $(id).textContent = ''; });
     }
     view = name;
@@ -1781,6 +1800,7 @@
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
+    else if (view === 'entries' && selected) { selected = null; renderEntries(); go('home'); }
     else if (view !== 'home') go('home');
     else return false;
     return true;
