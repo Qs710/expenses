@@ -64,7 +64,7 @@
     });
   }
 
-  function cleanName(s) { return L.normalizeName(s.replace(/[\u0000-\u001F\u007F]/g, ' ')).slice(0, 100).trim(); }
+  function cleanName(s) { return L.cut(L.normalizeName(s.replace(/[\u0000-\u001F\u007F]/g, ' ')), 100).trim(); }
 
   // يعيد [{name, phones}] ولا يرمي خطأ مهما كان الملف
   function parseVCard(text) {

@@ -23,6 +23,7 @@
   var editingId = null;
   var editingSnapshot = '';
   var selected = null;     // مفتاح الشخص المعروضة حركاته
+  var backTo = null;       // الحساب الذي فُتح منه التعديل
   var PAGE_ROWS = 100;
   var shownRows = PAGE_ROWS;
   var rowsKey = '';
@@ -41,6 +42,8 @@
   var BEFORE_IMPORT = KEY + '-before-import';
   var LAST_BACKUP = KEY + '-last-backup';
   var PENDING_BACKUP = KEY + '-pending-backup';
+  var MAIN_STAT = KEY + '-main-stat';
+  var AUTO_HOLD = KEY + '-auto-hold'; // النسخ التلقائي متوقف بعد استرجاع أو بدء جديد
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -123,6 +126,13 @@
 
   function save(next) {
     if (blocked) return 'الحفظ متوقف على هذا الجهاز (انظر التنبيه في الأعلى).';
+    var stale = false;
+    try { stale = !corrupt && localStorage.getItem(KEY) !== lastRaw; } catch (e) { /* يظهر خطأ الكتابة */ }
+    if (stale) {
+      sync();
+      setTimeout(render, 0);
+      return 'تغيّرت البيانات من نافذة ثانية. راجعها وأعد المحاولة.';
+    }
     var raw = L.serialize(next);
     try {
       localStorage.setItem(KEY, raw);
@@ -159,17 +169,34 @@
     return span;
   }
 
+  // اختيار خاص بهذا الجهاز: لا يدخل في المزامنة ولا النسخ
+  function mainStat() {
+    var v = '';
+    try { v = localStorage.getItem(MAIN_STAT); } catch (e) { /* لا تخزين */ }
+    return ['owed', 'iowe', 'net'].indexOf(v) !== -1 ? v : 'remaining';
+  }
+  $('main-stat').addEventListener('change', function () {
+    try { localStorage.setItem(MAIN_STAT, $('main-stat').value); } catch (e) { /* لا تخزين */ }
+    renderSummary();
+  });
+
   function renderSummary() {
     var m = L.monthSummary(state, month);
     var t = L.totals(state);
     var values = {
       'sum-salary': m.salary, 'sum-in': m.in, 'sum-out': m.out,
-      'sum-remaining': m.remaining, 'sum-iowe': t.iOwe, 'sum-owed': t.owedToMe
+      'sum-iowe': t.iOwe, 'sum-owed': t.owedToMe
     };
+    var choice = mainStat();
+    var main = { remaining: m.remaining, owed: t.owedToMe, iowe: t.iOwe, net: t.owedToMe - t.iOwe }[choice];
+    values['sum-remaining'] = main;
+    $('main-stat').value = choice;
+    $('main-hint').textContent = choice === 'remaining' ? 'دينار · الراتب + المستلم − المحوَّل، لهذا الشهر'
+      : 'دينار · من كل الأشهر' + (choice === 'net' ? ' · السالب يعني عليّ أكثر' : '');
     Object.keys(values).forEach(function (id) {
       $(id).replaceChildren(num(values[id]));
     });
-    $('sum-remaining').classList.toggle('neg', m.remaining < 0);
+    $('sum-remaining').classList.toggle('neg', main < 0);
   }
 
   function renderPeople() {
@@ -227,7 +254,11 @@
     $('person-view').hidden = !p;
     if (!p) return null;
     var totalsLine = el('div', 'meta');
-    totalsLine.append('استلمت ', num(p.in), ' · حوّلت ', num(p.out));
+    L.currenciesOf(p).forEach(function (pair) {
+      var line = el('div', '');
+      line.append('استلمت ', num(pair[1].in), ' · حوّلت ', num(pair[1].out), ' ' + L.CURRENCIES[pair[0]]);
+      totalsLine.append(line);
+    });
     $('person-summary').replaceChildren(el('bdi', 'name', p.person), balancesNode(p), totalsLine);
     renderAccActions(p);
     return p;
@@ -315,6 +346,7 @@
     renderEntries();
     renderHints();
     renderWa();
+    renderAuto();
     var last = '', copies = 0;
     try { last = localStorage.getItem(LAST_BACKUP); copies = damagedCopies().length; } catch (e) { /* لا تخزين */ }
     $('last-backup').textContent = last ? 'آخر نسخة احتياطية: ' + last : 'لم تحفظ نسخة احتياطية بعد.';
@@ -328,6 +360,7 @@
   }
 
   function renderHints() {
+    $('f-amount-label').textContent = 'المبلغ بال' + L.CURRENCIES[$('f-cur').value || 'JOD'];
     preview('f-amount', 'f-preview');
     preview('salary-input', 'salary-preview');
     phonePreview('f-phone', 'f-phone-preview', L.normalizeName($('f-person').value));
@@ -357,8 +390,20 @@
   function autoName() { return A && A.autoBackupName ? A.autoBackupName() : ''; }
 
   // لا نكتب سجلاً فارغاً فوق نسخة سابقة (مثلاً بعد ضياع بيانات التطبيق)
+  function autoHeld() {
+    try { return !!localStorage.getItem(AUTO_HOLD); } catch (e) { return false; }
+  }
+  // ملف النسخة يبقى على حاله إلى أن يقرر المستخدم
+  function holdAuto() {
+    if (!autoName()) return;
+    try { localStorage.setItem(AUTO_HOLD, '1'); } catch (e) { /* لا تخزين */ }
+  }
+  function releaseAuto() {
+    try { localStorage.removeItem(AUTO_HOLD); } catch (e) { /* لا تخزين */ }
+  }
+
   function autoBackup() {
-    if (blocked || !autoName()) return;
+    if (blocked || !autoName() || autoHeld()) return;
     if (!state.entries.length && !state.contacts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     A.autoBackupWrite(L.serialize(state));
   }
@@ -370,7 +415,11 @@
     var name = autoName(), last = '', failed = false;
     try { last = localStorage.getItem(AUTO_LAST); failed = !!localStorage.getItem(AUTO_FAIL); } catch (e) { /* لا تخزين */ }
     $('auto-on').checked = !!name;
-    $('auto-warn').hidden = !(name && failed);
+    var held = !!name && autoHeld();
+    $('auto-warn').hidden = !(name && (failed || held));
+    $('auto-hold').hidden = !held;
+    $('auto-flag').hidden = !(name && (failed || held));
+    $('auto-flag').textContent = held ? '⚠ النسخ التلقائي متوقف — اضغط للتفاصيل' : '⚠ فشل النسخ التلقائي — اضغط للتفاصيل';
     $('auto-status').textContent = !name ? '' : failed
       ? '⚠ آخر نسخ تلقائي فشل. ألغِ التفعيل ثم فعّله واختر المكان من جديد.'
       : 'الملف: ' + name + (last ? ' — آخر نسخ: ' + last : '');
@@ -379,6 +428,7 @@
 
   window.onAutoBackupPicked = function () {
     try { localStorage.removeItem(AUTO_LAST); localStorage.removeItem(AUTO_FAIL); } catch (e) { /* لا تخزين */ }
+    releaseAuto(); // ملف جديد اختاره المستخدم بنفسه
     sync();
     autoBackup();
     renderAuto();
@@ -394,10 +444,17 @@
     } catch (e) { /* لا تخزين */ }
     renderAuto();
   };
+  $('auto-flag').addEventListener('click', function () { go('backup'); });
+  $('auto-resume').addEventListener('click', function () {
+    if (!confirm('سيُكتب ملف النسخة التلقائية بالبيانات الحالية (' + state.entries.length + ' حركة). متابعة؟')) return;
+    releaseAuto();
+    autoBackup();
+    renderAuto();
+  });
   $('auto-on').addEventListener('change', function () {
     var want = $('auto-on').checked;
     if (want) A.autoBackupPick();
-    else A.autoBackupStop();
+    else { A.autoBackupStop(); releaseAuto(); }
     renderAuto(); // تبقى الخانة بدون علامة حتى يختار المكان
   });
 
@@ -492,6 +549,7 @@
     sync();
     var e = find(id);
     if (!e) { render(); return; }
+    backTo = view === 'entries' ? selected : null;
     editingId = id;
     editingSnapshot = JSON.stringify(e);
     // رقم كُتب أو اختير لشخص آخر لا يُربط بصاحب هذه الحوالة
@@ -535,11 +593,11 @@
   }
 
   // "1,500" تعني ألفاً وخمسمئة؛ نتأكد لأن الدينار بثلاث خانات
-  function confirmThousands(raw) {
+  function confirmThousands(raw, cur) {
     var f = L.parseAmount(raw);
     var d = '[0-9\u0660-\u0669\u06F0-\u06F9]';
     if (!f || !new RegExp('[,\u066C]' + d + '{3}(?!' + d + ')').test(raw) || f < 1000000) return true;
-    return confirm('المبلغ ' + L.formatAmount(f) + ' دينار (الفاصلة للآلاف). صحيح؟');
+    return confirm('المبلغ ' + money(f, cur) + ' (الفاصلة للآلاف). صحيح؟');
   }
 
   $('entry-form').addEventListener('submit', function (ev) {
@@ -586,7 +644,7 @@
     var far = today(31);
     if ((fields.date > far || fields.date < '2000-01-01') &&
         !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
-    if (!confirmThousands(fields.amount)) return;
+    if (!confirmThousands(fields.amount, fields.cur)) return;
     if (!confirmPerson(fields.person)) return;
     var linked = linkFromForm(res.state, fields.person);
     if (linked.error) { $('form-error').textContent = linked.error; return; }
@@ -608,11 +666,22 @@
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
       money(L.parseAmount(fields.amount), fields.cur) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069' +
       (linked.saved ? ' — ورُبط رقم واتساب' : '');
+    var back = wasEdit && backTo;
+    var done = $('form-ok').textContent;
     render();
+    if (back) {
+      openAccount(L.nameKey(fields.person), true);
+      $('acc-msg').textContent = done;
+      $('acc-msg').classList.remove('error');
+    }
   });
 
   $('f-cur').addEventListener('change', renderHints);
-  $('f-cancel').addEventListener('click', function () { resetForm(); refreshToday(); render(); });
+  $('f-cancel').addEventListener('click', function () {
+    var back = backTo;
+    resetForm(); refreshToday(); render();
+    if (back) openAccount(back);
+  });
   $('filter').addEventListener('input', function () { selected = null; renderEntries(); });
   $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); go('home'); });
   $('acc-search').addEventListener('input', filterAccounts);
@@ -669,8 +738,8 @@
     var statement = X.statement(state, p.key, { asOf: today() });
     var text = X.statementText(statement);
     setLink('acc-call', c && 'tel:+' + c.phone);
-    setLink('acc-sms', c && 'sms:+' + c.phone + '?body=' + encodeURIComponent(text));
-    var url = c && C.chatUrl(c.phone, c.app, text + '\nالرجاء المصادقة على صحة الرصيد بالرد على هذه الرسالة.', android);
+    setLink('acc-sms', c && 'sms:+' + c.phone + '?body=' + encodeURIComponent(text.replace(/\p{Surrogate}/gu, '')));
+    var url = c && C.chatUrl(c.phone, c.app, text.replace(/\p{Surrogate}/gu, '') + '\nالرجاء المصادقة على صحة الرصيد بالرد على هذه الرسالة.', android);
     setLink('acc-confirm', url);
     $('acc-confirm').target = android ? '_self' : '_blank';
     var owing = L.currenciesOf(p).some(function (x) { return x[1].balance; });
@@ -699,6 +768,7 @@
       to = prompt('اسم الحساب الذي يُنقل إليه رصيد «' + p.person + '» (' + balanceText(p) + '):');
       if (to === null) return;
       to = L.normalizeName(to);
+      if (L.nameKey(to) && L.nameKey(to) !== p.key && !confirmPerson(to, 'acc-msg')) { msg.classList.add('error'); return; }
     }
     if (!confirm((transfer ? 'نقل رصيد «' + p.person + '» (' + balanceText(p) + ') إلى حساب «' + to + '»؟'
       : 'إغلاق رصيد «' + p.person + '» (' + balanceText(p) + ')؟') +
@@ -753,7 +823,7 @@
     var res = L.addEntry(state, fields);
     if (!res.ok) { error.textContent = res.error; return; }
     if ((fields.date > today(31) || fields.date < '2000-01-01') && !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
-    if (!confirmThousands(fields.amount)) return;
+    if (!confirmThousands(fields.amount, fields.cur)) return;
     if (!confirmPerson(fields.person, 'q-error')) return;
     var err = save(res.state);
     if (err) { error.textContent = err; return; }
@@ -918,6 +988,7 @@
     blocked = false;
     corrupt = false;
     forgetBase();
+    holdAuto();
     var err = save(L.emptyState());
     if (err) { alert(err); return; }
     $('alert').hidden = true;
@@ -990,6 +1061,7 @@
       }
       if (!err) {
         if (wasCorrupt) blocked = false;
+        holdAuto();
         err = save(res.state);
         if (err && wasCorrupt) blocked = true;
       }
@@ -1135,7 +1207,7 @@
   // يملأ النموذج أو نافذة واتساب من جهة اتصال
   function applyContact(target, name, phone) {
     if (target === 'form') {
-      if (name) $('f-person').value = name.slice(0, 100);
+      if (name) $('f-person').value = L.cut(name, 100);
       // بدون رقم: نفرغ الحقل حتى لا يبقى رقم شخص آخر
       if (phone) usePhone('f-phone', phone);
       else $('f-phone').value = '';
@@ -1193,7 +1265,7 @@
   function fromPhone(target) {
     if (A) {
       window.onContactPicked = function (name, phone) {
-        choose(target, [{ name: L.normalizeName(name).slice(0, 100), phones: [L.normalizeName(phone)].filter(Boolean) }]);
+        choose(target, [{ name: L.cut(L.normalizeName(name), 100), phones: [L.normalizeName(phone)].filter(Boolean) }]);
       };
       A.pickContact();
       return;
@@ -1201,7 +1273,7 @@
     navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (list) {
       if (!list.length) return;
       choose(target, [{
-        name: L.normalizeName((list[0].name || [])[0] || '').slice(0, 100),
+        name: L.cut(L.normalizeName((list[0].name || [])[0] || ''), 100),
         phones: (list[0].tel || []).map(function (t) { return L.normalizeName(t); }).filter(Boolean)
       }]);
     }).catch(function () { contactError(target, 'تعذّر فتح جهات الاتصال. اكتب الرقم أو استورد ملف vcf.'); });
@@ -1591,7 +1663,7 @@
   /* ---------- الربط ---------- */
   // نص يأتي من السحابة: سطر واحد وبلا محارف تقلب الاتجاه حتى لا يزوّر نص النافذة
   function clean(name) {
-    return L.normalizeName(String(name).replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')).slice(0, 40);
+    return L.cut(L.normalizeName(String(name).replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')), 40);
   }
   function phoneText(phone) { return '\u2066+' + phone + '\u2069'; }
   // أرقام المصدر المختلفة عن الجهاز؛ المبدّلة أولاً حتى لا يخفيها الاختصار

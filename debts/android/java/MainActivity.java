@@ -109,10 +109,10 @@ public class MainActivity extends Activity {
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsConfirm(WebView v, String url, String message, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                track(new AlertDialog.Builder(MainActivity.this).setMessage(message)
                     .setPositiveButton("موافق", (d, w) -> result.confirm())
                     .setNegativeButton("إلغاء", (d, w) -> result.cancel())
-                    .setOnCancelListener(d -> result.cancel()).show();
+                    .setOnCancelListener(d -> result.cancel()).show());
                 return true;
             }
 
@@ -138,6 +138,18 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private final java.util.List<AlertDialog> dialogs = new java.util.ArrayList<>();
+
+    private void track(AlertDialog d) {
+        dialogs.add(d);
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        for (AlertDialog d : dialogs) if (d.isShowing()) d.cancel();
+        dialogs.clear();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -337,7 +349,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public void exportFile(String name, String type, String base64) {
             final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-            runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
+            runOnUiThread(() -> track(new AlertDialog.Builder(MainActivity.this)
                 .setTitle(safeName(name))
                 .setPositiveButton("حفظ على الهاتف", (d, w) -> {
                     clearPending();
@@ -366,7 +378,11 @@ public class MainActivity extends Activity {
                         toast("تعذّر تجهيز الملف");
                     }
                 })
-                .show());
+                .show()));
+        }
+
+        @JavascriptInterface public double uptime() {
+            return android.os.SystemClock.elapsedRealtime();
         }
 
         @JavascriptInterface public String autoBackupName() {
@@ -408,6 +424,14 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public boolean canBiometric() {
+            try {
+                return bioAvailable();
+            } catch (RuntimeException e) {
+                return false; // القفل بالرمز يجب أن يعمل حتى لو فشل فحص البصمة
+            }
+        }
+
+        private boolean bioAvailable() {
             if (Build.VERSION.SDK_INT >= 29) {
                 BiometricManager m = getSystemService(BiometricManager.class);
                 return m != null && m.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;

@@ -35,6 +35,7 @@
 </nav>
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
+  <button type="button" id="auto-flag" hidden></button>
   <noscript><p class="alert">التطبيق يحتاج تفعيل JavaScript.</p></noscript>
   <div id="alert" class="alert" role="alert" hidden>
     <p id="alert-text"></p>
@@ -43,7 +44,7 @@
   </div>
 
   <section class="summary" data-view="home" aria-label="ملخص الشهر">
-    <div class="stat main"><span>الراتب + حوالات الشهر (دينار)</span><strong id="sum-remaining">0.000</strong><small>الراتب + المستلم − المحوَّل، لهذا الشهر فقط</small></div>
+    <div class="stat main"><select id="main-stat" aria-label="اختر الرقم الكبير"><option value="remaining">الراتب + حوالات الشهر</option><option value="owed">إلي عند الناس</option><option value="iowe">عليّ للناس</option><option value="net">صافي ديوني (إلي − عليّ)</option></select><strong id="sum-remaining">0.000</strong><small id="main-hint"></small></div>
     <div class="stat"><span>الراتب</span><strong id="sum-salary">0.000</strong></div>
     <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
     <div class="stat"><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
@@ -91,7 +92,7 @@
         <button type="button" id="f-pick" class="btn ghost" hidden>من جهات الاتصال</button>
         <label class="btn ghost filebtn">استيراد ملف ‎.vcf<input type="file" id="f-vcf" accept=".vcf,text/vcard,text/x-vcard"></label>
       </div>
-      <label>المبلغ بالدينار <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 25.500"></label>
+      <label><span id="f-amount-label">المبلغ بالدينار</span> <input type="text" id="f-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 25.500"></label>
       <p id="f-preview" class="preview" aria-live="polite"></p>
       <label>العملة
         <select id="f-cur">
@@ -236,6 +237,10 @@
       <label class="check"><input type="checkbox" id="auto-on"> نسخ احتياطي تلقائي بعد كل عملية</label>
       <p class="hint">عند التفعيل اختر مكان الملف مرة واحدة (مثل «التنزيلات» أو Drive)، وبعدها يُحدَّث وحده. الملف غير مشفّر.</p>
       <p id="auto-status" class="hint"></p>
+      <div id="auto-hold" hidden>
+        <p class="hint owe-t">أوقفنا النسخ التلقائي حتى لا يُكتب فوق نسختك السابقة. إذا كانت البيانات الحالية صحيحة اضغط استئناف، وإلا استرجع من ملف النسخة أولاً.</p>
+        <button type="button" id="auto-resume" class="btn ghost">استئناف النسخ</button>
+      </div>
     </div>
     <label class="file">استرجاع نسخة احتياطية <input type="file" id="import-file" accept=".json,application/json"></label>
     <button type="button" id="undo-import" class="btn ghost" hidden>تراجع عن الاسترجاع</button>

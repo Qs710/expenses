@@ -9,7 +9,7 @@
   var kind = 'pin';
   var first = '';     // الإدخال الأول عند تعيين رمز
   var done = null;    // ما بعد التحقق
-  var busy = false, asking = false, hiddenAt = 0;
+  var busy = false, asking = false, hiddenAt = 0, hiddenUp = 0;
   var dots = [], drawing = false, moved = false;
 
   function $(id) { return document.getElementById(id); }
@@ -35,7 +35,19 @@
       return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: ROUNDS }, key, 256);
     }).then(hex);
   }
-  function canBio() { return !!(A && A.canBiometric && A.canBiometric()); }
+  function canBio() {
+    try { return !!(A && A.canBiometric && A.canBiometric()); } catch (e) { return false; }
+  }
+  // ساعة لا تتأثر بتغيير وقت الهاتف
+  function mono() { return A && A.uptime ? Number(A.uptime()) : performance.now(); }
+  // ما تبقى من الانتظار بعد المحاولات الخاطئة، بالأشد من الساعتين
+  function waitLeft(c) {
+    var dur = c.dur || WAIT, wall = (c.until || 0) - Date.now(), up = (c.untilUp || 0) - mono();
+    if (wall > dur) { wall = dur; c.until = Date.now() + dur; store(c); }
+    if (!(up > 0 && up <= dur)) up = 0;
+    return Math.max(wall, up, 0);
+  }
+  function clearFails(c) { c.fails = c.strikes = c.until = c.untilUp = c.dur = 0; store(c); }
 
   function message(text, isError) {
     $('lock-msg').textContent = text;
@@ -97,6 +109,18 @@
     if ($('lock-dialog').open) $('lock-dialog').close();
   }
 
+  // نافذة تُفتح بعد القفل تصعد فوقه، فنغلقها. المفتوحة قبله تبقى تحته كما هي
+  new MutationObserver(function (list) {
+    if (mode !== 'unlock') return;
+    list.forEach(function (m) {
+      var d = m.target;
+      if (d.tagName === 'DIALOG' && d.id !== 'lock-dialog' && d.open) d.close('cancel');
+    });
+  }).observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true });
+  var ask = window.confirm, askText = window.prompt;
+  window.confirm = function (text) { return mode === 'unlock' ? false : ask.call(window, text); };
+  window.prompt = function (text, value) { return mode === 'unlock' ? null : askText.call(window, text, value); };
+
   function lock() {
     var c = config();
     if (!c || mode === 'unlock') return;
@@ -116,7 +140,7 @@
     asking = false;
     if (ok && mode === 'unlock') {
       var c = config();
-      if (c) { c.fails = 0; c.until = 0; store(c); }
+      if (c) clearFails(c);
       hide();
     }
   };
@@ -124,27 +148,32 @@
   function check(secret) {
     var c = config();
     if (!c) { hide(); return; }
-    var wait = Math.ceil(((c.until || 0) - Date.now()) / 1000);
+    var wait = Math.ceil(waitLeft(c) / 1000);
     if (wait > 0) { message('محاولات كثيرة. انتظر ' + wait + ' ثانية.', true); clearPattern(); return; }
     busy = true;
     derive(secret, c.salt).then(function (hash) {
       busy = false;
       if (!mode) return;
       if (hash === c.hash) {
-        c.fails = 0;
-        c.until = 0;
-        store(c);
+        clearFails(c);
         var next = done;
         hide();
         if (next) next();
         return;
       }
       c.fails = (c.fails || 0) + 1;
-      if (c.fails >= MAX_TRIES) { c.fails = 0; c.until = Date.now() + WAIT; }
+      var blockedNow = c.fails >= MAX_TRIES;
+      if (blockedNow) {
+        c.fails = 0;
+        c.strikes = (c.strikes || 0) + 1;
+        c.dur = Math.min(WAIT * Math.pow(2, c.strikes - 1), 3600000);
+        c.until = Date.now() + c.dur;
+        c.untilUp = mono() + c.dur;
+      }
       store(c);
       $('lock-pin').value = '';
       clearPattern();
-      message(c.until > Date.now() ? 'محاولات كثيرة. انتظر 30 ثانية.' : (kind === 'pin' ? 'الرمز غير صحيح.' : 'النمط غير صحيح.'), true);
+      message(blockedNow ? 'محاولات كثيرة. انتظر ' + Math.ceil(c.dur / 1000) + ' ثانية.' : (kind === 'pin' ? 'الرمز غير صحيح.' : 'النمط غير صحيح.'), true);
     }, function () { busy = false; message('تعذّر التحقق على هذا المتصفح.', true); });
   }
 
@@ -262,9 +291,13 @@
     else if (mode) { mode = ''; done = null; render(); }
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (document.hidden) { hiddenAt = Date.now(); hiddenUp = mono(); return; }
     var c = config();
-    if (c && hiddenAt && Date.now() - hiddenAt >= (c.after || 0) * 1000) lock();
+    if (c && hiddenAt) {
+      var wall = Date.now() - hiddenAt;
+      // وقت سالب يعني أن ساعة الهاتف أُرجعت
+      if (wall < 0 || Math.max(wall, mono() - hiddenUp) >= (c.after || 0) * 1000) lock();
+    }
     hiddenAt = 0;
     askBio();
   });

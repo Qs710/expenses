@@ -264,3 +264,17 @@ test('calculator', () => {
   assert.equal(L.calculate('٥+٥'), '10.000');
   for (const bad of ['', '5-10', '1÷0', '2+', 'abc', '1e3']) assert.equal(L.calculate(bad), null, bad);
 });
+
+test('الإغلاق على جهازين قبل المزامنة لا يقلب الرصيد', () => {
+  const base = L.addEntry(L.emptyState(), { type: 'in', person: 'سالم', amount: '100', date: '2026-10-01' }).state;
+  const a = L.settle(base, 'سالم', '2026-10-02').state;
+  const b = L.settle(base, 'سالم', '2026-10-03').state;
+  const merged = L.mergeStates(base, a, b);
+  assert.strictEqual(merged.entries.length, 2);
+  assert.strictEqual(L.personBalances(merged)[0].balance, 0);
+});
+
+test('القص لا يشطر الإيموجي', () => {
+  assert.strictEqual(L.cut('ab😀', 3), 'ab');
+  assert.doesNotThrow(() => encodeURIComponent(L.cut('x'.repeat(99) + '😀', 100)));
+});

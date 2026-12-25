@@ -57,6 +57,12 @@
     return typeof s === 'string' ? s.normalize('NFC').replace(INVISIBLE, '').replace(/\s+/g, ' ').trim() : '';
   }
 
+  // قص لا يشطر رمز إيموجي نصفين
+  function cut(s, n) {
+    var t = s.slice(0, n);
+    return /[\uD800-\uDBFF]$/.test(t) ? t.slice(0, -1) : t;
+  }
+
   // مفتاح المقارنة فقط: يوحّد أ/ا و ة/ه و ى/ي والحركات والتطويل و«عبد الله»
   function nameKey(s) {
     return normalizeName(s).normalize('NFKD')
@@ -224,6 +230,16 @@
     });
   }
 
+  function hashText(s) {
+    var a = 2166136261, b = 5381, i, c;
+    for (i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619) >>> 0;
+      b = (Math.imul(b, 33) ^ c) >>> 0;
+    }
+    return a.toString(36) + '-' + b.toString(36);
+  }
+
   // إغلاق الرصيد: حوالة معاكسة لكل عملة عليها رصيد. toPerson: يُنقل الرصيد إلى حسابه بدل تسديده.
   function settle(state, person, date, toPerson) {
     var find = function (name) {
@@ -243,17 +259,24 @@
     currenciesOf(p).forEach(function (pair) {
       var balance = pair[1].balance;
       if (!balance || error) return;
-      var add = function (name, type, note) {
+      var seed = p.key + '|' + pair[0] + '|' + state.entries.filter(function (e) {
+        return nameKey(e.person) === p.key && (e.cur || 'JOD') === pair[0];
+      }).map(function (e) { return e.id; }).sort().join(',');
+      var add = function (name, type, note, side) {
         var res = addEntry(next, {
           type: type, person: name, date: date, cur: pair[0], note: note.slice(0, MAX_NOTE),
           amount: formatAmount(Math.abs(balance)).replace(/,/g, '')
         });
         if (!res.ok) error = res.error;
+        else {
+          var id = 'st-' + hashText(seed) + side;
+          if (!next.entries.some(function (e) { return e.id === id; })) res.state.entries[res.state.entries.length - 1].id = id;
+        }
         next = res.state;
       };
       // رصيد موجب (عليّ له) يُغلق بحوالة مني
-      add(p.person, balance > 0 ? 'out' : 'in', to ? 'تحويل الرصيد إلى حساب ' + to : 'إغلاق الرصيد');
-      if (to) add(to, balance > 0 ? 'in' : 'out', 'تحويل الرصيد من حساب ' + p.person);
+      add(p.person, balance > 0 ? 'out' : 'in', to ? 'تحويل الرصيد إلى حساب ' + to : 'إغلاق الرصيد', 'a');
+      if (to) add(to, balance > 0 ? 'in' : 'out', 'تحويل الرصيد من حساب ' + p.person, 'b');
       changed = true;
     });
     if (error) return fail(state, error);
@@ -497,6 +520,7 @@
   }
 
   return {
+    cut: cut,
     parseAmount: parseAmount,
     formatAmount: formatAmount,
     normalizeName: normalizeName,
