@@ -81,6 +81,7 @@
       order: Array.isArray(p.order) ? p.order : [],
       off: Array.isArray(p.off) ? p.off : [],
       smsSeen: Array.isArray(p.smsSeen) ? p.smsSeen : [],
+      smsFrom: Array.isArray(p.smsFrom) ? p.smsFrom : null,
       color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',

@@ -182,11 +182,19 @@
       <button type="button" id="sms-parse" class="btn ghost wide-block">تحليل</button>
     </details>
     <p id="sms-msg" class="msg" role="status"></p>
+    <details id="sms-from-box" open hidden>
+      <summary>مرسلو البنك (اختر)</summary>
+      <div id="sms-from"></div>
+    </details>
     <div id="sms-list"></div>
     <div id="sms-actions" class="row wrap" hidden>
       <button type="button" id="sms-save" class="btn wide">تسجيل المحدد</button>
       <button type="button" id="sms-dismiss" class="btn ghost">تجاهل غير المحدد</button>
     </div>
+    <details id="sms-other-box" hidden>
+      <summary id="sms-other-title"></summary>
+      <div id="sms-other"></div>
+    </details>
   </section>
 
   <section class="card" id="form-card" data-view="form" hidden>

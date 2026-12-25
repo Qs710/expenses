@@ -256,3 +256,4 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
 .six-line small{width:52px;flex:none}
 .six-line progress{margin:0}
 .six-line progress{flex:1;min-width:0}.six-line>:last-child{flex:none;min-width:76px;white-space:nowrap}
+#sms-from{max-height:220px;overflow:auto}

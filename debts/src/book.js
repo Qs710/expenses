@@ -6,6 +6,8 @@ window.Book = function (c) {
   var editing = null;  // حركة قيد التعديل
   var kind = 'expense';
   var found = [];      // حركات رسائل البنك بانتظار المراجعة
+  var inbox = [];      // الرسائل المقروءة: {body, date, from, id, item}
+  var preset = null;   // معرّف ثابت لحركة تُضاف يدوياً من رسالة
   var WIDGETS = [['summary', 'ملخص الشهر'], ['quick', 'أزرار الإضافة السريعة'], ['wallet', 'مصاريف الشهر ودخله'],
     ['due', 'المستحقات المتكررة'], ['accounts', 'حسابات الناس'], ['cats', 'أكثر الفئات صرفاً'], ['recent', 'آخر المصاريف والدخل']];
 
@@ -74,15 +76,16 @@ window.Book = function (c) {
     if (select.selectedIndex === -1) select.value = '';
   }
 
-  function open(k, catId, move) {
+  function open(k, catId, move, sms) {
     c.sync();
+    preset = sms ? sms.id : null;
     kind = k;
     editing = move || null;
     $('move-title').textContent = (move ? 'تعديل ' : 'إضافة ') + L.KINDS[k];
     fillCats($('mv-cat'), move ? move.cat : catId);
     $('mv-amount').value = move ? L.formatAmount(move.amount).replace(/,/g, '') : '';
-    $('mv-note').value = move ? move.note : '';
-    $('mv-date').value = move ? move.date : c.today().slice(0, 7) === c.month() ? c.today() : c.month() + '-01';
+    $('mv-note').value = move ? move.note : sms ? L.cut(sms.body.replace(/\s+/g, ' '), 200) : '';
+    $('mv-date').value = move ? move.date : sms ? sms.date : c.today().slice(0, 7) === c.month() ? c.today() : c.month() + '-01';
     $('mv-cur').value = (move && move.cur) || 'JOD';
     $('mv-error').textContent = '';
     $('move-dialog').showModal();
@@ -93,13 +96,16 @@ window.Book = function (c) {
       $('mv-error').textContent = 'الحركة حُذفت من جهاز أو نافذة ثانية.';
       return;
     }
-    var input = { id: editing ? editing.id : undefined, kind: kind, amount: $('mv-amount').value, cat: $('mv-cat').value,
+    var input = { id: editing ? editing.id : preset || undefined, kind: kind, amount: $('mv-amount').value, cat: $('mv-cat').value,
       note: $('mv-note').value, date: $('mv-date').value, cur: $('mv-cur').value };
     var res = L.saveMove(c.state(), input);
     if (res.ok && !c.confirmThousands(input.amount, input.cur)) return;
     var err = apply(res);
     if (err) $('mv-error').textContent = err;
-    else $('move-dialog').close();
+    else {
+      $('move-dialog').close();
+      if (preset) showMessages();
+    }
   });
   $('mv-close').addEventListener('click', function () { $('move-dialog').close(); });
 
@@ -263,19 +269,77 @@ window.Book = function (c) {
     $('sms-msg').textContent = text;
     $('sms-msg').classList.toggle('error', !!isError);
   }
-  // messages: [{body, date}]
+  // messages: [{body, date, from}]
   function review(messages) {
+    inbox = messages.map(function (m) {
+      var date = m.date || c.today();
+      var item = L.parseSms(m.body, date);
+      return { body: m.body, date: date, from: m.from || '', id: item ? item.id : L.smsId(m.body, date), item: item };
+    });
+    renderSenders();
+    showMessages();
+  }
+  // المرسلون المختارون: المحفوظ، وإلا كل من له رسالة مفهومة
+  function chosen() {
+    var saved = c.prefs().smsFrom;
+    if (saved) return saved;
+    return inbox.filter(function (m) { return m.item; }).map(function (m) { return m.from; });
+  }
+  function renderSenders() {
+    var counts = new Map(), on = chosen();
+    inbox.forEach(function (m) { if (m.from) counts.set(m.from, (counts.get(m.from) || 0) + 1); });
+    var box = $('sms-from');
+    box.replaceChildren();
+    $('sms-from-box').hidden = !counts.size;
+    Array.from(counts).sort(function (a, b) {
+      return (on.indexOf(b[0]) !== -1) - (on.indexOf(a[0]) !== -1) || b[1] - a[1];
+    }).forEach(function (pair) {
+      var label = el('label', 'check'), check = el('input');
+      check.type = 'checkbox';
+      check.value = pair[0];
+      check.checked = on.indexOf(pair[0]) !== -1;
+      check.addEventListener('change', function () {
+        var list = chosen().filter(function (x) { return x !== pair[0]; });
+        c.setPref('smsFrom', (check.checked ? list.concat([pair[0]]) : list).slice(-100));
+        showMessages();
+      });
+      label.append(check, el('bdi', '', pair[0]), ' (' + pair[1] + ')');
+      box.append(label);
+    });
+  }
+  function showMessages() {
     c.sync();
     var seen = new Set(c.prefs().smsSeen.concat((c.state().moves || []).map(function (m) { return m.id; })));
+    var on = chosen(), other = [];
     found = [];
-    messages.forEach(function (m) {
-      var item = L.parseSms(m.body, m.date || c.today());
-      if (!item || seen.has(item.id)) return;
-      seen.add(item.id);
-      found.push(item);
+    inbox.forEach(function (m) {
+      if (seen.has(m.id) || (m.from && on.indexOf(m.from) === -1)) return;
+      seen.add(m.id);
+      if (m.item) found.push(m.item);
+      else other.push(m);
     });
     renderSms();
-    smsSay(found.length ? 'وجدنا ' + found.length + ' حركة. راجعها ثم اضغط «تسجيل المحدد».' : 'لا توجد رسائل بنك جديدة نفهمها.');
+    renderOther(other);
+    if (found.length) smsSay('وجدنا ' + found.length + ' حركة. راجعها ثم اضغط «تسجيل المحدد».');
+    else if (inbox.some(function (m) { return m.from; }) && !on.length) smsSay('اختر مرسل البنك من القائمة.');
+    else smsSay('لا توجد رسائل بنك جديدة نفهمها.');
+  }
+  // رسائل من المرسلين المختارين لم نفهمها: يضيفها المستخدم بيده
+  function renderOther(list) {
+    var box = $('sms-other');
+    box.replaceChildren();
+    $('sms-other-box').hidden = !list.length;
+    $('sms-other-title').textContent = 'رسائل ما فهمناها (' + list.length + ')';
+    list.slice(0, 100).forEach(function (m) {
+      var row = el('div', 'sms'), date = el('bdi', '', m.date);
+      date.dir = 'ltr';
+      var head = el('b', '', m.from);
+      head.append(' ', date);
+      row.append(head, el('p', '', L.cut(m.body, 300)), button('btn ghost', 'إضافتها كحركة', 'إضافة رسالة ' + m.date, function () {
+        open('expense', '', null, m);
+      }));
+      box.append(row);
+    });
   }
   function renderSms() {
     var box = $('sms-list');

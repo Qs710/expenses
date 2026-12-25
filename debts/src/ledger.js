@@ -725,6 +725,9 @@
     return String(s).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
       .replace(/\u066B/g, '.').replace(/\u066C/g, ',').replace(INVISIBLE, '');
   }
+  // معرّف ثابت للرسالة حتى لا تُسجَّل مرتين
+  function smsId(body, date) { return 'sms-' + hashText(date + '|' + latinDigits(body).replace(/\s+/g, ' ').trim()); }
+
   // تُرجع {kind, amount, cur, date, note, id} أو null. لا تسجّل شيئاً: المستخدم يراجع كل حركة
   function parseSms(body, fallbackDate) {
     var text = latinDigits(body);
@@ -815,6 +818,7 @@
     moveTotals: moveTotals,
     spendByCat: spendByCat,
     parseSms: parseSms,
+    smsId: smsId,
     addRecurring: addRecurring,
     removeRecurring: removeRecurring,
     advanceRecurring: advanceRecurring,

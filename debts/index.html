@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FKA1Ky5dSu0SWPLurYL+7j2ZgiENpeX0pbqgftNWhoM=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-LgUayrm20JaIWC/cqZTndgU9VLD/cCy21pucRC7ZEfA=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-YEbDhMaUxhja+zJUgv307BR2EdwzPahga2kisoqq/nI=' 'sha256-RL5b8DVKv5ZVYYmEUuesXY8s+EBWen3GaY0CKRJekFc=' 'sha256-tVRjnujkQFiZwY+KM+XWZMIRm54yymqzZTZ6cTGz058='; style-src 'sha256-gv55oT+AqWeXR3uuTFs8LwmY7MFOzgP5yb7KRwFF8n4='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hrNxS6Znkcfg1xiQ29TxrdOMHFuOUOlRMD0pGSz1yW4=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-LgUayrm20JaIWC/cqZTndgU9VLD/cCy21pucRC7ZEfA=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-YEbDhMaUxhja+zJUgv307BR2EdwzPahga2kisoqq/nI=' 'sha256-oxQpZvxgv/qIRqOYO+UxmfS3PntQvu1hnPhXseueWJ0=' 'sha256-Nkcy4arguePzIvlNzAbFcNDEZu+FwezVqKjq/YPLwxw='; style-src 'sha256-uE2WeME6dvt6EQnT5K1M0R8NDdjTlCRvi4B3ImxycYA='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -269,6 +269,7 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
 .six-line small{width:52px;flex:none}
 .six-line progress{margin:0}
 .six-line progress{flex:1;min-width:0}.six-line>:last-child{flex:none;min-width:76px;white-space:nowrap}
+#sms-from{max-height:220px;overflow:auto}
 </style>
 </head>
 <body>
@@ -440,11 +441,19 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
       <button type="button" id="sms-parse" class="btn ghost wide-block">تحليل</button>
     </details>
     <p id="sms-msg" class="msg" role="status"></p>
+    <details id="sms-from-box" open hidden>
+      <summary>مرسلو البنك (اختر)</summary>
+      <div id="sms-from"></div>
+    </details>
     <div id="sms-list"></div>
     <div id="sms-actions" class="row wrap" hidden>
       <button type="button" id="sms-save" class="btn wide">تسجيل المحدد</button>
       <button type="button" id="sms-dismiss" class="btn ghost">تجاهل غير المحدد</button>
     </div>
+    <details id="sms-other-box" hidden>
+      <summary id="sms-other-title"></summary>
+      <div id="sms-other"></div>
+    </details>
   </section>
 
   <section class="card" id="form-card" data-view="form" hidden>
@@ -1524,6 +1533,9 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
     return String(s).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
       .replace(/\u066B/g, '.').replace(/\u066C/g, ',').replace(INVISIBLE, '');
   }
+  // معرّف ثابت للرسالة حتى لا تُسجَّل مرتين
+  function smsId(body, date) { return 'sms-' + hashText(date + '|' + latinDigits(body).replace(/\s+/g, ' ').trim()); }
+
   // تُرجع {kind, amount, cur, date, note, id} أو null. لا تسجّل شيئاً: المستخدم يراجع كل حركة
   function parseSms(body, fallbackDate) {
     var text = latinDigits(body);
@@ -1614,6 +1626,7 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
     moveTotals: moveTotals,
     spendByCat: spendByCat,
     parseSms: parseSms,
+    smsId: smsId,
     addRecurring: addRecurring,
     removeRecurring: removeRecurring,
     advanceRecurring: advanceRecurring,
@@ -2518,6 +2531,8 @@ window.Book = function (c) {
   var editing = null;  // حركة قيد التعديل
   var kind = 'expense';
   var found = [];      // حركات رسائل البنك بانتظار المراجعة
+  var inbox = [];      // الرسائل المقروءة: {body, date, from, id, item}
+  var preset = null;   // معرّف ثابت لحركة تُضاف يدوياً من رسالة
   var WIDGETS = [['summary', 'ملخص الشهر'], ['quick', 'أزرار الإضافة السريعة'], ['wallet', 'مصاريف الشهر ودخله'],
     ['due', 'المستحقات المتكررة'], ['accounts', 'حسابات الناس'], ['cats', 'أكثر الفئات صرفاً'], ['recent', 'آخر المصاريف والدخل']];
 
@@ -2586,15 +2601,16 @@ window.Book = function (c) {
     if (select.selectedIndex === -1) select.value = '';
   }
 
-  function open(k, catId, move) {
+  function open(k, catId, move, sms) {
     c.sync();
+    preset = sms ? sms.id : null;
     kind = k;
     editing = move || null;
     $('move-title').textContent = (move ? 'تعديل ' : 'إضافة ') + L.KINDS[k];
     fillCats($('mv-cat'), move ? move.cat : catId);
     $('mv-amount').value = move ? L.formatAmount(move.amount).replace(/,/g, '') : '';
-    $('mv-note').value = move ? move.note : '';
-    $('mv-date').value = move ? move.date : c.today().slice(0, 7) === c.month() ? c.today() : c.month() + '-01';
+    $('mv-note').value = move ? move.note : sms ? L.cut(sms.body.replace(/\s+/g, ' '), 200) : '';
+    $('mv-date').value = move ? move.date : sms ? sms.date : c.today().slice(0, 7) === c.month() ? c.today() : c.month() + '-01';
     $('mv-cur').value = (move && move.cur) || 'JOD';
     $('mv-error').textContent = '';
     $('move-dialog').showModal();
@@ -2605,13 +2621,16 @@ window.Book = function (c) {
       $('mv-error').textContent = 'الحركة حُذفت من جهاز أو نافذة ثانية.';
       return;
     }
-    var input = { id: editing ? editing.id : undefined, kind: kind, amount: $('mv-amount').value, cat: $('mv-cat').value,
+    var input = { id: editing ? editing.id : preset || undefined, kind: kind, amount: $('mv-amount').value, cat: $('mv-cat').value,
       note: $('mv-note').value, date: $('mv-date').value, cur: $('mv-cur').value };
     var res = L.saveMove(c.state(), input);
     if (res.ok && !c.confirmThousands(input.amount, input.cur)) return;
     var err = apply(res);
     if (err) $('mv-error').textContent = err;
-    else $('move-dialog').close();
+    else {
+      $('move-dialog').close();
+      if (preset) showMessages();
+    }
   });
   $('mv-close').addEventListener('click', function () { $('move-dialog').close(); });
 
@@ -2775,19 +2794,77 @@ window.Book = function (c) {
     $('sms-msg').textContent = text;
     $('sms-msg').classList.toggle('error', !!isError);
   }
-  // messages: [{body, date}]
+  // messages: [{body, date, from}]
   function review(messages) {
+    inbox = messages.map(function (m) {
+      var date = m.date || c.today();
+      var item = L.parseSms(m.body, date);
+      return { body: m.body, date: date, from: m.from || '', id: item ? item.id : L.smsId(m.body, date), item: item };
+    });
+    renderSenders();
+    showMessages();
+  }
+  // المرسلون المختارون: المحفوظ، وإلا كل من له رسالة مفهومة
+  function chosen() {
+    var saved = c.prefs().smsFrom;
+    if (saved) return saved;
+    return inbox.filter(function (m) { return m.item; }).map(function (m) { return m.from; });
+  }
+  function renderSenders() {
+    var counts = new Map(), on = chosen();
+    inbox.forEach(function (m) { if (m.from) counts.set(m.from, (counts.get(m.from) || 0) + 1); });
+    var box = $('sms-from');
+    box.replaceChildren();
+    $('sms-from-box').hidden = !counts.size;
+    Array.from(counts).sort(function (a, b) {
+      return (on.indexOf(b[0]) !== -1) - (on.indexOf(a[0]) !== -1) || b[1] - a[1];
+    }).forEach(function (pair) {
+      var label = el('label', 'check'), check = el('input');
+      check.type = 'checkbox';
+      check.value = pair[0];
+      check.checked = on.indexOf(pair[0]) !== -1;
+      check.addEventListener('change', function () {
+        var list = chosen().filter(function (x) { return x !== pair[0]; });
+        c.setPref('smsFrom', (check.checked ? list.concat([pair[0]]) : list).slice(-100));
+        showMessages();
+      });
+      label.append(check, el('bdi', '', pair[0]), ' (' + pair[1] + ')');
+      box.append(label);
+    });
+  }
+  function showMessages() {
     c.sync();
     var seen = new Set(c.prefs().smsSeen.concat((c.state().moves || []).map(function (m) { return m.id; })));
+    var on = chosen(), other = [];
     found = [];
-    messages.forEach(function (m) {
-      var item = L.parseSms(m.body, m.date || c.today());
-      if (!item || seen.has(item.id)) return;
-      seen.add(item.id);
-      found.push(item);
+    inbox.forEach(function (m) {
+      if (seen.has(m.id) || (m.from && on.indexOf(m.from) === -1)) return;
+      seen.add(m.id);
+      if (m.item) found.push(m.item);
+      else other.push(m);
     });
     renderSms();
-    smsSay(found.length ? 'وجدنا ' + found.length + ' حركة. راجعها ثم اضغط «تسجيل المحدد».' : 'لا توجد رسائل بنك جديدة نفهمها.');
+    renderOther(other);
+    if (found.length) smsSay('وجدنا ' + found.length + ' حركة. راجعها ثم اضغط «تسجيل المحدد».');
+    else if (inbox.some(function (m) { return m.from; }) && !on.length) smsSay('اختر مرسل البنك من القائمة.');
+    else smsSay('لا توجد رسائل بنك جديدة نفهمها.');
+  }
+  // رسائل من المرسلين المختارين لم نفهمها: يضيفها المستخدم بيده
+  function renderOther(list) {
+    var box = $('sms-other');
+    box.replaceChildren();
+    $('sms-other-box').hidden = !list.length;
+    $('sms-other-title').textContent = 'رسائل ما فهمناها (' + list.length + ')';
+    list.slice(0, 100).forEach(function (m) {
+      var row = el('div', 'sms'), date = el('bdi', '', m.date);
+      date.dir = 'ltr';
+      var head = el('b', '', m.from);
+      head.append(' ', date);
+      row.append(head, el('p', '', L.cut(m.body, 300)), button('btn ghost', 'إضافتها كحركة', 'إضافة رسالة ' + m.date, function () {
+        open('expense', '', null, m);
+      }));
+      box.append(row);
+    });
   }
   function renderSms() {
     var box = $('sms-list');
@@ -3040,6 +3117,7 @@ window.Book = function (c) {
       order: Array.isArray(p.order) ? p.order : [],
       off: Array.isArray(p.off) ? p.off : [],
       smsSeen: Array.isArray(p.smsSeen) ? p.smsSeen : [],
+      smsFrom: Array.isArray(p.smsFrom) ? p.smsFrom : null,
       color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
@@ -3467,7 +3545,7 @@ window.Book = function (c) {
   });
 
   /* ---------- حول التطبيق ---------- */
-  var VERSION = +'14';
+  var VERSION = +'15';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
   var UPDATE_AT = KEY + '-update-at';

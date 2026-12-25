@@ -264,13 +264,14 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             org.json.JSONArray list = new org.json.JSONArray();
             long since = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000;
-            try (Cursor c = getContentResolver().query(Uri.parse("content://sms/inbox"), new String[] { "body", "date" },
+            try (Cursor c = getContentResolver().query(Uri.parse("content://sms/inbox"), new String[] { "body", "date", "address" },
                     "date > ?", new String[] { String.valueOf(since) }, "date DESC")) {
                 java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
                 while (c != null && c.moveToNext() && list.length() < 2000) {
                     String body = c.getString(0);
                     if (body == null || body.length() > 1000 || !body.matches("(?s).*[0-9\u0660-\u0669].*")) continue;
-                    list.put(new JSONObject().put("body", body).put("date", day.format(new java.util.Date(c.getLong(1)))));
+                    list.put(new JSONObject().put("body", body).put("date", day.format(new java.util.Date(c.getLong(1))))
+                        .put("from", c.getString(2) == null ? "" : c.getString(2)));
                 }
             } catch (Exception e) {
                 sendSms("null");
