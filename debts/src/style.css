@@ -109,3 +109,21 @@ html[data-side=left] #menu{right:auto;left:0}
 .check input{flex:none}
 #form-card{scroll-margin-top:80px}
 .more{display:block;width:100%;margin-top:8px}
+
+/* الحسابات */
+.plus{flex:none;background:none;border:0;min-width:40px;padding:0;font-size:18px}
+.count{background:var(--accl);color:var(--acc);border-radius:99px;min-width:24px;padding:0 6px;text-align:center;font-size:12px;font-weight:700}
+.bals{display:flex;flex-direction:column;align-items:flex-end}
+.person .name{flex:1 1 40%}
+.acc-totals{margin:10px 0 0;border-top:2px solid var(--line);padding-top:8px;text-align:center;font-size:14px}
+.acc-totals>span{display:block}
+.acc-actions{margin-bottom:8px}
+.acc-actions .btn{font-size:14px;padding:4px 12px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;border-radius:10px;text-decoration:none}
+.running{font-size:13px;color:var(--mut)}
+.side{font-size:12px;white-space:nowrap}
+.calc button{flex:1;background:var(--card);border:1px solid var(--field);font-size:20px;margin-bottom:8px}
+.curs{border:0;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.curs label{display:flex;align-items:center;gap:6px;margin:0;min-height:44px;color:var(--ink)}
+.curs input{width:20px;height:20px;min-height:20px;margin:0}
+#quick-dialog .btn small{display:block;font-size:12px;font-weight:400}

@@ -142,10 +142,10 @@ test('personBalances and totals', () => {
   s = add(s, { person: 'C', amount: '5', type: 'out' });
   s = add(s, { person: '__proto__', amount: '1' });
   assert.deepEqual(L.personBalances(freeze(s)), [
-    { key: 'b', person: 'B', in: 0, out: 200000, balance: -200000 },
-    { key: 'a', person: 'A', in: 100000, out: 30000, balance: 70000 },
-    { key: '__proto__', person: '__proto__', in: 1000, out: 0, balance: 1000 },
-    { key: 'c', person: 'C', in: 5000, out: 5000, balance: 0 },
+    { key: 'b', person: 'B', in: 0, out: 200000, balance: -200000, count: 1, cur: {} },
+    { key: 'a', person: 'A', in: 100000, out: 30000, balance: 70000, count: 2, cur: {} },
+    { key: '__proto__', person: '__proto__', in: 1000, out: 0, balance: 1000, count: 1, cur: {} },
+    { key: 'c', person: 'C', in: 5000, out: 5000, balance: 0, count: 2, cur: {} },
   ]);
   assert.deepEqual(L.totals(s), { iOwe: 71000, owedToMe: 200000 });
   assert.deepEqual(L.totals(L.emptyState()), { iOwe: 0, owedToMe: 0 });
@@ -174,7 +174,7 @@ test('deserialize rejects untrusted or malformed input', () => {
   const mut = fn => { const c = structuredClone(good); fn(c); return JSON.stringify(c); };
   const bad = [
     undefined, null, 5, '', 'not json', 'null', '[]', '{}', '"x"',
-    mut(c => { c.version = 2; }), mut(c => { delete c.salaries; }), mut(c => { c.extra = 1; }),
+    mut(c => { c.version = 3; }), mut(c => { delete c.salaries; }), mut(c => { c.extra = 1; }),
     mut(c => { c.salaryFrom = []; }), mut(c => { c.salaryFrom = { '2026-01': -1 }; }),
     mut(c => { c.salaryFrom = { '2026-01': 1.5 }; }), mut(c => { c.salaryFrom = { '2026-01': 1e12 + 1 }; }),
     mut(c => { c.salaries = []; }), mut(c => { c.salaries = { '2026-13': 1 }; }),
@@ -223,4 +223,44 @@ test('UMD: attaches window.Ledger in a browser-like context', () => {
   vm.runInNewContext(src, ctx);
   assert.equal(typeof ctx.Ledger.addEntry, 'function');
   assert.ok(!src.includes('</script'));
+});
+
+test('currencies stay separate and old-app readers are told to update', () => {
+  let s = add(L.emptyState(), { person: 'سامي', amount: '10' });
+  assert.equal(JSON.parse(L.serialize(s)).version, 1);
+  s = add(s, { person: 'سامي', amount: '7', type: 'out', cur: 'USD' });
+  assert.equal(JSON.parse(L.serialize(s)).version, 2);
+  const back = L.deserialize(L.serialize(s));
+  assert.ok(back.ok);
+  assert.ok(L.sameData(back.state, s));
+  const [p] = L.personBalances(s);
+  assert.equal(p.balance, 10000);
+  assert.equal(p.cur.USD.balance, -7000);
+  assert.equal(L.monthSummary(s, s.entries[0].date.slice(0, 7)).out, 0);
+  assert.equal(L.addEntry(s, { type: 'in', person: 'x', amount: '1', date: '2026-01-01', cur: 'EUR' }).ok, false);
+  assert.equal(L.updateEntry(s, s.entries[1].id, { note: 'n' }).state.entries[1].cur, 'USD');
+  assert.equal(L.updateEntry(s, s.entries[1].id, { cur: 'JOD' }).state.entries[1].cur, undefined);
+  assert.equal(L.mergeStates(null, s, L.emptyState()).entries[1].cur, 'USD');
+});
+
+test('closing and transferring a balance', () => {
+  let s = add(L.emptyState(), { person: 'A', amount: '10' });
+  s = add(s, { person: 'A', amount: '4', type: 'out', cur: 'SAR' });
+  const closed = L.settle(s, 'A', '2026-12-01');
+  assert.ok(closed.ok);
+  const [a] = L.personBalances(closed.state);
+  assert.deepEqual([a.balance, a.cur.SAR.balance], [0, 0]);
+  assert.equal(L.settle(closed.state, 'A', '2026-12-01').ok, false);
+  const moved = L.settle(s, 'A', '2026-12-01', 'B').state;
+  const by = Object.fromEntries(L.personBalances(moved).map((p) => [p.person, p]));
+  assert.deepEqual([by.A.balance, by.B.balance, by.B.cur.SAR.balance], [0, 10000, -4000]);
+  assert.equal(L.settle(s, 'A', '2026-12-01', ' a ').ok, false);
+});
+
+test('calculator', () => {
+  assert.equal(L.calculate('430+10-5'), '435.000');
+  assert.equal(L.calculate('10+2×3'), '16.000');
+  assert.equal(L.calculate('100÷3'), '33.333');
+  assert.equal(L.calculate('٥+٥'), '10.000');
+  for (const bad of ['', '5-10', '1÷0', '2+', 'abc', '1e3']) assert.equal(L.calculate(bad), null, bad);
 });

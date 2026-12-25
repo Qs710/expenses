@@ -4,7 +4,7 @@
 async function reveal(locator) {
   await locator.evaluate((el) => {
     const s = el.closest('[data-view]');
-    if (s && s.hidden) document.querySelector(`#menu [data-go="${s.dataset.view}"]`).click();
+    if (s && s.hidden) document.querySelector(`#menu [data-go="${s.dataset.view.split(' ')[0]}"]`).click();
   }, null, { timeout: 3000 }).catch(() => {});
 }
 function autoNavigate(page) {

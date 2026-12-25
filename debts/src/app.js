@@ -138,7 +138,15 @@
   }
 
   /* ---------- العرض ---------- */
-  function balanceNode(balance) {
+  function money(fils, cur) { return L.formatAmount(fils) + ' ' + L.CURRENCIES[cur || 'JOD']; }
+
+  function balancesNode(p) {
+    var box = el('span', 'bals');
+    L.currenciesOf(p).forEach(function (pair) { box.append(balanceNode(pair[1].balance, pair[0])); });
+    return box;
+  }
+
+  function balanceNode(balance, cur) {
     var cls = balance > 0 ? 'owe-t' : balance < 0 ? 'owed-t' : 'zero-t';
     var span = el('span', 'bal ' + cls);
     if (balance === 0) {
@@ -146,6 +154,7 @@
     } else {
       span.append(balance > 0 ? 'عليّ له ' : 'إلي عنده ', num(Math.abs(balance)));
     }
+    if (cur && cur !== 'JOD') span.append(' ' + L.CURRENCIES[cur]);
     return span;
   }
 
@@ -173,25 +182,34 @@
       var row = el('button', 'person');
       row.type = 'button';
       row.dataset.person = p.person;
-      row.append(el('bdi', 'name', p.person), balanceNode(p.balance));
-      row.addEventListener('click', function () {
-        selected = p.key;
-        $('filter').value = '';
-        go('entries');
-        renderEntries();
-      });
+      var count = el('span', 'count', String(p.count));
+      row.append(el('bdi', 'name', p.person), count, balancesNode(p));
+      row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
       var wa = el('button', 'wa' + (contact ? ' linked' : ''), 'واتساب');
       wa.type = 'button';
       wa.setAttribute('aria-label', 'واتساب ' + p.person + (contact ? ' (رقم مربوط)' : ' (بدون رقم)'));
       wa.addEventListener('click', function () { openWa(p.key); });
+      var plus = el('button', 'plus', '➕');
+      plus.type = 'button';
+      plus.setAttribute('aria-label', 'إضافة مبلغ لـ' + p.person);
+      plus.addEventListener('click', function () { openQuick(p.person); });
       var wrap = el('div', 'person-row');
-      wrap.append(row, wa);
+      wrap.append(plus, row, wa);
       box.append(wrap);
       var opt = el('option');
       opt.value = p.person;
       options.append(opt);
     });
+    var foot = $('acc-totals');
+    foot.replaceChildren();
+    L.usedCurrencies(state).forEach(function (cur) {
+      var t = L.totals(state, cur);
+      var line = el('span', '');
+      line.append(el('span', 'owe-t', 'عليك: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
+      foot.append(line);
+    });
+    foot.hidden = !list.length;
   }
 
   function renderPersonView() {
@@ -199,7 +217,8 @@
     if (!p) selected = null;
     $('person-view').hidden = !p;
     if (!p) return null;
-    $('person-summary').replaceChildren(el('bdi', 'name', p.person), ' — استلمت ', num(p.in), ' · حوّلت ', num(p.out), ' · ', balanceNode(p.balance));
+    $('person-summary').replaceChildren(el('bdi', 'name', p.person), ' — استلمت ', num(p.in), ' · حوّلت ', num(p.out), ' · ', balancesNode(p));
+    renderAccActions(p);
     return p;
   }
 
@@ -214,6 +233,14 @@
     });
     // الأحدث تاريخاً أولاً، وعند التساوي آخر ما أُضيف
     rows.reverse().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    // الرصيد بعد كل حركة، من الأقدم للأحدث ولكل عملة وحدها
+    var running = {}, after = {};
+    if (p) rows.slice().reverse().forEach(function (e) {
+      var cur = e.cur || 'JOD';
+      running[cur] = (running[cur] || 0) + (e.type === 'in' ? e.amount : -e.amount);
+      after[e.id] = running[cur];
+    });
+    renderAccFoot(p);
     $('entries-title').textContent = p ? 'كل حركات الشخص' : q ? 'نتائج البحث (كل الأشهر)' : 'حركات الشهر';
     box.replaceChildren();
     if (!rows.length) {
@@ -225,16 +252,27 @@
       var row = el('div', 'entry' + (e.id === editingId ? ' editing' : ''));
       row.dataset.id = e.id;
       var top = el('div', 'top');
-      top.append(el('bdi', 'name', e.person), num(e.amount, 'amt ' + (e.type === 'in' ? 'owe-t' : 'owed-t')));
+      var amount = num(e.amount, 'amt ' + (e.type === 'in' ? 'owe-t' : 'owed-t'));
+      var side = el('span', 'side ' + (e.type === 'in' ? 'owe-t' : 'owed-t'), e.type === 'in' ? '▲ له' : '▼ عليه');
+      var sum = el('span', 'sum');
+      sum.append(amount, e.cur ? ' ' + L.CURRENCIES[e.cur] + ' ' : ' ', side);
+      top.append(el('bdi', 'name', e.person), sum);
       var meta = el('div', 'meta');
       var date = el('bdi', '', e.date);
       date.dir = 'ltr';
       meta.append(e.type === 'in' ? 'استلمت منه · ' : 'حوّلت له · ', date);
+      var time = entryTime(e);
+      if (time) meta.append(' · ', ltr(time));
       row.append(top, meta);
       if (e.note) {
         var note = el('div', 'note', e.note);
         note.dir = 'auto';
         row.append(note);
+      }
+      if (p) {
+        var bal = el('div', 'running');
+        bal.append('الرصيد بعدها: ', balanceNode(after[e.id], e.cur));
+        row.append(bal);
       }
       var acts = el('div', 'acts');
       var edit = el('button', 'edit', 'تعديل');
@@ -258,6 +296,7 @@
   }
 
   function render() {
+    renderReports();
     renderSummary();
     renderPeople();
     renderEntries();
@@ -272,7 +311,7 @@
   function preview(inputId, outId) {
     var raw = $(inputId).value;
     var f = L.parseAmount(raw);
-    $(outId).textContent = f ? '= ' + L.formatAmount(f) + ' دينار' : '';
+    $(outId).textContent = f ? '= ' + money(f, inputId === 'f-amount' ? $('f-cur').value : 'JOD') : '';
   }
 
   function renderHints() {
@@ -282,7 +321,7 @@
     var key = L.nameKey($('f-person').value);
     var p = key && L.personBalances(state).filter(function (x) { return x.key === key; })[0];
     $('f-balance').replaceChildren();
-    if (p) $('f-balance').append('رصيده الحالي (', el('bdi', '', p.person), '): ', balanceNode(p.balance));
+    if (p) $('f-balance').append('رصيده الحالي (', el('bdi', '', p.person), '): ', balancesNode(p));
     var c = key && L.contactFor(state, $('f-person').value);
     if (c) $('f-balance').append(p ? ' · ' : '', 'مربوط بواتساب ', ltr('+' + c.phone), ' (', el('bdi', '', c.name), ')');
   }
@@ -367,7 +406,7 @@
     // رقم كُتب أو اختير لشخص آخر لا يُربط بصاحب هذه الحوالة
     $('f-phone').value = '';
     picked = null;
-    $('edit-note').textContent = 'أنت تعدّل حوالة ' + e.person + ' بقيمة ' + L.formatAmount(e.amount) + '. للإضافة اضغط إلغاء أولاً.';
+    $('edit-note').textContent = 'أنت تعدّل حوالة ' + e.person + ' بقيمة ' + money(e.amount, e.cur) + '. للإضافة اضغط إلغاء أولاً.';
     $('edit-note').hidden = false;
     $('form-card').classList.add('editing');
     $('form-ok').textContent = '';
@@ -375,6 +414,7 @@
     $('f-person').value = e.person;
     $('f-amount').value = L.formatAmount(e.amount).replace(/,/g, '');
     $('f-date').value = e.date;
+    $('f-cur').value = e.cur || 'JOD';
     dateWarning();
     $('f-note').value = e.note || '';
     $('form-title').textContent = 'تعديل الحوالة';
@@ -392,7 +432,7 @@
     sync();
     var e = find(id);
     if (!e) { render(); return; }
-    if (!confirm('حذف حوالة (' + (e.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + e.person + ') بقيمة ' + L.formatAmount(e.amount) + ' بتاريخ ' + e.date + '؟')) return;
+    if (!confirm('حذف حوالة (' + (e.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + e.person + ') بقيمة ' + money(e.amount, e.cur) + ' بتاريخ ' + e.date + '؟')) return;
     sync();
     var next = L.deleteEntry(state, id);
     var key = L.nameKey(e.person), c = L.contactFor(next, e.person);
@@ -431,7 +471,8 @@
       person: $('f-person').value,
       amount: $('f-amount').value,
       date: $('f-date').value,
-      note: $('f-note').value
+      note: $('f-note').value,
+      cur: $('f-cur').value
     };
     if (editingId) {
       var current = find(editingId);
@@ -475,11 +516,12 @@
     lastAdd = Date.now();
     $('form-ok').textContent = (wasEdit ? 'تم حفظ التعديل: ' : 'تمت الإضافة: ') +
       (fields.type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
-      L.formatAmount(L.parseAmount(fields.amount)) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069' +
+      money(L.parseAmount(fields.amount), fields.cur) + ' بتاريخ \u2066' + fields.date.replace(/-/g, '\u2011') + '\u2069' +
       (linked.saved ? ' — ورُبط رقم واتساب' : '');
     render();
   });
 
+  $('f-cur').addEventListener('change', renderHints);
   $('f-cancel').addEventListener('click', function () { resetForm(); refreshToday(); render(); });
   $('filter').addEventListener('input', function () { selected = null; renderEntries(); });
   $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); });
@@ -497,6 +539,179 @@
     render();
   });
   $('month').addEventListener('blur', function () { $('month').value = month; });
+
+  /* ---------- شاشة الحساب ---------- */
+  // وقت الإضافة محفوظ في معرّف الحركة
+  function entryTime(e) {
+    var ms = /^[0-9a-z]{8}-/.test(e.id) ? parseInt(e.id.split('-')[0], 36) : 0;
+    if (!(ms > 1.6e12 && ms < 4e12)) return '';
+    var d = new Date(ms);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function renderAccFoot(p) {
+    var foot = $('acc-foot');
+    foot.replaceChildren();
+    foot.hidden = !p;
+    if (!p) return;
+    L.currenciesOf(p).forEach(function (pair) {
+      var line = el('span', '');
+      line.append(el('span', 'owed-t', 'عليه: '), num(pair[1].out, 'owed-t'), ' · ', el('span', 'owe-t', 'له: '), num(pair[1].in, 'owe-t'),
+        ' · الصافي: ', balanceNode(pair[1].balance, pair[0]));
+      foot.append(line);
+    });
+  }
+
+  function setLink(id, url) {
+    if (url) $(id).href = url;
+    else $(id).removeAttribute('href');
+    $(id).hidden = !url;
+  }
+
+  function renderAccActions(p) {
+    var c = L.contactFor(state, p.person);
+    var statement = X.statement(state, p.key, { asOf: today() });
+    var text = X.statementText(statement);
+    setLink('acc-call', c && 'tel:+' + c.phone);
+    setLink('acc-sms', c && 'sms:+' + c.phone + '?body=' + encodeURIComponent(text));
+    var url = c && C.chatUrl(c.phone, c.app, text + '\nالرجاء المصادقة على صحة الرصيد بالرد على هذه الرسالة.', android);
+    setLink('acc-confirm', url);
+    $('acc-confirm').target = android ? '_self' : '_blank';
+    var owing = L.currenciesOf(p).some(function (x) { return x[1].balance; });
+    $('acc-close').hidden = $('acc-transfer').hidden = !owing;
+  }
+
+  function selectedPerson() {
+    return selected && L.personBalances(state).filter(function (x) { return x.key === selected; })[0];
+  }
+
+  function balanceText(p) {
+    return L.currenciesOf(p).filter(function (x) { return x[1].balance; }).map(function (x) {
+      return (x[1].balance > 0 ? 'عليّ له ' : 'إلي عنده ') + money(Math.abs(x[1].balance), x[0]);
+    }).join('، ');
+  }
+
+  function settleAccount(transfer) {
+    sync();
+    var p = selectedPerson();
+    if (!p) { render(); return; }
+    var msg = $('acc-msg');
+    msg.textContent = '';
+    msg.classList.remove('error');
+    var to;
+    if (transfer) {
+      to = prompt('اسم الحساب الذي يُنقل إليه رصيد «' + p.person + '» (' + balanceText(p) + '):');
+      if (to === null) return;
+      to = L.normalizeName(to);
+    }
+    if (!confirm((transfer ? 'نقل رصيد «' + p.person + '» (' + balanceText(p) + ') إلى حساب «' + to + '»؟'
+      : 'إغلاق رصيد «' + p.person + '» (' + balanceText(p) + ')؟') +
+      '\nتُسجَّل حوالة تسوية بتاريخ اليوم وتدخل في حساب هذا الشهر.')) return;
+    sync();
+    var res = L.settle(state, p.person, today(), transfer ? to : undefined);
+    var err = res.ok ? save(res.state) : res.error;
+    render();
+    msg.textContent = err || (transfer ? 'تم تحويل الرصيد إلى «' + to + '».' : 'تم إغلاق الرصيد.');
+    msg.classList.toggle('error', !!err);
+  }
+
+  /* ---------- الإضافة السريعة: له / عليه ---------- */
+  function quickCur() { return document.querySelector('input[name=q-cur]:checked').value; }
+
+  // المبلغ قد يكون عملية حسابية
+  function quickAmount() {
+    var raw = $('q-amount').value.trim();
+    return /\d[\s]*[+\-*\/×÷−]|[\u0660-\u0669\u06F0-\u06F9][\s]*[+\-*\/×÷−]/.test(raw) ? L.calculate(raw) : raw;
+  }
+
+  function quickPreview() {
+    var f = L.parseAmount(quickAmount() || '');
+    $('q-preview').textContent = f ? '= ' + money(f, quickCur()) : '';
+  }
+
+  function openQuick(person) {
+    sync();
+    $('q-person').value = person || '';
+    $('q-person').readOnly = !!person;
+    $('q-amount').value = $('q-note').value = '';
+    $('q-date').value = today();
+    document.querySelector('input[name=q-cur][value=JOD]').checked = true;
+    $('q-error').textContent = '';
+    $('q-preview').textContent = '';
+    $('quick-dialog').showModal();
+    (person ? $('q-amount') : $('q-person')).focus();
+    guard();
+  }
+
+  function quickAdd(type) {
+    if (!$('quick-dialog').open) return;
+    sync();
+    var error = $('q-error');
+    var amount = quickAmount();
+    var fields = {
+      type: type, person: $('q-person').value, amount: amount === null ? '' : amount,
+      date: $('q-date').value, note: $('q-note').value, cur: quickCur()
+    };
+    var res = L.addEntry(state, fields);
+    if (!res.ok) { error.textContent = res.error; return; }
+    if ((fields.date > today(31) || fields.date < '2000-01-01') && !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
+    if (!confirmThousands(fields.amount)) return;
+    if (!confirmPerson(fields.person, 'q-error')) return;
+    var err = save(res.state);
+    if (err) { error.textContent = err; return; }
+    $('quick-dialog').close();
+    render();
+    $('acc-msg').textContent = 'تمت الإضافة: ' + (type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
+      money(L.parseAmount(fields.amount), fields.cur);
+    $('acc-msg').classList.remove('error');
+    if (selected !== L.nameKey(fields.person)) openAccount(L.nameKey(fields.person), true);
+  }
+
+  function openAccount(key, keepMessage) {
+    selected = key;
+    $('filter').value = '';
+    if (!keepMessage) $('acc-msg').textContent = '';
+    go('entries');
+    renderEntries();
+  }
+
+  /* ---------- التقرير الشهري ---------- */
+  function renderReports() {
+    var box = $('reports');
+    var rows = L.monthlyTotals(state);
+    box.replaceChildren();
+    if (!rows.length) { box.append(el('p', 'empty', 'لا توجد حركات بعد.')); return; }
+    rows.forEach(function (r) {
+      var row = el('div', 'entry');
+      var top = el('div', 'top');
+      top.append(el('bdi', 'name', r.month), el('span', '', L.CURRENCIES[r.cur]));
+      var line = el('div', 'meta');
+      line.append('استلمت ', num(r.in, 'owe-t'), ' · حوّلت ', num(r.out, 'owed-t'), ' · الفرق ', num(r.in - r.out));
+      row.append(top, line);
+      box.append(row);
+    });
+  }
+
+  $('quick-open').addEventListener('click', function () { openQuick(); });
+  $('acc-add').addEventListener('click', function () { var p = selectedPerson(); if (p) openQuick(p.person); });
+  $('acc-wa').addEventListener('click', function () { if (selected) openWa(selected); });
+  $('acc-close').addEventListener('click', function () { settleAccount(false); });
+  $('acc-transfer').addEventListener('click', function () { settleAccount(true); });
+  $('q-close').addEventListener('click', function () { $('quick-dialog').close(); });
+  $('q-out').addEventListener('click', function () { quickAdd('out'); });
+  $('q-in').addEventListener('click', function () { quickAdd('in'); });
+  $('q-amount').addEventListener('input', quickPreview);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=q-cur]'), function (r) { r.addEventListener('change', quickPreview); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-op]'), function (b) {
+    b.addEventListener('click', function () { $('q-amount').value += b.dataset.op; $('q-amount').focus(); quickPreview(); });
+  });
+  $('q-equals').addEventListener('click', function () {
+    var v = L.calculate($('q-amount').value);
+    if (v === null) { $('q-error').textContent = 'العملية الحسابية غير صحيحة'; return; }
+    $('q-error').textContent = '';
+    $('q-amount').value = v;
+    quickPreview();
+  });
 
   /* ---------- الراتب ---------- */
   function saveSalary() {
@@ -758,21 +973,22 @@
   }
 
   // اسم يطابق شخصاً موجوداً بكتابة مختلفة (منى/مني)، أو رقم محفوظ لاسم بلا حوالات: نسأل قبل الدمج
-  function confirmPerson(person) {
+  function confirmPerson(person, errorId) {
+    var error = $(errorId || 'form-error');
     var name = L.normalizeName(person), key = L.nameKey(name);
-    var same = state.entries.filter(function (e) { return e.id !== editingId && L.nameKey(e.person) === key; });
+    var same = state.entries.filter(function (e) { return (errorId || e.id !== editingId) && L.nameKey(e.person) === key; });
     if (same.length) {
       if (same.some(function (e) { return e.person === name; })) return true;
       if (confirm('«' + name + '» سيُحسب على حساب «' + same[0].person + '» الموجود. هل هما نفس الشخص؟')) return true;
-      $('form-error').textContent = 'اكتب اسماً يميّزه عن «' + same[0].person + '»، مثل اسم العائلة.';
+      error.textContent = 'اكتب اسماً يميّزه عن «' + same[0].person + '»، مثل اسم العائلة.';
       return false;
     }
     var old = L.contactFor(state, name);
-    if (!old || editingId || $('f-phone').value.trim()) return true;
+    if (!old || (!errorId && editingId) || (!errorId && $('f-phone').value.trim())) return true;
     if (!confirm('«' + name + '» محفوظ له من قبل رقم واتساب +' + old.phone + '. هل هو نفس الشخص؟ «إلغاء» يحذف الرقم القديم.')) {
       var err = save(L.removeContact(state, name));
-      if (err) { $('form-error').textContent = err; return false; }
-      $('form-error').textContent = 'حذفنا الرقم القديم. اضغط «إضافة» مرة ثانية.';
+      if (err) { error.textContent = err; return false; }
+      error.textContent = 'حذفنا الرقم القديم. اضغط «إضافة» مرة ثانية.';
       return false;
     }
     return true;
@@ -1456,7 +1672,7 @@
     }
     view = name;
     if (name !== 'home') guard();
-    views.forEach(function (s) { s.hidden = s.dataset.view !== name; });
+    views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
     navItems.forEach(function (b) {
       if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -1466,7 +1682,13 @@
   }
   $('menu-btn').addEventListener('click', function () { setMenu($('menu').hidden); });
   $('menu-shade').addEventListener('click', function () { setMenu(false); $('menu-btn').focus(); });
-  navItems.forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.go); }); });
+  navItems.forEach(function (b) {
+    b.addEventListener('click', function () {
+      // «الحركات» من القائمة تعرض الكل لا آخر حساب
+      if (b.dataset.go === 'entries' && selected) { selected = null; renderEntries(); }
+      go(b.dataset.go);
+    });
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || $('menu').hidden) return;
     setMenu(false);

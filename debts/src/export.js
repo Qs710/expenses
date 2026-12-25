@@ -6,6 +6,8 @@
 })(typeof window !== 'undefined' ? window : this, function (L) {
   'use strict';
 
+  function curSuffix(cur) { return cur && cur !== 'JOD' ? ' (' + L.CURRENCIES[cur] + ')' : ''; }
+
   // month = null يعني كل الحركات. الأرصدة دائماً من كل الأشهر.
   function report(state, month) {
     var entries = state.entries.filter(function (e) { return !month || e.date.slice(0, 7) === month; })
@@ -16,14 +18,21 @@
       summary = [['الراتب', m.salary], ['استلمت', m.in], ['حوّلت', m.out], ['الراتب + حوالات الشهر', m.remaining]];
     }
     summary.push(['مجموع اللي عليّ', totals.iOwe], ['مجموع اللي إلي', totals.owedToMe]);
+    L.usedCurrencies(state).slice(1).forEach(function (cur) {
+      var t = L.totals(state, cur);
+      summary.push(['اللي عليّ (' + L.CURRENCIES[cur] + ')', t.iOwe], ['اللي إلي (' + L.CURRENCIES[cur] + ')', t.owedToMe]);
+    });
     return {
       title: 'سجل الديون — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
       summary: summary,
-      people: L.personBalances(state).map(function (p) {
-        return { person: p.person, label: p.balance > 0 ? 'عليّ له' : p.balance < 0 ? 'إلي عنده' : 'مسدد', amount: Math.abs(p.balance) };
-      }),
+      people: [].concat.apply([], L.personBalances(state).map(function (p) {
+        return L.currenciesOf(p).map(function (pair) {
+          var b = pair[1].balance;
+          return { person: p.person, label: (b > 0 ? 'عليّ له' : b < 0 ? 'إلي عنده' : 'مسدد') + curSuffix(pair[0]), amount: Math.abs(b) };
+        });
+      })),
       entries: entries.map(function (e) {
-        return { date: e.date, type: e.type === 'in' ? 'استلمت' : 'حوّلت', person: e.person, amount: e.amount, note: e.note };
+        return { date: e.date, type: (e.type === 'in' ? 'استلمت' : 'حوّلت') + curSuffix(e.cur), person: e.person, amount: e.amount, note: e.note };
       })
     };
   }
@@ -38,16 +47,21 @@
     var entries = state.entries.filter(function (e) { return L.nameKey(e.person) === key; })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
       .map(function (e) {
-        return { date: e.date, type: e.type === 'in' ? 'حوالة منك لي' : 'حوالة مني لك', amount: e.amount, note: o.notes ? e.note : '' };
+        return { date: e.date, type: (e.type === 'in' ? 'حوالة منك لي' : 'حوالة مني لك') + curSuffix(e.cur), amount: e.amount, note: o.notes ? e.note : '' };
       });
-    var amount = L.formatAmount(Math.abs(p.balance)) + ' دينار';
+    var pairs = L.currenciesOf(p);
+    var owing = pairs.filter(function (x) { return x[1].balance; }).map(function (x) {
+      return (x[1].balance > 0 ? 'لك عندي ' : 'عليك لي ') + L.formatAmount(Math.abs(x[1].balance)) + ' ' + L.CURRENCIES[x[0]];
+    });
     return {
       kind: 'statement',
       title: 'كشف حساب: ' + p.person,
       asOf: o.asOf || '',
       notes: !!o.notes,
-      balanceText: p.balance > 0 ? 'لك عندي ' + amount : p.balance < 0 ? 'عليك لي ' + amount : 'الحساب مسدد بالكامل',
-      summary: [['مجموع حوالاتك لي', p.in], ['مجموع حوالاتي لك', p.out]],
+      balanceText: owing.join('، و') || 'الحساب مسدد بالكامل',
+      summary: [].concat.apply([], pairs.map(function (x) {
+        return [['مجموع حوالاتك لي' + curSuffix(x[0]), x[1].in], ['مجموع حوالاتي لك' + curSuffix(x[0]), x[1].out]];
+      })),
       entries: entries
     };
   }

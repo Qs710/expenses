@@ -13,6 +13,9 @@
   var MAX_TEXT = 20000000;
   var MAX_CONTACTS = 5000;
   var APPS = ['wa', 'wab']; // واتساب، واتساب الأعمال
+  // الدينار لا يُخزَّن في الحركة (غيابه = دينار)، فتبقى البيانات القديمة كما هي
+  var CURRENCIES = { JOD: 'دينار', USD: 'دولار', SAR: 'ريال' };
+  var OTHER = ['USD', 'SAR'];
   var PHONE_RE = /^[1-9]\d{7,14}$/;
   var INVISIBLE = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
   var ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -91,11 +94,12 @@
     if (!isDate(e.date)) return 'التاريخ غير صحيح';
     if (typeof e.note !== 'string') return 'الملاحظة غير صحيحة';
     if (e.note.length > MAX_NOTE) return 'الملاحظة طويلة جداً';
+    if (e.cur !== undefined && OTHER.indexOf(e.cur) === -1) return 'العملة غير صحيحة';
     return null;
   }
 
-  function buildEntry(id, type, person, amount, date, note) {
-    return {
+  function buildEntry(id, type, person, amount, date, note, cur) {
+    var e = {
       id: id,
       type: type,
       person: normalizeName(person),
@@ -103,6 +107,8 @@
       date: date,
       note: typeof note === 'string' ? note.trim() : note
     };
+    if (cur && cur !== 'JOD') e.cur = cur;
+    return e;
   }
 
   function fail(state, error) { return { ok: false, state: state, error: error }; }
@@ -122,7 +128,7 @@
     var f = input || {};
     if (state.entries.length >= MAX_ENTRIES) return fail(state, 'وصلت للحد الأقصى من الحركات');
     var note = f.note === undefined || f.note === null ? '' : f.note;
-    var e = buildEntry(newId(state.entries), f.type, f.person, parseAmount(f.amount), f.date, note);
+    var e = buildEntry(newId(state.entries), f.type, f.person, parseAmount(f.amount), f.date, note, f.cur);
     var err = checkEntry(e);
     return err ? fail(state, err) : success(withEntries(state, state.entries.concat([e])));
   }
@@ -133,7 +139,7 @@
     var f = fields || {};
     var pick = function (k) { return f[k] === undefined ? old[k] : f[k]; };
     var amount = f.amount === undefined ? old.amount : parseAmount(f.amount);
-    var next = buildEntry(old.id, pick('type'), pick('person'), amount, pick('date'), pick('note'));
+    var next = buildEntry(old.id, pick('type'), pick('person'), amount, pick('date'), pick('note'), pick('cur'));
     var err = checkEntry(next);
     if (err) return fail(state, err);
     return success(withEntries(state, state.entries.map(function (e) { return e === old ? next : e; })));
@@ -165,33 +171,121 @@
     return from ? state.salaryFrom[from] : 0;
   }
 
-  // Largest absolute balance first, then by name.
+  // Largest absolute balance first, then by name. in/out/balance بالدينار، والعملات الأخرى في cur.
   function personBalances(state) {
     var map = new Map();
     state.entries.forEach(function (e) {
       var key = nameKey(e.person);
       var p = map.get(key);
-      if (!p) map.set(key, p = { key: key, person: normalizeName(e.person), in: 0, out: 0, balance: 0 });
-      p[e.type] += e.amount;
-      p.balance = p.in - p.out;
+      if (!p) map.set(key, p = { key: key, person: normalizeName(e.person), in: 0, out: 0, balance: 0, count: 0, cur: {} });
+      var t = e.cur ? p.cur[e.cur] || (p.cur[e.cur] = { in: 0, out: 0, balance: 0 }) : p;
+      t[e.type] += e.amount;
+      t.balance = t.in - t.out;
+      p.count++;
     });
     return Array.from(map.values()).sort(function (a, b) {
       return Math.abs(b.balance) - Math.abs(a.balance) || a.person.localeCompare(b.person, 'ar');
     });
   }
 
-  function totals(state) {
+  // [العملة، {in,out,balance}] لكل عملة استُعملت مع الشخص؛ الدينار أولاً
+  function currenciesOf(p) {
+    var list = OTHER.filter(function (c) { return p.cur[c]; }).map(function (c) { return [c, p.cur[c]]; });
+    if (p.in || p.out || !list.length) list.unshift(['JOD', { in: p.in, out: p.out, balance: p.balance }]);
+    return list;
+  }
+
+  function totals(state, currency) {
     return personBalances(state).reduce(function (t, p) {
-      if (p.balance > 0) t.iOwe += p.balance;
-      else t.owedToMe -= p.balance;
+      var b = !currency || currency === 'JOD' ? p.balance : p.cur[currency] ? p.cur[currency].balance : 0;
+      if (b > 0) t.iOwe += b;
+      else t.owedToMe -= b;
       return t;
     }, { iOwe: 0, owedToMe: 0 });
+  }
+
+  function usedCurrencies(state) {
+    return ['JOD'].concat(OTHER.filter(function (c) {
+      return state.entries.some(function (e) { return e.cur === c; });
+    }));
+  }
+
+  // الأحدث أولاً: [{month, cur, in, out}]
+  function monthlyTotals(state) {
+    var map = new Map();
+    state.entries.forEach(function (e) {
+      var month = e.date.slice(0, 7), cur = e.cur || 'JOD', k = month + ' ' + cur;
+      var row = map.get(k);
+      if (!row) map.set(k, row = { month: month, cur: cur, in: 0, out: 0 });
+      row[e.type] += e.amount;
+    });
+    return Array.from(map.values()).sort(function (a, b) {
+      return a.month < b.month ? 1 : a.month > b.month ? -1 : a.cur < b.cur ? -1 : 1;
+    });
+  }
+
+  // إغلاق الرصيد: حوالة معاكسة لكل عملة عليها رصيد. toPerson: يُنقل الرصيد إلى حسابه بدل تسديده.
+  function settle(state, person, date, toPerson) {
+    var find = function (name) {
+      var key = nameKey(name);
+      return personBalances(state).filter(function (x) { return x.key === key; })[0];
+    };
+    var p = find(person);
+    if (!p) return fail(state, 'الحساب غير موجود');
+    var to = null;
+    if (toPerson !== undefined) {
+      if (!nameKey(toPerson)) return fail(state, 'اسم الحساب الآخر مطلوب');
+      if (nameKey(toPerson) === p.key) return fail(state, 'اختر حساباً غير هذا الحساب');
+      var other = find(toPerson);
+      to = other ? other.person : toPerson;
+    }
+    var next = state, error = null, changed = false;
+    currenciesOf(p).forEach(function (pair) {
+      var balance = pair[1].balance;
+      if (!balance || error) return;
+      var add = function (name, type, note) {
+        var res = addEntry(next, {
+          type: type, person: name, date: date, cur: pair[0], note: note.slice(0, MAX_NOTE),
+          amount: formatAmount(Math.abs(balance)).replace(/,/g, '')
+        });
+        if (!res.ok) error = res.error;
+        next = res.state;
+      };
+      // رصيد موجب (عليّ له) يُغلق بحوالة مني
+      add(p.person, balance > 0 ? 'out' : 'in', to ? 'تحويل الرصيد إلى حساب ' + to : 'إغلاق الرصيد');
+      if (to) add(to, balance > 0 ? 'in' : 'out', 'تحويل الرصيد من حساب ' + p.person);
+      changed = true;
+    });
+    if (error) return fail(state, error);
+    return changed ? success(next) : fail(state, 'الحساب مسدد، لا يوجد رصيد');
+  }
+
+  // حاسبة المبلغ: + − × ÷ بأولوية الضرب والقسمة. تُرجع نص المبلغ أو null.
+  function calculate(expr) {
+    var s = String(expr).replace(/[\s\u200B-\u200F\u2066-\u2069]/g, '')
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    var parts = s.split(/([+\-*\/])/);
+    var sum = 0, term = null, sign = 1;
+    for (var i = 0; i < parts.length; i += 2) {
+      var v = parseMoney(parts[i]);
+      if (v === null) return null;
+      var op = parts[i - 1];
+      if (op === '*') term = term * (v / 1000);
+      else if (op === '/') { if (!v) return null; term = term / (v / 1000); }
+      else {
+        if (term !== null) sum += sign * Math.round(term);
+        sign = op === '-' ? -1 : 1;
+        term = v;
+      }
+    }
+    sum += sign * Math.round(term);
+    return sum > 0 && sum <= MAX_FILS ? formatAmount(sum).replace(/,/g, '') : null;
   }
 
   function monthSummary(state, month) {
     var sum = { in: 0, out: 0 };
     state.entries.forEach(function (e) {
-      if (e.date.slice(0, 7) === month) sum[e.type] += e.amount;
+      if (!e.cur && e.date.slice(0, 7) === month) sum[e.type] += e.amount;
     });
     var salary = salaryFor(state, month);
     return { salary: salary, in: sum.in, out: sum.out, remaining: salary + sum.in - sum.out };
@@ -293,7 +387,9 @@
   function byId(state) {
     return new Map((state ? state.entries : []).map(function (e) {
       // ترتيب مفاتيح ثابت حتى تصح المقارنة
-      return [e.id, { id: e.id, type: e.type, person: e.person, amount: e.amount, date: e.date, note: e.note }];
+      var o = { id: e.id, type: e.type, person: e.person, amount: e.amount, date: e.date, note: e.note };
+      if (e.cur) o.cur = e.cur;
+      return [e.id, o];
     }));
   }
 
@@ -318,7 +414,11 @@
 
   function sameData(a, b) { return canonical(a) === canonical(b); }
 
-  function serialize(state) { return JSON.stringify(state); }
+  // الإصدار 2 فقط عند وجود عملة غير الدينار، حتى ترفضه النسخ القديمة بـ«حدّث» بدل أن تقرأه خطأ
+  function serialize(state) {
+    var v = state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    return JSON.stringify(Object.assign({}, state, { version: v }));
+  }
 
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 
@@ -330,7 +430,9 @@
   function isSalary(v) { return Number.isInteger(v) && v >= 0 && v <= MAX_FILS; }
 
   function isStoredEntry(e) {
-    return hasExactKeys(e, ['id', 'type', 'person', 'amount', 'date', 'note']) &&
+    var keys = ['id', 'type', 'person', 'amount', 'date', 'note'];
+    if (isObject(e) && has(e, 'cur')) keys.push('cur');
+    return hasExactKeys(e, keys) && (!has(e, 'cur') || OTHER.indexOf(e.cur) !== -1) &&
       typeof e.id === 'string' && ID_RE.test(e.id) &&
       typeof e.person === 'string' && checkEntry(e) === null;
   }
@@ -349,14 +451,15 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 1) {
+    if (isObject(d) && d.version > 2) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
     // contacts اختياري: البيانات القديمة لا تحتويه
     if (isObject(d) && has(d, 'contacts')) keys.push('contacts');
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if (d.version !== 1) return bad('إصدار الملف غير مدعوم');
+    if (d.version !== 1 && d.version !== 2) return bad('إصدار الملف غير مدعوم');
+    d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
     var ids = new Set();
@@ -387,7 +490,7 @@
     state.entries.slice()
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
       .forEach(function (e) {
-        rows.push([e.date, e.type === 'in' ? 'استلمت' : 'حوّلت', e.person,
+        rows.push([e.date, (e.type === 'in' ? 'استلمت' : 'حوّلت') + (e.cur ? ' (' + CURRENCIES[e.cur] + ')' : ''), e.person,
           formatAmount(e.amount).replace(/,/g, ''), e.note]);
       });
     return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
@@ -416,6 +519,12 @@
     inputPhone: inputPhone,
     contactFor: contactFor,
     setContact: setContact,
-    removeContact: removeContact
+    removeContact: removeContact,
+    CURRENCIES: CURRENCIES,
+    currenciesOf: currenciesOf,
+    usedCurrencies: usedCurrencies,
+    monthlyTotals: monthlyTotals,
+    settle: settle,
+    calculate: calculate
   };
 });
