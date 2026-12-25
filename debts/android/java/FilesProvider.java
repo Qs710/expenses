@@ -46,6 +46,7 @@ public class FilesProvider extends ContentProvider {
 
     @Override public String getType(Uri uri) {
         String n = String.valueOf(uri.getLastPathSegment());
+        if (n.endsWith(".apk")) return "application/vnd.android.package-archive";
         if (n.endsWith(".pdf")) return "application/pdf";
         if (n.endsWith(".png")) return "image/png";
         if (n.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

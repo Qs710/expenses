@@ -18,6 +18,7 @@ import android.provider.ContactsContract;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
@@ -64,6 +65,8 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0F766E);
+        frame = root;
+        applyColor(getSharedPreferences("screen", MODE_PRIVATE).getString("color", "#0f766e"));
         root.addView(web);
         setContentView(root);
         // أندرويد 15 يرسم تحت أشرطة النظام؛ نترك لها مساحة وللوحة المفاتيح
@@ -161,6 +164,70 @@ public class MainActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         web.getSettings().setTextZoom(Math.round(c.fontScale * 100));
+    }
+
+    private View frame;
+
+    private void applyColor(String hex) {
+        if (hex == null || !hex.matches("#[0-9a-fA-F]{6}")) return;
+        int color = android.graphics.Color.parseColor(hex);
+        frame.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+    }
+
+    // الرابط ثابت هنا ولا يأتي من الصفحة
+    private static final String UPDATE_URL = "https://qs710.github.io/expenses/debts/debts.apk";
+    private volatile boolean updating;
+
+    private void updateState(String state, int percent) {
+        runOnUiThread(() -> web.evaluateJavascript("window.onUpdate && window.onUpdate('" + state + "'," + percent + ")", null));
+    }
+
+    private void downloadUpdate() {
+        File shared = new File(getCacheDir(), "shared");
+        deleteOlderThan(shared, System.currentTimeMillis() - 24L * 60 * 60 * 1000);
+        String id = randomId();
+        File dir = new File(shared, id);
+        File apk = new File(dir, "debts-update.apk");
+        javax.net.ssl.HttpsURLConnection c = null;
+        try {
+            if (!dir.mkdirs()) throw new IOException("mkdirs");
+            c = (javax.net.ssl.HttpsURLConnection) new java.net.URL(UPDATE_URL + "?t=" + System.currentTimeMillis()).openConnection();
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(20000);
+            if (c.getResponseCode() != 200) throw new IOException("http");
+            long total = c.getContentLength(), done = 0;
+            int shown = -1;
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
+                byte[] buf = new byte[32768];
+                for (int n; (n = in.read(buf)) > 0; ) {
+                    done += n;
+                    if (done > 30L * 1024 * 1024) throw new IOException("too big");
+                    out.write(buf, 0, n);
+                    int percent = total > 0 ? (int) (done * 100 / total) : 0;
+                    if (percent != shown) updateState("downloading", shown = percent);
+                }
+            }
+            // نثبّت فقط تحديثاً لهذا التطبيق وأحدث من الحالي
+            android.content.pm.PackageInfo next = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+            android.content.pm.PackageInfo now = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (next == null || !getPackageName().equals(next.packageName) || next.versionCode <= now.versionCode) {
+                apk.delete();
+                updateState("bad", 0);
+                return;
+            }
+            Uri uri = new Uri.Builder().scheme("content").authority(getPackageName() + ".files")
+                .appendPath(id).appendPath(apk.getName()).build();
+            Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnUiThread(() -> updateState(start(i) ? "ready" : "failed", 100));
+        } catch (Exception e) {
+            apk.delete();
+            updateState("failed", 0);
+        } finally {
+            if (c != null) c.disconnect();
+            updating = false;
+        }
     }
 
     private void applySecure(boolean on) {
@@ -385,6 +452,26 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show()));
+        }
+
+        @JavascriptInterface public void installUpdate() {
+            runOnUiThread(() -> {
+                if (!getPackageManager().canRequestPackageInstalls()) {
+                    // مرة واحدة: يسمح المستخدم للتطبيق بتثبيت تحديثاته
+                    updateState("permission", 0);
+                    start(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+                    return;
+                }
+                if (updating) return;
+                updating = true;
+                new Thread(MainActivity.this::downloadUpdate).start();
+            });
+        }
+
+        @JavascriptInterface public void setColor(String hex) {
+            getSharedPreferences("screen", MODE_PRIVATE).edit().putString("color", hex).apply();
+            runOnUiThread(() -> applyColor(hex));
         }
 
         @JavascriptInterface public void setSecure(boolean on) {

@@ -77,6 +77,8 @@
     return {
       hide: p.hide === true,
       secure: p.secure === true,
+      autoUpdate: p.autoUpdate !== false,
+      color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
       late: p.late > 0 && p.late <= 3650 ? Math.round(p.late) : 30,
@@ -505,28 +507,72 @@
   var VERSION = +'__VERSION_CODE__';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
-  // لا اتصال إلا بضغطة المستخدم
-  $('update-check').addEventListener('click', function () {
-    var button = $('update-check'), msg = $('update-msg'), get = $('update-get');
-    var say = function (text, isError) { msg.textContent = text; msg.classList.toggle('error', !!isError); };
-    button.disabled = true;
-    get.hidden = true;
-    say('جارٍ البحث…');
-    fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+  var UPDATE_AT = KEY + '-update-at';
+  var canInstall = !!(A && A.installUpdate);
+
+  function latestCode() {
+    return fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function (latest) {
       var code = latest && latest.code;
       if (!Number.isInteger(code) || code < 1 || code > 100000) throw new Error('bad');
-      if (code <= VERSION) { say('عندك أحدث إصدار.'); return; }
-      say('يوجد إصدار أحدث: 1.' + code + (A ? '. نزّله وثبّته فوق الحالي بدون حذف التطبيق.' : '. أعد تحميل الصفحة.'));
-      get.hidden = false;
-      get.textContent = A ? 'تنزيل التحديث' : 'إعادة التحميل';
-      get.href = A ? SITE + 'debts.apk' : location.pathname;
+      return code;
+    });
+  }
+  function updateSay(text, isError) {
+    $('update-msg').textContent = text;
+    $('update-msg').classList.toggle('error', !!isError);
+  }
+  function offerUpdate(code) {
+    var get = $('update-get');
+    updateSay('يوجد إصدار أحدث: 1.' + code + (canInstall ? '. بياناتك تبقى كما هي.' : A ? '. نزّله وثبّته فوق الحالي بدون حذف التطبيق.' : '. أعد تحميل الصفحة.'));
+    $('update-install').hidden = !canInstall;
+    get.hidden = canInstall;
+    get.textContent = A ? 'تنزيل التحديث' : 'إعادة التحميل';
+    get.href = A ? SITE + 'debts.apk' : location.pathname;
+    $('update-flag').textContent = '⬆ يوجد إصدار 1.' + code + ' — اضغط للتحديث';
+    $('update-flag').hidden = false;
+  }
+  $('update-check').addEventListener('click', function () {
+    var button = $('update-check');
+    button.disabled = true;
+    $('update-get').hidden = $('update-install').hidden = true;
+    updateSay('جارٍ البحث…');
+    latestCode().then(function (code) {
+      if (code <= VERSION) { updateSay('عندك أحدث إصدار.'); $('update-flag').hidden = true; }
+      else offerUpdate(code);
     }).catch(function () {
-      say('تعذّر البحث. تأكد من الإنترنت وحاول مرة ثانية.', true);
+      updateSay('تعذّر البحث. تأكد من الإنترنت وحاول مرة ثانية.', true);
     }).then(function () { button.disabled = false; });
   });
+  $('update-install').addEventListener('click', function () {
+    $('update-install').disabled = true;
+    updateSay('جارٍ التنزيل…');
+    A.installUpdate();
+  });
+  window.onUpdate = function (state, percent) {
+    $('update-install').disabled = state === 'downloading';
+    if (state === 'downloading') updateSay('جارٍ التنزيل… ' + percent + '%');
+    else if (state === 'ready') updateSay('اضغط «تحديث» أو «تثبيت» في نافذة أندرويد.');
+    else if (state === 'permission') updateSay('فعّل «السماح من هذا المصدر» ثم ارجع واضغط «تحديث الآن» مرة ثانية.');
+    else updateSay(state === 'bad' ? 'الملف المنزَّل ليس تحديثاً صالحاً، لم يُثبَّت.' : 'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة ثانية.', true);
+  };
+  $('update-flag').addEventListener('click', function () { go('about'); });
+  // داخل تطبيق أندرويد: فحص هادئ مرة في اليوم، ويمكن إيقافه من الإعدادات
+  function autoCheckUpdate() {
+    $('pref-update-row').hidden = !canInstall;
+    if (!canInstall || !prefs().autoUpdate) return;
+    var last = 0;
+    try { last = +localStorage.getItem(UPDATE_AT) || 0; } catch (e) { /* لا تخزين */ }
+    if (last > Date.now() - 86400000 && last <= Date.now()) return;
+    latestCode().then(function (code) {
+      // لا نسجّل الفحص إذا وُجد تحديث، حتى يبقى التنبيه في المرة القادمة
+      if (code > VERSION) offerUpdate(code);
+      else try { localStorage.setItem(UPDATE_AT, String(Date.now())); } catch (e) { /* لا تخزين */ }
+    }).catch(function () { /* بدون إنترنت: نحاول لاحقاً */ });
+  }
+  $('pref-update').addEventListener('change', function () { setPref('autoUpdate', $('pref-update').checked); });
 
   /* ---------- الحركات ---------- */
   // التاريخ الافتراضي داخل الشهر المعروض، لإدخال حركات قديمة بدون أخطاء
@@ -953,9 +999,14 @@
     });
   }
 
+  var COLORS = { green: '#0f766e', blue: '#1d4ed8', purple: '#6d28d9', gold: '#92400e', slate: '#334155' };
   function applyPrefs() {
     var p = prefs();
     var root = document.documentElement;
+    if (p.color === 'green') root.removeAttribute('data-color');
+    else root.setAttribute('data-color', p.color);
+    document.querySelector('meta[name=theme-color]').content = COLORS[p.color];
+    document.querySelector('#colors input[value=' + p.color + ']').checked = true;
     if (p.theme === 'auto') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', p.theme);
     root.classList.toggle('hide-amounts', p.hide);
@@ -966,8 +1017,14 @@
     $('pref-head').value = p.head;
     $('pref-foot').value = p.foot;
     $('pref-secure').checked = p.secure;
+    $('pref-update').checked = p.autoUpdate;
     $('pref-secure-row').hidden = !(A && A.setSecure);
   }
+  $('colors').addEventListener('change', function (e) {
+    setPref('color', e.target.value);
+    applyPrefs();
+    if (A && A.setColor) A.setColor(COLORS[prefs().color]);
+  });
   $('eye').addEventListener('click', function () { setPref('hide', !prefs().hide); applyPrefs(); });
   $('acc-sort').addEventListener('change', function () { setPref('sort', $('acc-sort').value); renderPeople(); });
   [['pref-theme', 'theme'], ['pref-head', 'head'], ['pref-foot', 'foot']].forEach(function (pair) {
@@ -2193,6 +2250,7 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
   applyPrefs();
+  autoCheckUpdate();
   $('r-start').value = today();
   $('month').value = month;
   resetForm();

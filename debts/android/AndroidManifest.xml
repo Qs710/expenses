@@ -5,6 +5,8 @@
     <!-- الإنترنت للمزامنة فقط. لا صلاحية جهات اتصال: المنتقي يعطينا الجهة المختارة وحدها -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- لتثبيت تحديث التطبيق من داخله؛ أندرويد يسأل المستخدم ويشترط نفس مفتاح التوقيع -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- أندرويد 9 يفحص البصمة بالصلاحية القديمة -->
     <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="28" />
     <application android:label="سجل الديون" android:icon="@mipmap/ic_launcher" android:allowBackup="false"

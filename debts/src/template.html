@@ -39,6 +39,7 @@
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
   <button type="button" id="auto-flag" hidden></button>
+  <button type="button" id="update-flag" hidden></button>
   <noscript><p class="alert">التطبيق يحتاج تفعيل JavaScript.</p></noscript>
   <div id="alert" class="alert" role="alert" hidden>
     <p id="alert-text"></p>
@@ -225,11 +226,13 @@
 
   <section class="card" data-view="settings" hidden>
     <h2>الإعدادات</h2>
+    <fieldset id="colors"><legend>لون التطبيق</legend><label><input type="radio" name="pref-color" value="green"><i class="c-green"></i>أخضر</label><label><input type="radio" name="pref-color" value="blue"><i class="c-blue"></i>أزرق</label><label><input type="radio" name="pref-color" value="purple"><i class="c-purple"></i>بنفسجي</label><label><input type="radio" name="pref-color" value="gold"><i class="c-gold"></i>ذهبي</label><label><input type="radio" name="pref-color" value="slate"><i class="c-slate"></i>رمادي</label></fieldset>
     <label>المظهر
       <select id="pref-theme"><option value="auto">حسب الهاتف</option><option value="light">فاتح</option><option value="dark">غامق</option></select>
     </label>
     <label>اعتبار الحساب متأخراً بعد (يوم) <input type="number" id="pref-late" min="1" max="3650" inputmode="numeric"></label>
     <label class="check" id="pref-secure-row" hidden><input type="checkbox" id="pref-secure"> شاشة خاصة: إخفاء التطبيق من «الأخيرة» ومنع لقطات الشاشة</label>
+    <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
     <label>سطر أعلى ملف PDF والصورة <input type="text" id="pref-head" maxlength="120" placeholder="مثال: اسمك أو اسم المحل"></label>
     <label>سطر أسفل الملف <input type="text" id="pref-foot" maxlength="120" placeholder="مثال: رقم هاتفك"></label>
   </section>
@@ -261,6 +264,7 @@
     <p>رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
     <div class="row wrap">
       <button type="button" id="update-check" class="btn">البحث عن تحديثات</button>
+      <button type="button" id="update-install" class="btn" hidden>⬇ تحديث الآن</button>
       <a id="update-get" class="btn ghost" hidden rel="noopener noreferrer">تنزيل التحديث</a>
     </div>
     <p id="update-msg" class="msg" role="status"></p>

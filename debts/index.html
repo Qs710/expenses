@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6aVUSl4DfgjKa2bM4MpuzSMMaLXLWeXKP70F2usTq/c=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-hqQQHUT6g5tiWlzMVz6B6xheZmK2QWl3tJyy2LS8kvU=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-YEbDhMaUxhja+zJUgv307BR2EdwzPahga2kisoqq/nI=' 'sha256-rJgWfI2N1qCF5KetHmr56N3q3MdmpBEvOayeS/HLclQ='; style-src 'sha256-DO+cW/vofuo209Lj+HbmXHsY3TSUVy0ajW0DAaEuXYE='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6aVUSl4DfgjKa2bM4MpuzSMMaLXLWeXKP70F2usTq/c=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-hqQQHUT6g5tiWlzMVz6B6xheZmK2QWl3tJyy2LS8kvU=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-YEbDhMaUxhja+zJUgv307BR2EdwzPahga2kisoqq/nI=' 'sha256-H2s6WpAxFdulkfovcpAZNLOw2kzp81QtvTSXBonR3AI='; style-src 'sha256-p7BDnK5HxQqmGhFOhPqxyoGutNBnutQ7kJZ0o1m3yGU='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="الديون">
@@ -12,8 +12,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a37;--mut:#5f6673;--line:#e2ded4;--acc:#0f766e;--accl:#e0f2ee;--red:#b42318;--redl:#fdecea;--field:#8a857a;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181d;--card:#1e242c;--ink:#e8eaed;--mut:#a7aebb;--line:#343c47;--acc:#2dd4bf;--accl:#12302d;--red:#ff8a80;--redl:#3a1c1a;--field:#6b7482}:root:not([data-theme=light]) header,:root:not([data-theme=light]) .btn:not(.ghost){background:#0f766e!important;color:#fff}}
-:root[data-theme=dark]{--bg:#14181d;--card:#1e242c;--ink:#e8eaed;--mut:#a7aebb;--line:#343c47;--acc:#2dd4bf;--accl:#12302d;--red:#ff8a80;--redl:#3a1c1a;--field:#6b7482;color-scheme:dark}:root[data-theme=dark] header,:root[data-theme=dark] .btn:not(.ghost){background:#0f766e!important;color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181d;--card:#1e242c;--ink:#e8eaed;--mut:#a7aebb;--line:#343c47;--acc:#2dd4bf;--accl:#12302d;--red:#ff8a80;--redl:#3a1c1a;--field:#6b7482}:root:not([data-theme=light]) header,:root:not([data-theme=light]) .btn:not(.ghost){background:var(--brand,#0f766e)!important;color:#fff}}
+:root[data-theme=dark]{--bg:#14181d;--card:#1e242c;--ink:#e8eaed;--mut:#a7aebb;--line:#343c47;--acc:#2dd4bf;--accl:#12302d;--red:#ff8a80;--redl:#3a1c1a;--field:#6b7482;color-scheme:dark}:root[data-theme=dark] header,:root[data-theme=dark] .btn:not(.ghost){background:var(--brand,#0f766e)!important;color:#fff}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -215,6 +215,26 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
 .legend{text-align:center;font-size:14px;margin-bottom:4px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px}
 .dot.owed{background:var(--acc)}.dot.owe{background:#e8962e}
+
+/* ألوان التطبيق */
+:root[data-color=blue]{--brand:#1d4ed8;--acc:#1d4ed8;--accl:#e3ebfd}
+@media (prefers-color-scheme:dark){:root[data-color=blue]:not([data-theme=light]){--acc:#93c5fd;--accl:#162544}}
+:root[data-color=blue][data-theme=dark]{--acc:#93c5fd;--accl:#162544}
+:root[data-color=purple]{--brand:#6d28d9;--acc:#6d28d9;--accl:#efe7fd}
+@media (prefers-color-scheme:dark){:root[data-color=purple]:not([data-theme=light]){--acc:#c4b5fd;--accl:#2a1c47}}
+:root[data-color=purple][data-theme=dark]{--acc:#c4b5fd;--accl:#2a1c47}
+:root[data-color=gold]{--brand:#92400e;--acc:#92400e;--accl:#fbefdc}
+@media (prefers-color-scheme:dark){:root[data-color=gold]:not([data-theme=light]){--acc:#fbbf24;--accl:#33240b}}
+:root[data-color=gold][data-theme=dark]{--acc:#fbbf24;--accl:#33240b}
+:root[data-color=slate]{--brand:#334155;--acc:#334155;--accl:#e6e9ee}
+@media (prefers-color-scheme:dark){:root[data-color=slate]:not([data-theme=light]){--acc:#cbd5e1;--accl:#273241}}
+:root[data-color=slate][data-theme=dark]{--acc:#cbd5e1;--accl:#273241}
+#colors{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px}#colors legend{margin-bottom:6px}
+#colors label{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;margin:0;width:auto}
+#colors input{width:auto;margin:0}#colors i{width:18px;height:18px;border-radius:50%;display:inline-block}
+.c-green{background:#0f766e}.c-blue{background:#1d4ed8}.c-purple{background:#6d28d9}.c-gold{background:#92400e}.c-slate{background:#334155}
+#update-flag{display:block;width:100%;margin-bottom:8px;color:var(--acc);background:var(--accl);border:1px solid currentColor;border-radius:10px;padding:8px;font-weight:700}
+#update-flag[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -243,6 +263,7 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
   <button type="button" id="auto-flag" hidden></button>
+  <button type="button" id="update-flag" hidden></button>
   <noscript><p class="alert">التطبيق يحتاج تفعيل JavaScript.</p></noscript>
   <div id="alert" class="alert" role="alert" hidden>
     <p id="alert-text"></p>
@@ -429,11 +450,13 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
 
   <section class="card" data-view="settings" hidden>
     <h2>الإعدادات</h2>
+    <fieldset id="colors"><legend>لون التطبيق</legend><label><input type="radio" name="pref-color" value="green"><i class="c-green"></i>أخضر</label><label><input type="radio" name="pref-color" value="blue"><i class="c-blue"></i>أزرق</label><label><input type="radio" name="pref-color" value="purple"><i class="c-purple"></i>بنفسجي</label><label><input type="radio" name="pref-color" value="gold"><i class="c-gold"></i>ذهبي</label><label><input type="radio" name="pref-color" value="slate"><i class="c-slate"></i>رمادي</label></fieldset>
     <label>المظهر
       <select id="pref-theme"><option value="auto">حسب الهاتف</option><option value="light">فاتح</option><option value="dark">غامق</option></select>
     </label>
     <label>اعتبار الحساب متأخراً بعد (يوم) <input type="number" id="pref-late" min="1" max="3650" inputmode="numeric"></label>
     <label class="check" id="pref-secure-row" hidden><input type="checkbox" id="pref-secure"> شاشة خاصة: إخفاء التطبيق من «الأخيرة» ومنع لقطات الشاشة</label>
+    <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
     <label>سطر أعلى ملف PDF والصورة <input type="text" id="pref-head" maxlength="120" placeholder="مثال: اسمك أو اسم المحل"></label>
     <label>سطر أسفل الملف <input type="text" id="pref-foot" maxlength="120" placeholder="مثال: رقم هاتفك"></label>
   </section>
@@ -465,6 +488,7 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
     <p>رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
     <div class="row wrap">
       <button type="button" id="update-check" class="btn">البحث عن تحديثات</button>
+      <button type="button" id="update-install" class="btn" hidden>⬇ تحديث الآن</button>
       <a id="update-get" class="btn ghost" hidden rel="noopener noreferrer">تنزيل التحديث</a>
     </div>
     <p id="update-msg" class="msg" role="status"></p>
@@ -2214,6 +2238,8 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
     return {
       hide: p.hide === true,
       secure: p.secure === true,
+      autoUpdate: p.autoUpdate !== false,
+      color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
       late: p.late > 0 && p.late <= 3650 ? Math.round(p.late) : 30,
@@ -2639,31 +2665,75 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
   });
 
   /* ---------- حول التطبيق ---------- */
-  var VERSION = +'12';
+  var VERSION = +'13';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
-  // لا اتصال إلا بضغطة المستخدم
-  $('update-check').addEventListener('click', function () {
-    var button = $('update-check'), msg = $('update-msg'), get = $('update-get');
-    var say = function (text, isError) { msg.textContent = text; msg.classList.toggle('error', !!isError); };
-    button.disabled = true;
-    get.hidden = true;
-    say('جارٍ البحث…');
-    fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+  var UPDATE_AT = KEY + '-update-at';
+  var canInstall = !!(A && A.installUpdate);
+
+  function latestCode() {
+    return fetch(SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function (latest) {
       var code = latest && latest.code;
       if (!Number.isInteger(code) || code < 1 || code > 100000) throw new Error('bad');
-      if (code <= VERSION) { say('عندك أحدث إصدار.'); return; }
-      say('يوجد إصدار أحدث: 1.' + code + (A ? '. نزّله وثبّته فوق الحالي بدون حذف التطبيق.' : '. أعد تحميل الصفحة.'));
-      get.hidden = false;
-      get.textContent = A ? 'تنزيل التحديث' : 'إعادة التحميل';
-      get.href = A ? SITE + 'debts.apk' : location.pathname;
+      return code;
+    });
+  }
+  function updateSay(text, isError) {
+    $('update-msg').textContent = text;
+    $('update-msg').classList.toggle('error', !!isError);
+  }
+  function offerUpdate(code) {
+    var get = $('update-get');
+    updateSay('يوجد إصدار أحدث: 1.' + code + (canInstall ? '. بياناتك تبقى كما هي.' : A ? '. نزّله وثبّته فوق الحالي بدون حذف التطبيق.' : '. أعد تحميل الصفحة.'));
+    $('update-install').hidden = !canInstall;
+    get.hidden = canInstall;
+    get.textContent = A ? 'تنزيل التحديث' : 'إعادة التحميل';
+    get.href = A ? SITE + 'debts.apk' : location.pathname;
+    $('update-flag').textContent = '⬆ يوجد إصدار 1.' + code + ' — اضغط للتحديث';
+    $('update-flag').hidden = false;
+  }
+  $('update-check').addEventListener('click', function () {
+    var button = $('update-check');
+    button.disabled = true;
+    $('update-get').hidden = $('update-install').hidden = true;
+    updateSay('جارٍ البحث…');
+    latestCode().then(function (code) {
+      if (code <= VERSION) { updateSay('عندك أحدث إصدار.'); $('update-flag').hidden = true; }
+      else offerUpdate(code);
     }).catch(function () {
-      say('تعذّر البحث. تأكد من الإنترنت وحاول مرة ثانية.', true);
+      updateSay('تعذّر البحث. تأكد من الإنترنت وحاول مرة ثانية.', true);
     }).then(function () { button.disabled = false; });
   });
+  $('update-install').addEventListener('click', function () {
+    $('update-install').disabled = true;
+    updateSay('جارٍ التنزيل…');
+    A.installUpdate();
+  });
+  window.onUpdate = function (state, percent) {
+    $('update-install').disabled = state === 'downloading';
+    if (state === 'downloading') updateSay('جارٍ التنزيل… ' + percent + '%');
+    else if (state === 'ready') updateSay('اضغط «تحديث» أو «تثبيت» في نافذة أندرويد.');
+    else if (state === 'permission') updateSay('فعّل «السماح من هذا المصدر» ثم ارجع واضغط «تحديث الآن» مرة ثانية.');
+    else updateSay(state === 'bad' ? 'الملف المنزَّل ليس تحديثاً صالحاً، لم يُثبَّت.' : 'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة ثانية.', true);
+  };
+  $('update-flag').addEventListener('click', function () { go('about'); });
+  // داخل تطبيق أندرويد: فحص هادئ مرة في اليوم، ويمكن إيقافه من الإعدادات
+  function autoCheckUpdate() {
+    $('pref-update-row').hidden = !canInstall;
+    if (!canInstall || !prefs().autoUpdate) return;
+    var last = 0;
+    try { last = +localStorage.getItem(UPDATE_AT) || 0; } catch (e) { /* لا تخزين */ }
+    if (last > Date.now() - 86400000 && last <= Date.now()) return;
+    latestCode().then(function (code) {
+      // لا نسجّل الفحص إذا وُجد تحديث، حتى يبقى التنبيه في المرة القادمة
+      if (code > VERSION) offerUpdate(code);
+      else try { localStorage.setItem(UPDATE_AT, String(Date.now())); } catch (e) { /* لا تخزين */ }
+    }).catch(function () { /* بدون إنترنت: نحاول لاحقاً */ });
+  }
+  $('pref-update').addEventListener('change', function () { setPref('autoUpdate', $('pref-update').checked); });
 
   /* ---------- الحركات ---------- */
   // التاريخ الافتراضي داخل الشهر المعروض، لإدخال حركات قديمة بدون أخطاء
@@ -3090,9 +3160,14 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
     });
   }
 
+  var COLORS = { green: '#0f766e', blue: '#1d4ed8', purple: '#6d28d9', gold: '#92400e', slate: '#334155' };
   function applyPrefs() {
     var p = prefs();
     var root = document.documentElement;
+    if (p.color === 'green') root.removeAttribute('data-color');
+    else root.setAttribute('data-color', p.color);
+    document.querySelector('meta[name=theme-color]').content = COLORS[p.color];
+    document.querySelector('#colors input[value=' + p.color + ']').checked = true;
     if (p.theme === 'auto') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', p.theme);
     root.classList.toggle('hide-amounts', p.hide);
@@ -3103,8 +3178,14 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
     $('pref-head').value = p.head;
     $('pref-foot').value = p.foot;
     $('pref-secure').checked = p.secure;
+    $('pref-update').checked = p.autoUpdate;
     $('pref-secure-row').hidden = !(A && A.setSecure);
   }
+  $('colors').addEventListener('change', function (e) {
+    setPref('color', e.target.value);
+    applyPrefs();
+    if (A && A.setColor) A.setColor(COLORS[prefs().color]);
+  });
   $('eye').addEventListener('click', function () { setPref('hide', !prefs().hide); applyPrefs(); });
   $('acc-sort').addEventListener('change', function () { setPref('sort', $('acc-sort').value); renderPeople(); });
   [['pref-theme', 'theme'], ['pref-head', 'head'], ['pref-foot', 'foot']].forEach(function (pair) {
@@ -4330,6 +4411,7 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
   applyPrefs();
+  autoCheckUpdate();
   $('r-start').value = today();
   $('month').value = month;
   resetForm();
