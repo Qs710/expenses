@@ -13,12 +13,12 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <application android:label="صافي" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:supportsRtl="true" android:theme="@style/App">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        <activity android:name=".AppActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|fontScale|density|uiMode">
         </activity>
         <!-- أيقونة الشاشة: واحد فقط من هذه مفعّل («التخفي»). لا تغيّر الأسماء: أندرويد يحفظ الاختيار بها عبر التحديثات -->
-        <activity-alias android:name=".AliasSafi" android:targetActivity=".MainActivity" android:exported="true"
+        <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:exported="true"
             android:enabled="true" android:label="صافي" android:icon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -26,45 +26,45 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
-        <activity-alias android:name=".AliasCalc" android:targetActivity=".MainActivity" android:exported="true"
+        <activity-alias android:name=".AliasCalc" android:targetActivity=".AppActivity" android:exported="true"
             android:enabled="false" android:label="آلة حاسبة" android:icon="@mipmap/ic_calc">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_neutral" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_calc" />
         </activity-alias>
-        <activity-alias android:name=".AliasFiles" android:targetActivity=".MainActivity" android:exported="true"
+        <activity-alias android:name=".AliasFiles" android:targetActivity=".AppActivity" android:exported="true"
             android:enabled="false" android:label="الملفات" android:icon="@mipmap/ic_files">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_neutral" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_files" />
         </activity-alias>
-        <activity-alias android:name=".AliasPhotos" android:targetActivity=".MainActivity" android:exported="true"
+        <activity-alias android:name=".AliasPhotos" android:targetActivity=".AppActivity" android:exported="true"
             android:enabled="false" android:label="الصور" android:icon="@mipmap/ic_photos">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_neutral" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_photos" />
         </activity-alias>
-        <activity-alias android:name=".AliasMessages" android:targetActivity=".MainActivity" android:exported="true"
+        <activity-alias android:name=".AliasMessages" android:targetActivity=".AppActivity" android:exported="true"
             android:enabled="false" android:label="الرسائل" android:icon="@mipmap/ic_messages">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_neutral" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_messages" />
         </activity-alias>
-        <activity-alias android:name=".AliasNotes" android:targetActivity=".MainActivity" android:exported="true"
+        <activity-alias android:name=".AliasNotes" android:targetActivity=".AppActivity" android:exported="true"
             android:enabled="false" android:label="الملاحظات" android:icon="@mipmap/ic_notes">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_neutral" />
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_notes" />
         </activity-alias>
         <receiver android:name=".QuickWidget" android:exported="false" android:label="إضافة سريعة">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

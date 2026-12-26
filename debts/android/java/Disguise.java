@@ -7,13 +7,16 @@ import android.content.pm.PackageManager;
 // «التخفي»: اسم التطبيق وأيقونته على الشاشة
 final class Disguise {
     static final String[] KEYS = { "safi", "calc", "files", "photos", "messages", "notes" };
-    private static final String[] ALIASES = { "AliasSafi", "AliasCalc", "AliasFiles", "AliasPhotos", "AliasMessages", "AliasNotes" };
+    private static final String[] ALIASES = { "MainActivity", "AliasCalc", "AliasFiles", "AliasPhotos", "AliasMessages", "AliasNotes" };
     private static final String[] LABELS = { "صافي", "آلة حاسبة", "الملفات", "الصور", "الرسائل", "الملاحظات" };
     private static final int[] ICONS = { R.mipmap.ic_launcher, R.mipmap.ic_calc, R.mipmap.ic_files, R.mipmap.ic_photos, R.mipmap.ic_messages, R.mipmap.ic_notes };
 
     private static ComponentName alias(Context c, int i) {
         return new ComponentName(c, c.getPackageName() + "." + ALIASES[i]);
     }
+
+    // الأيقونة المفعّلة حالياً: نفتح التطبيق من خلالها فلا يظهر اسمه الحقيقي
+    static ComponentName component(Context c) { return alias(c, current(c)); }
 
     // المصدر هو حالة المكوّنات نفسها، فلا يختلف الاختيار المعروض عن الأيقونة الظاهرة
     static int current(Context c) {

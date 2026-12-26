@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VvuVVOXfPglJG7vtjBCObIK9NhotKAykm1vP78tiz44=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-sodPnZjewSq/mWZW7VWCDOUeuiR312iotk8fwlPNcpQ=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-yQjh8PtDJhGqXJCEg2GBakmWXZzwrcTKgSbcBR9oGAo=' 'sha256-WjuX+g7fYl7D5w/TTnObbcsHRtBqAXoHbDXtyTYBnt8='; style-src 'sha256-D/YTj9eD+2re8m2k2a4MnurKcCqoY3hBnY887XEudGE='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VvuVVOXfPglJG7vtjBCObIK9NhotKAykm1vP78tiz44=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-sodPnZjewSq/mWZW7VWCDOUeuiR312iotk8fwlPNcpQ=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-yQjh8PtDJhGqXJCEg2GBakmWXZzwrcTKgSbcBR9oGAo=' 'sha256-EWcWtDH1RGMZX5rboVqZJv0Cuq5NqLSqMS/NhnMR/HQ='; style-src 'sha256-D/YTj9eD+2re8m2k2a4MnurKcCqoY3hBnY887XEudGE='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -4976,8 +4976,8 @@ window.Book = function (c) {
     var select = $('pref-disguise'), key = select.value;
     var name = select.options[select.selectedIndex].textContent;
     if (!confirm((key === 'safi' ? 'إرجاع اسم «صافي» وأيقونته؟' : 'إظهار التطبيق على الهاتف باسم «' + name + '» وأيقونة جديدة؟') +
-      '\n• الاسم الحقيقي يبقى ظاهراً في إعدادات الهاتف ← التطبيقات.' +
-      '\n• قد تتأخر الأيقونة بضع ثوانٍ أو تختفي من الشاشة الرئيسية: أضفها من جديد من قائمة التطبيقات. وقد يُغلق التطبيق.' +
+      '\n• الاسم الحقيقي يبقى ظاهراً في إعدادات الهاتف ← التطبيقات، وقائمة الأدوات (Widgets)، وشاشة تثبيت التحديث.' +
+      '\n• قد تتأخر الأيقونة بضع ثوانٍ أو تختفي من الشاشة الرئيسية: أضفها من جديد من قائمة التطبيقات. وغالباً سيُغلق التطبيق: افتحه من الأيقونة الجديدة.' +
       '\n• احذف أي اختصار قديم أضفته للشاشة، فاسمه لا يتغير.' +
       (key === 'safi' ? '' : '\n• للحماية فعّل «قفل التطبيق».'))) { select.value = disguise; return; }
     disguise = key;

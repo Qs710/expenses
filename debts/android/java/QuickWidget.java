@@ -9,7 +9,7 @@ import android.widget.RemoteViews;
 
 public class QuickWidget extends AppWidgetProvider {
     static PendingIntent open(Context c, String action, int code) {
-        Intent i = new Intent(c, MainActivity.class).setAction(action == null ? Intent.ACTION_MAIN : c.getPackageName() + "." + action);
+        Intent i = new Intent().setComponent(Disguise.component(c)).setAction(action == null ? Intent.ACTION_MAIN : c.getPackageName() + "." + action);
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

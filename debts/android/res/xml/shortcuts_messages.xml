@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أثناء التخفي: اسم الاختصار لا يدل على التطبيق -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new" android:enabled="true" android:shortcutShortLabel="@string/new_item">
+        <intent android:action="io.github.qs710.debts.EXPENSE" android:targetPackage="io.github.qs710.debts" android:targetClass="io.github.qs710.debts.AliasMessages" />
+    </shortcut>
+</shortcuts>

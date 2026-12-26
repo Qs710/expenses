@@ -46,7 +46,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity {
+public class AppActivity extends Activity {
     // أصل وهمي ثابت: يبقى التخزين نفسه بين التحديثات، ولا يخرج أي طلب له إلى الشبكة
     private static final String HOST = "appassets.androidplatform.net";
     private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4, REQ_SMS = 5;
@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsConfirm(WebView v, String url, String message, JsResult result) {
-                track(new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                track(new AlertDialog.Builder(AppActivity.this).setMessage(message)
                     .setPositiveButton("موافق", (d, w) -> result.confirm())
                     .setNegativeButton("إلغاء", (d, w) -> result.cancel())
                     .setOnCancelListener(d -> result.cancel()).show());
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
             }
 
             @Override public boolean onJsAlert(WebView v, String url, String message, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                new AlertDialog.Builder(AppActivity.this).setMessage(message)
                     .setPositiveButton("موافق", (d, w) -> result.confirm())
                     .setOnCancelListener(d -> result.confirm()).show();
                 return true;
@@ -523,7 +523,7 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public void exportFile(String name, String type, String base64) {
             final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-            runOnUiThread(() -> track(new AlertDialog.Builder(MainActivity.this)
+            runOnUiThread(() -> track(new AlertDialog.Builder(AppActivity.this)
                 .setTitle(safeName(name))
                 .setPositiveButton("حفظ على الهاتف", (d, w) -> {
                     clearPending();
@@ -566,7 +566,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setWidget(String value, String sub) {
             getSharedPreferences("widget", MODE_PRIVATE).edit().putString("value", value).putString("sub", sub)
                 .putString("month", BalanceWidget.month()).apply();
-            BalanceWidget.refresh(MainActivity.this);
+            BalanceWidget.refresh(AppActivity.this);
         }
 
         @JavascriptInterface public void installUpdate() {
@@ -580,7 +580,7 @@ public class MainActivity extends Activity {
                 }
                 if (updating) return;
                 updating = true;
-                new Thread(MainActivity.this::downloadUpdate).start();
+                new Thread(AppActivity.this::downloadUpdate).start();
             });
         }
 
@@ -590,15 +590,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public String getDisguise() {
-            return Disguise.KEYS[Disguise.current(MainActivity.this)];
+            return Disguise.KEYS[Disguise.current(AppActivity.this)];
         }
 
         @JavascriptInterface public void setDisguise(String key) {
             runOnUiThread(() -> {
-                if (!Disguise.set(MainActivity.this, key)) return;
+                if (!Disguise.set(AppActivity.this, key)) return;
                 describeTask();
-                QuickWidget.refresh(MainActivity.this);
-                BalanceWidget.refresh(MainActivity.this);
+                QuickWidget.refresh(AppActivity.this);
+                BalanceWidget.refresh(AppActivity.this);
             });
         }
 
@@ -673,8 +673,8 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT < 28) { biometricResult(false); return; }
                 try {
-                    new BiometricPrompt.Builder(MainActivity.this)
-                        .setTitle(Disguise.on(MainActivity.this) ? "فتح القفل" : "صافي")
+                    new BiometricPrompt.Builder(AppActivity.this)
+                        .setTitle(Disguise.on(AppActivity.this) ? "فتح القفل" : "صافي")
                         .setNegativeButton("استعمل الرمز", getMainExecutor(), (d, w) -> biometricResult(false))
                         .build()
                         .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
