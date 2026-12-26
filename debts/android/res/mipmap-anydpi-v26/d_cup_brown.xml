@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- مولَّد من android/gen-disguise.js: لا تعدّله يدوياً -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/c_brown" />
+    <foreground android:drawable="@drawable/g_cup" />
+</adaptive-icon>

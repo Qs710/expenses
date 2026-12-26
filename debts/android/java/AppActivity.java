@@ -187,8 +187,7 @@ public class AppActivity extends Activity {
     @SuppressWarnings("deprecation")
     private void describeTask() {
         setTitle(Disguise.label(this));
-        setTaskDescription(new android.app.ActivityManager.TaskDescription(Disguise.label(this),
-            android.graphics.BitmapFactory.decodeResource(getResources(), Disguise.icon(this))));
+        setTaskDescription(new android.app.ActivityManager.TaskDescription(Disguise.label(this), Disguise.bitmap(this)));
     }
 
     private void applyColor(String hex) {
@@ -590,16 +589,47 @@ public class AppActivity extends Activity {
         }
 
         @JavascriptInterface public String getDisguise() {
-            return Disguise.KEYS[Disguise.current(AppActivity.this)];
+            try {
+                String[] now = Disguise.current(AppActivity.this);
+                return new org.json.JSONObject().put("icon", now[0]).put("color", now[1]).put("name", Disguise.typed(AppActivity.this)).toString();
+            } catch (org.json.JSONException e) {
+                return "";
+            }
         }
 
-        @JavascriptInterface public void setDisguise(String key) {
+        @JavascriptInterface public void setDisguise(String icon, String color, String name) {
             runOnUiThread(() -> {
-                if (!Disguise.set(AppActivity.this, key)) return;
+                if (!Disguise.set(AppActivity.this, icon, color, name)) return;
                 describeTask();
                 QuickWidget.refresh(AppActivity.this);
                 BalanceWidget.refresh(AppActivity.this);
+                if (!Disguise.pin(AppActivity.this, false)) cannotPin();
             });
+        }
+
+        @JavascriptInterface public void pinShortcut() {
+            runOnUiThread(() -> { if (!Disguise.pin(AppActivity.this, true)) cannotPin(); });
+        }
+
+        private void cannotPin() {
+            android.widget.Toast.makeText(AppActivity.this, "تعذر إضافة الاختصار على هذا الهاتف", android.widget.Toast.LENGTH_LONG).show();
+        }
+
+        @JavascriptInterface public boolean canAddTile() {
+            return Build.VERSION.SDK_INT >= 33;
+        }
+
+        @JavascriptInterface public void addTile() {
+            if (Build.VERSION.SDK_INT < 33) return;
+            runOnUiThread(() -> getSystemService(android.app.StatusBarManager.class).requestAddTileService(
+                new android.content.ComponentName(AppActivity.this, OpenTile.class), Disguise.label(AppActivity.this),
+                android.graphics.drawable.Icon.createWithResource(AppActivity.this, Disguise.glyph(AppActivity.this)),
+                getMainExecutor(), result -> {
+                    // عند الإضافة الجديدة يعرض النظام نافذته؛ نبلّغ فقط إن كان مضافاً
+                    if (result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+                        android.widget.Toast.makeText(AppActivity.this, "الزر مضاف من قبل", android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }));
         }
 
         @JavascriptInterface public void setSecure(boolean on) {

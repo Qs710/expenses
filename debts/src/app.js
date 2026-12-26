@@ -1071,7 +1071,7 @@
     $('pref-secure').checked = p.secure;
     $('pref-update').checked = p.autoUpdate;
     $('pref-secure-row').hidden = !(A && A.setSecure);
-    $('disguise-row').hidden = !(A && A.setDisguise);
+    $('custom-row').hidden = !(A && A.setDisguise && A.getDisguise);
   }
   $('colors').addEventListener('change', function (e) {
     setPref('color', e.target.value);
@@ -1092,24 +1092,6 @@
     $(pair[0]).addEventListener('change', function () { setPref(pair[1], $(pair[0]).value); applyPrefs(); });
   });
   $('pref-late').addEventListener('change', function () { setPref('late', +$('pref-late').value); applyPrefs(); renderPeople(); });
-  // «التخفي» (أندرويد): نقرأ الاختيار من النظام عند فتح الإعدادات
-  var disguise = 'safi';
-  function readDisguise() {
-    if (!(A && A.setDisguise && A.getDisguise)) return;
-    disguise = A.getDisguise() || 'safi';
-    $('pref-disguise').value = disguise;
-  }
-  $('pref-disguise').addEventListener('change', function () {
-    var select = $('pref-disguise'), key = select.value;
-    var name = select.options[select.selectedIndex].textContent;
-    if (!confirm((key === 'safi' ? 'إرجاع اسم «صافي» وأيقونته؟' : 'إظهار التطبيق على الهاتف باسم «' + name + '» وأيقونة جديدة؟') +
-      '\n• الاسم الحقيقي يبقى ظاهراً في إعدادات الهاتف ← التطبيقات، وقائمة الأدوات (Widgets)، وشاشة تثبيت التحديث.' +
-      '\n• قد تتأخر الأيقونة بضع ثوانٍ أو تختفي من الشاشة الرئيسية: أضفها من جديد من قائمة التطبيقات. وغالباً سيُغلق التطبيق: افتحه من الأيقونة الجديدة.' +
-      '\n• احذف أي اختصار قديم أضفته للشاشة، فاسمه لا يتغير.' +
-      (key === 'safi' ? '' : '\n• للحماية فعّل «قفل التطبيق».'))) { select.value = disguise; return; }
-    disguise = key;
-    A.setDisguise(key);
-  });
   $('pref-secure').addEventListener('change', function () { setPref('secure', $('pref-secure').checked);
     if (A && A.setSecure) A.setSecure($('pref-secure').checked);
   });
@@ -2287,7 +2269,7 @@
       ['form-error', 'form-ok', 'salary-msg', 'export-msg', 'backup-msg'].forEach(function (id) { $(id).textContent = ''; });
     }
     view = name;
-    if (name === 'settings') readDisguise();
+    if (name === 'custom') custom.open();
     if (name !== 'home') guard();
     views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
     if (name === 'home' && state) $('due-box').hidden = !upcoming().length;
@@ -2325,6 +2307,7 @@
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
     else if (view === 'cat') go(book.parent());
+    else if (view === 'custom') go('settings');
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
     else if (view === 'entries' && selected) { selected = null; renderEntries(); go('people'); }
     else if (view !== 'home') go('home');
@@ -2332,6 +2315,8 @@
     return true;
   };
   renderAuto();
+
+  var custom = window.Custom({ A: A, $: $, go: go });
 
   var book = window.Book({
     L: L, X: X, A: A, $: $, el: el, num: num, today: today,

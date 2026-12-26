@@ -444,3 +444,23 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 .sug-group .check .cdot{margin:0}
 .sug-group .check bdi{min-width:0}
 .sug-group .check small{color:var(--mut);font-size:11px}
+/* تخصيص الأيقونة */
+#custom-row .btn{width:100%}
+#custom-stage{margin:0 0 12px;text-align:center}
+#custom-preview svg{width:88px;height:88px}
+#custom-preview-name{font-weight:700;overflow-wrap:anywhere}
+#custom-colors{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:12px}
+#custom-colors button,#custom-icons button{border:2px solid transparent;background:none;padding:0;display:flex;align-items:center;justify-content:center}
+#custom-colors svg{width:34px;height:34px}
+#custom-colors .tick{display:none}
+#custom-colors [aria-pressed=true]{border-color:var(--ink);border-radius:50%}
+#custom-colors [aria-pressed=true] .tick{display:inline}
+#custom-colors button:disabled{opacity:.35}
+#custom-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-bottom:12px}
+#custom-icons button{min-height:56px}
+#custom-icons svg{width:46px;height:46px}
+#custom-icons [aria-pressed=true]{border-color:var(--ink);border-radius:16px}
+.custom-actions{display:flex;gap:8px}
+.custom-actions .btn{flex:1}
+.btn.wide{width:100%;margin-top:8px}
+#custom-tile{display:block;margin:6px 0}
