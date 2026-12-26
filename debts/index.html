@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ooyizqNPS6qiviNGvKIVbMEz9bBEwyAd5+rI46hHTQ8=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DlZAPJoyqWBwh4q3If1mx2+mph84aShZm1P/J0B1g04=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-05Enit+4fyrpZXcD9hVLHFSvpWHmkVUhIKW8LcVpI08=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-VRfxM48r8fV0UK/59ZoR12rmapEhww4c4DN41f69bpo=' 'sha256-uyTuiIQBlBbKcbrs+1he1Fwas21g2XgJuHPJRZk1DLg='; style-src 'sha256-QXRxBpzlupEkwfMUQHkYMQLEZMsqmqeiGZLFGxVPUdQ='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5cYB52qr6Qr8Hc2wSK5DWVtJ4tPnpt8SNeYotYoMM7Q=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-QJpSgFw0bmnd220kkOpk0WokNNSTzNB3MXsRlWnPOH0=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-k53cjJ1BtscGCFjg5A9twjJSnbAJW+DVkuLf86pQRfI=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-zZnNERO81IhLLR5H680rdRZUmENjTqY6QgwWur8EFyk='; style-src 'sha256-GGnGOWhbNXSZV6EQeKYhGWtJ6e9kx6XW61Jy3q4Liqg='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -501,6 +501,10 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 .mb-sums .line{flex-wrap:wrap;justify-content:center;column-gap:14px}
 #mb-total:empty{display:none}
 .send-row .btn .i{vertical-align:-4px}
+.send-row .btn{margin:0;width:auto;min-height:48px}
+.people-split span{display:block;text-align:center}
+#ask-dialog label{color:var(--ink);font-size:15px}
+#ask-input{margin-bottom:10px}
 #mb-phone{margin:6px 0 0;text-align:center}
 .move.log .sum-side{display:flex;flex-direction:column;align-items:flex-end;flex:none}
 .move.log .sum-side .running .bal{font-size:12px}
@@ -633,6 +637,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       <div class="stat owe"><div><span>عليّ لهم</span><strong id="sum-iowe">0.000</strong></div></div>
     </div>
     <p class="net">الصافي: <strong id="sum-net"></strong> دينار</p>
+    <div id="people-split" class="hint people-split" hidden></div>
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
     </div>
@@ -1220,6 +1225,14 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     <p id="send-length" class="hint"></p>
     <p id="send-msg" class="msg" role="status"></p>
     <div class="row dlg-actions"><button type="button" id="send-cancel" class="link">إغلاق</button><button type="button" id="send-save" class="link">حفظ الاختيار</button><button type="submit" class="btn">إرسال كشف</button></div>
+  </form>
+</dialog>
+
+<dialog id="ask-dialog" aria-labelledby="ask-title">
+  <form id="ask-form" novalidate>
+    <label id="ask-title" for="ask-input"></label>
+    <input type="text" id="ask-input" maxlength="100" autocomplete="off">
+    <div class="row dlg-actions"><button type="button" id="ask-cancel" class="link">إلغاء</button><button type="submit" class="btn">موافق</button></div>
   </form>
 </dialog>
 
@@ -2139,7 +2152,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     return {
       received: t.income, spent: t.expense, cash: t.income - t.expense,
       // الكلفة: المدفوع أو المستحق، أيهما أكبر لكل شخص
-      cost: roll.cost, owe: roll.owe, claim: roll.claim,
+      cost: roll.cost, owe: roll.owe, claim: roll.claim, foreign: roll.foreign, foreignCost: roll.foreignCost,
       budget: project.budget || 0, contract: project.contract || 0,
       expected: project.contract ? project.contract - Math.max(project.budget || 0, roll.cost) : null,
       types: Array.from(types).sort(function (a, b) { return b[1] - a[1]; }),
@@ -2180,7 +2193,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     // الشخص أو القسم يبقى فقط إن كان من قائمة الحركة (أو لم يتغير شيء)
     var list = moveList(state, m);
     var same = function (k) { return !!old && old[k] === m[k] && moveList(state, old) === list; };
-    if (m.mem && !same('mem') && !(state.members || []).some(function (x) { return x.id === m.mem && x.proj === list; })) delete m.mem;
+    if (m.mem && !same('mem') && !(state.members || []).some(function (x) { return x.id === m.mem && (x.proj || '') === list; })) delete m.mem;
     if (m.sec && !same('sec') && !(state.sections || []).some(function (x) { return x.id === m.sec && x.proj === list; })) delete m.sec;
     var err = checkMove(m);
     if (err) return fail(state, err);
@@ -2279,18 +2292,37 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     if (err) return fail(state, err);
     return withId(success(withList(state, 'sections', old ? list.map(function (y) { return y === old ? x : y; }) : list.concat([x]))), x.id);
   }
+  // شخص واحد لكل اسم في المكان نفسه (قد يجمعه تغيير اسم أو حذف قسم أو دمج): وإلا حُسبت كلفته مرتين.
+  // يبقى أصغر معرّف، فتتفق الأجهزة، وتنتقل إليه المستحقات والدفعات
+  function collapse(state) {
+    var keep = new Map(), into = new Map();
+    (state.members || []).slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; }).forEach(function (x) {
+      if (!x.proj) return;
+      var spot = JSON.stringify([x.proj, x.sec || '', nameKey(x.name)]);
+      if (keep.has(spot)) into.set(x.id, keep.get(spot));
+      else keep.set(spot, x.id);
+    });
+    if (!into.size) return state;
+    var next = withList(state, 'members', state.members.filter(function (x) { return !into.has(x.id); }));
+    var repoint = function (build) {
+      return function (r) { return into.has(r.mem) ? build(Object.assign({}, r, { mem: into.get(r.mem) })) : r; };
+    };
+    next = withList(next, 'dues', (state.dues || []).map(repoint(buildDue)));
+    return state.moves ? withList(next, 'moves', state.moves.map(repoint(buildMove))) : next;
+  }
+
   // أشخاص القسم ومصاريفه تبقى في القائمة بلا قسم
   function removeSection(state, id) {
     var next = withList(state, 'sections', (state.sections || []).filter(function (x) { return x.id !== id; }));
     next = withList(next, 'members', (state.members || []).map(function (x) {
       return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj }) : x;
     }));
-    return withList(next, 'moves', (state.moves || []).map(function (m) {
+    return collapse(withList(next, 'moves', (state.moves || []).map(function (m) {
       if (m.sec !== id) return m;
       var copy = buildMove(m);
       delete copy.sec;
       return copy;
-    }));
+    })));
   }
 
   function sameSpot(x, proj, sec, key) { return (x.proj || '') === proj && (x.sec || '') === sec && nameKey(x.name) === key; }
@@ -2350,7 +2382,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       if (!map.has(target)) map.set(target, contactRecord({ name: name, phone: c.phone, app: c.app, sms: c.sms, fmt: c.fmt }));
       next = withContacts(next, map);
     }
-    return success(next);
+    return success(collapse(next));
   }
 
   function memberCount(state, id) {
@@ -2402,7 +2434,8 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 
   // مجموع أعضاء ومصاريف بلا شخص. owe: الباقي للناس، claim: الباقي لي عندهم (دينار)
   function roll(state, members, loose) {
-    var out = { cost: 0, income: 0, owe: 0, claim: 0, people: members.length, foreign: {} };
+    var out = { cost: 0, income: 0, owe: 0, claim: 0, people: members.length, foreign: {}, foreignCost: {} };
+    var costIn = function (cur, v) { if (v) out.foreignCost[cur] = (out.foreignCost[cur] || 0) + v; };
     var records = new Map(members.map(function (x) { return [x.id, []]; }));
     [['due', state.dues], ['move', state.moves]].forEach(function (p) {
       (p[1] || []).forEach(function (x) {
@@ -2416,13 +2449,17 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       out.income += s.income;
       Object.keys(s.cur).forEach(function (c) {
         var b = s.cur[c].balance;
+        if (c !== 'JOD') costIn(c, Math.max(s.cur[c].theirs, s.cur[c].paid));
         var t = c === 'JOD' ? out : out.foreign[c] || (out.foreign[c] = { owe: 0, claim: 0 });
         if (b > 0) t.owe += b;
         else t.claim -= b;
       });
     });
     loose.forEach(function (m) {
-      if (m.cur) return;
+      if (m.cur) {
+        if (m.kind === 'expense') costIn(m.cur, m.amount);
+        return;
+      }
       if (m.kind === 'expense') out.cost += m.amount;
       else out.income += m.amount;
     });
@@ -2470,6 +2507,16 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       });
     });
     return Array.from(map.values());
+  }
+
+  // مجموع أرصدة القوائم بعملة، كل شخص بصافي سجلاته: {iOwe, owedToMe}
+  function listTotals(state, cur) {
+    return people(state).reduce(function (t, p) {
+      var b = p.lists[cur || 'JOD'] || 0;
+      if (b > 0) t.iOwe += b;
+      else t.owedToMe -= b;
+      return t;
+    }, { iOwe: 0, owedToMe: 0 });
   }
 
   // صفوف كشف الشخص من القوائم، الأقدم أولاً. proj: قائمة واحدة؛ general: مع الديون العامة
@@ -2526,6 +2573,52 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       var back = x.sec && !has_(sections, x.sec) && find('sections', x.sec);
       if (back && lists.has(back.proj)) sections.push(buildSection(back));
     });
+    // ما أُزيل مع الشخص أو القسم على جهاز ثم عاد لأن الآخر استعمله: يعود معه
+    // [الأساس، هذا الجهاز، الآخر]: الحاذف من لا يملكه، والمحتفظ من يملكه
+    var local = sources[0], remote = sources[1], base = sources[2];
+    var byIdIn = function (source, key) { return new Map(((source && source[key]) || []).map(function (x) { return [x.id, x]; })); };
+    var overridden = function (key, list) {
+      var before = byIdIn(base, key), a = byIdIn(local, key), b = byIdIn(remote, key);
+      return list.filter(function (x) { return before.has(x.id) && a.has(x.id) !== b.has(x.id); })
+        .map(function (x) { return { id: x.id, keeper: a.has(x.id) ? local : remote }; });
+    };
+    var dues = byIdIn(state, 'dues'), moves = byIdIn(state, 'moves');
+    var order = []; // ترتيب الجهاز المحتفظ، ليتطابق ترتيب المستحقات العائدة على الجهازين
+    var inList = function (m, proj) { return moveList(state, m) === (proj || ''); };
+    overridden('members', members).forEach(function (r) {
+      var member = members.filter(function (x) { return x.id === r.id; })[0];
+      (r.keeper.dues || []).forEach(function (d) {
+        if (d.mem === r.id && !dues.has(d.id)) {
+          dues.set(d.id, buildDue(d));
+          order = r.keeper.dues;
+        }
+      });
+      (r.keeper.moves || []).forEach(function (m) {
+        var now = moves.get(m.id);
+        if (m.mem !== r.id || !now || now.mem || !inList(now, member.proj)) return;
+        var copy = buildMove(now);
+        delete copy.sec;
+        copy.mem = r.id;
+        moves.set(m.id, buildMove(copy));
+      });
+    });
+    overridden('sections', sections).forEach(function (r) {
+      var section = sections.filter(function (x) { return x.id === r.id; })[0];
+      var had = byIdIn(r.keeper, 'members'), used = byIdIn(r.keeper, 'moves');
+      members = members.map(function (x) {
+        var old = had.get(x.id);
+        return old && old.sec === r.id && !x.sec && x.proj === section.proj
+          ? buildMember({ id: x.id, name: x.name, proj: x.proj, sec: r.id }) : x;
+      });
+      moves.forEach(function (m, id) {
+        var old = used.get(id);
+        if (old && old.sec === r.id && !m.sec && !m.mem && inList(m, section.proj)) moves.set(id, buildMove(Object.assign({}, m, { sec: r.id })));
+      });
+    });
+    var at = new Map(order.map(function (d, i) { return [d.id, i]; }));
+    var place = function (d) { return at.has(d.id) ? at.get(d.id) : order.length; };
+    state = withList(state, 'dues', Array.from(dues.values()).sort(function (a, b) { return place(a) - place(b); }));
+    if (state.moves) state = withList(state, 'moves', Array.from(moves.values()));
     sections = sections.filter(function (x) { return lists.has(x.proj); });
     members = members.map(function (x) {
       var proj = lists.has(x.proj) ? x.proj : '';
@@ -2533,13 +2626,13 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec });
     });
     var next = withList(withList(state, 'sections', sections), 'members', members);
-    if (!state.moves) return next;
-    return withList(next, 'moves', state.moves.map(function (m) {
+    if (!state.moves) return collapse(next);
+    return collapse(withList(next, 'moves', state.moves.map(function (m) {
       if (!m.sec || has_(sections, m.sec)) return m;
       var copy = buildMove(m);
       delete copy.sec;
       return copy;
-    }));
+    })));
   }
 
   /* ---------- رسائل البنك ---------- */
@@ -2792,6 +2885,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     people: people,
     checkPerson: checkPerson,
     personRows: personRows,
+    listTotals: listTotals,
     cut: cut,
     GROUPS: GROUPS,
     KINDS: KINDS,
@@ -3061,7 +3155,10 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
   }
   // نص للواتساب أو الرسالة: العنوان والرصيد دائماً، ثم أحدث الحركات ما دام الطول يسمح
   function logText(s, max) {
-    var head = [s.title, s.where, asOfText(s), 'الرصيد: ' + s.balanceText].filter(Boolean);
+    var period = s.from ? 'من تاريخ \u2066' + s.from + '\u2069' + (s.opening.length ? '، رصيد سابق: ' + s.opening.join('، و') : '') : '';
+    var head = [s.title, s.where, asOfText(s), period, 'الرصيد: ' + s.balanceText].filter(Boolean);
+    // أسماء القوائم الطويلة لا تقصّ الرصيد
+    if (s.where && head.join('\n').length > max) head.splice(1, 1);
     var rows = s.rows.map(function (r) {
       return '\u2066' + r.date + '\u2069 ' + r.type + ': ' + L.formatAmount(r.amount) + (r.cur === 'JOD' ? '' : ' ' + L.CURRENCIES[r.cur]);
     });
@@ -4085,13 +4182,14 @@ window.Book = function (c) {
   // أقسام القائمة المختارة وأشخاصها، كلها اختيارية
   function renderWho() {
     var sections = (c.state().sections || []).filter(function (x) { return x.proj === proj; });
-    var all = (c.state().members || []).filter(function (x) { return x.proj === proj; });
+    // بلا قائمة: فقط الشخص المختار الذي حُذفت قائمته، حتى لا ينفصل عن دفعته
+    var all = (c.state().members || []).filter(function (x) { return proj ? x.proj === proj : !x.proj && x.id === memSel; });
     var mem = all.filter(function (x) { return x.id === memSel; })[0];
     if (!mem) memSel = '';
     else secSel = mem.sec || '';
     if (!sections.some(function (x) { return x.id === secSel; })) secSel = '';
     var members = all.filter(function (x) { return !secSel || x.sec === secSel; });
-    $('mv-who').hidden = !proj || (!sections.length && !all.length);
+    $('mv-who').hidden = !sections.length && !all.length;
     $('mv-secs-box').hidden = !sections.length;
     $('mv-mems-box').hidden = !members.length;
     $('mv-secs').replaceChildren.apply($('mv-secs'), sections.map(function (x) {
@@ -4531,12 +4629,17 @@ window.Book = function (c) {
       title.append(dot(x), el('bdi', '', x.name));
       top.append(title, profit);
       spent.append('صرفت ', num(p.spent));
-      if (p.budget) spent.append(' من ', num(p.budget));
+      // الميزانية تُقاس بالكلفة: ما دُفع أو استحق
+      if (p.budget) spent.append(' · الكلفة ', num(p.cost), ' من ', num(p.budget));
       if (p.owe) spent.append(' · باقي للناس ', num(p.owe, 'owe-t'));
+      Object.keys(p.foreignCost).forEach(function (k) {
+        spent.append(' · الكلفة ', num(p.foreignCost[k]), ' ' + L.CURRENCIES[k]);
+        if (p.foreign[k] && p.foreign[k].owe) spent.append(' · باقي للناس ', num(p.foreign[k].owe, 'owe-t'), ' ' + L.CURRENCIES[k]);
+      });
       cash.textContent = 'الصافي النقدي';
       info.append(spent, cash);
       row.append(top);
-      if (p.budget) row.append(meter(p.spent, p.budget));
+      if (p.budget) row.append(meter(p.cost, p.budget));
       row.append(info);
       box.append(row);
     });
@@ -4592,12 +4695,14 @@ window.Book = function (c) {
     var box = $('cat-budget-box'), bar = $('cat-budget'), text = $('cat-budget-text');
     box.hidden = bar.hidden = text.hidden = !x.budget || x.flow === 'income';
     if (x.budget) {
-      var share = Math.round(t.expense * 100 / x.budget);
+      var used = project ? p.cost : t.expense;
+      var share = Math.round(used * 100 / x.budget);
       bar.value = Math.min(100, share);
-      bar.classList.toggle('over', t.expense > x.budget);
-      box.classList.toggle('alarm', t.expense > x.budget);
-      text.replaceChildren(t.expense > x.budget ? '⚠ تجاوزت الميزانية بـ ' : share >= 80 ? '⚠ قاربت الميزانية (' + share + '%). المتبقي ' : 'المتبقي من الميزانية ',
-        num(Math.abs(x.budget - t.expense)), ' من ', num(x.budget));
+      bar.classList.toggle('over', used > x.budget);
+      box.classList.toggle('alarm', used > x.budget);
+      text.replaceChildren(used > x.budget ? '⚠ تجاوزت الميزانية بـ ' : share >= 80 ? '⚠ قاربت الميزانية (' + share + '%). المتبقي ' : 'المتبقي من الميزانية ',
+        num(Math.abs(x.budget - used)), ' من ', num(x.budget));
+      if (used !== t.expense) text.append(' · تشمل المستحق غير المدفوع');
     }
 
     $('proj-types-box').hidden = !(project && p.types.length);
@@ -5235,6 +5340,7 @@ window.Lists = function (c) {
   function totalsLine(roll) {
     var line = el('small', 'roll');
     line.append('الكلفة ', num(roll.cost));
+    Object.keys(roll.foreignCost).forEach(function (k) { line.append(' · الكلفة ', num(roll.foreignCost[k]), ' ' + L.CURRENCIES[k]); });
     if (roll.owe) line.append(' · باقي للناس ', num(roll.owe, 'owe-t'));
     if (roll.claim) line.append(' · باقي لي ', num(roll.claim, 'owed-t'));
     Object.keys(roll.foreign).forEach(function (k) {
@@ -5372,7 +5478,8 @@ window.Lists = function (c) {
     }
     return out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
   }
-  window.onContacts = function (json) {
+  var blocked = false; // رفض نهائي: أندرويد لن يسأل من جديد
+  window.onContacts = function (json, permanent) {
     var done = waiting;
     waiting = null;
     // وصلت والتطبيق مقفل: لا نعرض شيئاً
@@ -5380,7 +5487,7 @@ window.Lists = function (c) {
     var parsed = null;
     try { parsed = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { parsed = null; }
     cache = Array.isArray(parsed) ? cleanContacts(parsed) : null;
-    if (done) done(cache);
+    if (done) done(cache, permanent === true);
   };
   function loadContacts(done) {
     waiting = done;
@@ -5400,6 +5507,14 @@ window.Lists = function (c) {
     A.pickContact();
   }
 
+  // ما يُكتب من رقم بأي صيغة (07…، 00962…، +962، أرقام عربية، فواصل) كما يُحفظ دولياً
+  function phoneQuery(text) {
+    var d = String(text).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (ch) { return String(ch.charCodeAt(0) & 15); })
+      .replace(/[\s()+.\/\-\u2010-\u2015\u2212\u200B-\u200F\u2066-\u2069]/g, '');
+    if (!/^\d+$/.test(d)) return [];
+    if (d.slice(0, 2) === '00') return d.length > 2 ? [d.slice(2)] : [];
+    return d[0] === '0' && d.length > 1 ? [d, '962' + d.slice(1)] : [d];
+  }
   var chosen = new Map(); // فهرس الجهة -> الرقم المختار
   var shownContacts = [];
   function openContacts(contacts) {
@@ -5412,10 +5527,10 @@ window.Lists = function (c) {
     c.guard();
   }
   function drawContacts() {
-    var q = L.nameKey($('cl-filter').value);
+    var q = L.nameKey($('cl-filter').value), digits = phoneQuery($('cl-filter').value);
     var found = [];
     shownContacts.forEach(function (x, i) {
-      if (!q || x.key.indexOf(q) !== -1 || x.phones.some(function (p) { return p.indexOf(q) !== -1; })) found.push(i);
+      if (!q || x.key.indexOf(q) !== -1 || x.phones.some(function (p) { return digits.some(function (d) { return p.indexOf(d) !== -1; }); })) found.push(i);
     });
     $('cl-more').textContent = !shownContacts.length ? 'لم نجد جهات اتصال.' : !found.length ? 'لا نتائج.'
       : found.length > MAX_SHOWN ? 'يظهر أول ' + MAX_SHOWN + ' من ' + found.length + '. استعمل البحث.' : '';
@@ -5458,27 +5573,36 @@ window.Lists = function (c) {
   $('cl-cancel').addEventListener('click', function () { $('contacts-dialog').close(); });
   $('cl-add').addEventListener('click', function () {
     c.sync();
-    var state = c.state(), added = 0, skipped = '';
+    var state = c.state(), added = [], skipped = [];
     Array.from(chosen.keys()).forEach(function (i) {
       var res = addPerson(state, target.proj, target.sec, shownContacts[i].name, chosen.get(i) ? '+' + chosen.get(i) : '');
-      if (res.ok) { state = res.state; added++; }
-      else if (res.error) skipped = res.error;
+      if (res.ok) { state = res.state; added.push(i); }
+      else skipped.push(res.error);
     });
-    if (!added) { say('cl-msg', skipped || 'لم يُضف أحد.', true); return; }
-    var err = changed(state);
+    var err = added.length ? changed(state) : '';
     if (err) { say('cl-msg', err, true); return; }
-    $('contacts-dialog').close();
-    $('person-dialog').close();
+    if (!skipped.length) {
+      $('contacts-dialog').close();
+      $('person-dialog').close();
+      return;
+    }
+    // من لم يُضف يبقى محدداً ومذكوراً بسببه
+    added.forEach(function (i) { chosen.delete(i); });
+    drawContacts();
+    say('cl-msg', (added.length ? 'أُضيف ' + added.length + '. ' : '') + 'لم يُضف ' + skipped.length + ': ' + skipped.join(' '), true);
   });
 
   $('pd-contacts').hidden = !(android || webPicker || (A && A.pickContact));
   $('pd-contacts').addEventListener('click', function () {
     say('pd-msg', '');
     if (android) {
-      if (!A.contactsGranted() && !confirm('لاختيار الأشخاص من هاتفك سيطلب «صافي» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
-      loadContacts(function (contacts) {
-        if (contacts) openContacts(contacts);
-        else pickOne('pd-msg');
+      if (!A.contactsGranted() && !blocked && !confirm('لاختيار الأشخاص من هاتفك سيطلب «صافي» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
+      loadContacts(function (contacts, permanent) {
+        blocked = permanent;
+        if (contacts) { openContacts(contacts); return; }
+        say('pd-msg', permanent ? 'إذن جهات الاتصال مرفوض نهائياً ولن يظهر السؤال. لتفعيله: إعدادات الهاتف ← التطبيقات ← هذا التطبيق ← الأذونات ← جهات الاتصال. وإلى حينها اختر شخصاً واحداً أو اكتبه.'
+          : 'بدون إذن جهات الاتصال: اختر شخصاً واحداً أو اكتب الاسم.');
+        pickOne('pd-msg');
       });
     } else if (webPicker) {
       navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (got) {
@@ -5494,14 +5618,19 @@ window.Lists = function (c) {
     var check = L.checkPerson(state, name, phone);
     if (phone && !check.phone) return { ok: false, error: 'رقم غير صحيح (أردني: 07XXXXXXXX، غيره: + ثم رمز الدولة).' };
     if (check.owner) {
-      if (confirm('هذا الرقم محفوظ باسم «' + check.owner + '»، استعمله؟ («إلغاء»: يُضاف «' + name + '» بدون رقم)')) name = check.owner;
+      // «إلغاء» لا يضيف شيئاً؛ كل بديل بموافقة صريحة
+      if (confirm('هذا الرقم محفوظ باسم «' + check.owner + '»، استعمله؟')) name = check.owner;
+      else if (!confirm('إضافة «' + name + '» بدون رقم؟')) return { ok: false, error: 'لم يُضف «' + name + '»: الرقم محفوظ باسم «' + check.owner + '».' };
       phone = '';
       check = L.checkPerson(state, name, '');
     } else if (check.other) {
       if (!confirm('«' + name + '» محفوظ له الرقم \u2066+' + check.other + '\u2069. هل هو نفس الشخص؟ («إلغاء»: اكتب اسماً يميّزه)')) {
         return { ok: false, error: 'اكتب اسماً يميّزه، مثل اسم العائلة: «' + name + '».' };
       }
-      if (!confirm('تغيير رقمه إلى \u2066+' + check.phone + '\u2069؟')) phone = '';
+      if (!confirm('تغيير رقمه إلى \u2066+' + check.phone + '\u2069؟')) {
+        if (!confirm('إضافة «' + name + '» مع إبقاء رقمه \u2066+' + check.other + '\u2069؟')) return { ok: false, error: 'لم يُضف «' + name + '».' };
+        phone = '';
+      }
     }
     var res = L.addMember(state, { proj: proj, sec: sec, name: name });
     if (!res.ok || !phone) return res;
@@ -5583,8 +5712,8 @@ window.Lists = function (c) {
     var m = byId('members', memId);
     if (!m) return;
     if (type === 'theirs' || type === 'mine') openDue(null, type === 'theirs' ? 'expense' : 'income');
-    else if (m.proj) c.add(type === 'paid' ? 'expense' : 'income', { cat: m.proj, mem: m.id });
-    else say('mb-msg', 'قائمة هذا الشخص محذوفة؛ الدفعة تُسجَّل من «حركة جديدة» كمصروف عادي.', true);
+    // ومن حُذفت قائمته تُسجَّل دفعته باسمه بلا قائمة
+    else c.add(type === 'paid' ? 'expense' : 'income', { cat: m.proj || '', mem: m.id });
   }
   function renderMember() {
     if (!memId) return;
@@ -5697,13 +5826,23 @@ window.Lists = function (c) {
     c.sync();
     var m = byId('members', memId);
     if (!m) return;
-    var to = prompt('الاسم الجديد (يتغير في كل القوائم والديون):', m.name);
-    if (to === null || L.normalizeName(to) === m.name) return;
+    c.ask('الاسم الجديد (يتغير في كل القوائم والديون):', m.name, function (to) { rename(m.id, to); });
+  });
+  function rename(id, to) {
+    c.sync();
+    var m = byId('members', id);
+    if (!m || L.normalizeName(to) === m.name) return;
     var other = L.people(c.state()).filter(function (p) { return p.key === L.nameKey(to) && p.key !== L.nameKey(m.name); })[0];
     if (other && !confirm('«' + other.person + '» موجود. دمج «' + m.name + '» معه في شخص واحد؟')) return;
+    var place = { proj: m.proj, sec: m.sec, key: L.nameKey(to) };
     var err = apply(L.renamePerson(c.state(), m.name, to));
+    // قد يندمج سجله مع سجل الاسم الآخر في المكان نفسه
+    if (!err && !byId('members', id)) {
+      var into = list('members').filter(function (x) { return x.proj === place.proj && x.sec === place.sec && L.nameKey(x.name) === place.key; })[0];
+      if (into) openMember(into.id);
+    }
     say('mb-msg', err, !!err);
-  });
+  }
   $('mb-remove').addEventListener('click', function () {
     var m = byId('members', memId);
     if (!m) return;
@@ -6200,10 +6339,21 @@ window.Lists = function (c) {
   function renderSummary() {
     var m = L.monthSummary(state, month);
     var t = L.totals(state);
+    // صفحة «الناس» تجمع الديون العامة والقوائم؛ الرئيسية تبقى على الديون العامة
+    var lt = L.listTotals(state);
     var values = {
       'sum-salary': m.salary, 'sum-in': m.in, 'sum-out': m.out,
-      'sum-iowe': t.iOwe, 'sum-owed': t.owedToMe, 'sum-net': t.owedToMe - t.iOwe
+      'sum-iowe': t.iOwe + lt.iOwe, 'sum-owed': t.owedToMe + lt.owedToMe,
+      'sum-net': t.owedToMe + lt.owedToMe - t.iOwe - lt.iOwe
     };
+    var split = $('people-split');
+    split.hidden = !(lt.iOwe || lt.owedToMe);
+    var part = function (name, x) {
+      var line = el('span', '', name + ': ');
+      line.append('لي ', num(x.owedToMe), ' · عليّ ', num(x.iOwe));
+      return line;
+    };
+    split.replaceChildren(part('ديون عامة', t), part('القوائم', lt));
     var choice = mainStat();
     // المتاح للصرف = متبقي الشهر ناقص المتكررة المستحقة للدفع حتى آخره
     var now = today(), held = L.reserved(state, month, now), free = m.remaining - held;
@@ -6343,10 +6493,14 @@ window.Lists = function (c) {
     var foot = $('acc-totals');
     foot.replaceChildren();
     // الدينار ظاهر في البطاقتين؛ الأسطر هنا للعملات الأخرى
-    L.usedCurrencies(state).slice(1).forEach(function (cur) {
-      var t = L.totals(state, cur);
+    Object.keys(L.CURRENCIES).slice(1).forEach(function (cur) {
+      var general = L.totals(state, cur), lt = L.listTotals(state, cur);
+      var inList = lt.iOwe || lt.owedToMe;
+      if (L.usedCurrencies(state).indexOf(cur) === -1 && !inList) return;
+      var t = { iOwe: general.iOwe + lt.iOwe, owedToMe: general.owedToMe + lt.owedToMe };
       var line = el('span', '');
       line.append(el('span', 'owe-t', 'عليك: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
+      if (inList) line.append(' (منها القوائم: عليك ', num(lt.iOwe), '، لك ', num(lt.owedToMe), ')');
       foot.append(line);
     });
     foot.hidden = !foot.childElementCount;
@@ -6929,13 +7083,39 @@ window.Lists = function (c) {
     var msg = $('acc-msg');
     msg.textContent = '';
     msg.classList.remove('error');
-    var to;
-    if (transfer) {
-      to = prompt('اسم الحساب الذي يُنقل إليه رصيد «' + p.person + '» (' + balanceText(p) + '):');
-      if (to === null) return;
-      to = L.normalizeName(to);
+    if (!transfer) { settleWith(p, false); return; }
+    ask('اسم الحساب الذي يُنقل إليه رصيد «' + p.person + '» (' + balanceText(p) + '):', '', function (name) {
+      sync();
+      var now = selectedPerson();
+      if (!now || now.key !== p.key) { render(); return; }
+      var to = L.normalizeName(name);
       if (L.nameKey(to) && L.nameKey(to) !== p.key && !confirmPerson(to, 'acc-msg')) { msg.classList.add('error'); return; }
-    }
+      settleWith(now, true, to);
+    });
+  }
+
+  // سؤال بنص حر داخل الصفحة (لا prompt): يُغلقه القفل وزر الرجوع، والإغلاق لا يغيّر شيئاً
+  var answer = null;
+  function ask(text, value, done) {
+    answer = done;
+    $('ask-title').textContent = text;
+    $('ask-input').value = value;
+    $('ask-dialog').showModal();
+    guard();
+    $('ask-input').focus();
+  }
+  $('ask-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var done = answer;
+    answer = null;
+    $('ask-dialog').close();
+    if (done) done($('ask-input').value);
+  });
+  $('ask-cancel').addEventListener('click', function () { $('ask-dialog').close(); });
+  $('ask-dialog').addEventListener('close', function () { if (!$('ask-dialog').open) answer = null; });
+
+  function settleWith(p, transfer, to) {
+    var msg = $('acc-msg');
     if (!confirm((transfer ? 'نقل رصيد «' + p.person + '» (' + balanceText(p) + ') إلى حساب «' + to + '»؟'
       : 'إغلاق رصيد «' + p.person + '» (' + balanceText(p) + ')؟') +
       '\nتُسجَّل حوالة تسوية بتاريخ اليوم وتدخل في حساب هذا الشهر.')) return;
@@ -7580,13 +7760,13 @@ window.Lists = function (c) {
     }
     var old = L.contactFor(state, name);
     if (!old || (!errorId && editingId) || (!errorId && $('f-phone').value.trim())) return true;
-    if (!confirm('«' + name + '» محفوظ له من قبل رقم واتساب +' + old.phone + '. هل هو نفس الشخص؟ «إلغاء» يحذف الرقم القديم.')) {
+    if (confirm('«' + name + '» محفوظ له من قبل رقم واتساب +' + old.phone + '. هل هو نفس الشخص؟')) return true;
+    // «إلغاء» (أو إغلاق النافذة) لا يغيّر شيئاً؛ الحذف بموافقة صريحة
+    if (confirm('شخص آخر؟ «موافق» يحذف الرقم القديم +' + old.phone + ' من «' + name + '».')) {
       var err = save(L.removeContact(state, name));
-      if (err) { error.textContent = err; return false; }
-      error.textContent = 'حذفنا الرقم القديم. اضغط «إضافة» مرة ثانية.';
-      return false;
-    }
-    return true;
+      error.textContent = err || 'حذفنا الرقم القديم. اضغط «إضافة» مرة ثانية.';
+    } else error.textContent = 'لم يتغير شيء. اكتب اسماً يميّزه عن صاحب الرقم +' + old.phone + '.';
+    return false;
   }
 
   // يربط الرقم المكتوب في النموذج مع الحوالة. حقل فارغ = لا تغيير.
@@ -8333,7 +8513,7 @@ window.Lists = function (c) {
     view: function () { return view; },
     sync: sync, save: save, render: render, go: go, masked: masked, guard: guard,
     fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill, confirmThousands: confirmThousands,
-    decorate: decorate, statementName: statementName,
+    decorate: decorate, statementName: statementName, ask: ask,
     sendFile: function (name, type, data, phone, app, person, say) { deliver(name, type, data, phone, app, person, say, null); },
     add: function (k, o) { book.add(k, o); guard(); },
     openList: function (id) { book.openCat(id); },

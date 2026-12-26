@@ -117,6 +117,7 @@
       <div class="stat owe"><div><span>عليّ لهم</span><strong id="sum-iowe">0.000</strong></div></div>
     </div>
     <p class="net">الصافي: <strong id="sum-net"></strong> دينار</p>
+    <div id="people-split" class="hint people-split" hidden></div>
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
     </div>
@@ -704,6 +705,14 @@
     <p id="send-length" class="hint"></p>
     <p id="send-msg" class="msg" role="status"></p>
     <div class="row dlg-actions"><button type="button" id="send-cancel" class="link">إغلاق</button><button type="button" id="send-save" class="link">حفظ الاختيار</button><button type="submit" class="btn">إرسال كشف</button></div>
+  </form>
+</dialog>
+
+<dialog id="ask-dialog" aria-labelledby="ask-title">
+  <form id="ask-form" novalidate>
+    <label id="ask-title" for="ask-input"></label>
+    <input type="text" id="ask-input" maxlength="100" autocomplete="off">
+    <div class="row dlg-actions"><button type="button" id="ask-cancel" class="link">إلغاء</button><button type="submit" class="btn">موافق</button></div>
   </form>
 </dialog>
 

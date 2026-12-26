@@ -255,13 +255,14 @@ window.Book = function (c) {
   // أقسام القائمة المختارة وأشخاصها، كلها اختيارية
   function renderWho() {
     var sections = (c.state().sections || []).filter(function (x) { return x.proj === proj; });
-    var all = (c.state().members || []).filter(function (x) { return x.proj === proj; });
+    // بلا قائمة: فقط الشخص المختار الذي حُذفت قائمته، حتى لا ينفصل عن دفعته
+    var all = (c.state().members || []).filter(function (x) { return proj ? x.proj === proj : !x.proj && x.id === memSel; });
     var mem = all.filter(function (x) { return x.id === memSel; })[0];
     if (!mem) memSel = '';
     else secSel = mem.sec || '';
     if (!sections.some(function (x) { return x.id === secSel; })) secSel = '';
     var members = all.filter(function (x) { return !secSel || x.sec === secSel; });
-    $('mv-who').hidden = !proj || (!sections.length && !all.length);
+    $('mv-who').hidden = !sections.length && !all.length;
     $('mv-secs-box').hidden = !sections.length;
     $('mv-mems-box').hidden = !members.length;
     $('mv-secs').replaceChildren.apply($('mv-secs'), sections.map(function (x) {
@@ -701,12 +702,17 @@ window.Book = function (c) {
       title.append(dot(x), el('bdi', '', x.name));
       top.append(title, profit);
       spent.append('صرفت ', num(p.spent));
-      if (p.budget) spent.append(' من ', num(p.budget));
+      // الميزانية تُقاس بالكلفة: ما دُفع أو استحق
+      if (p.budget) spent.append(' · الكلفة ', num(p.cost), ' من ', num(p.budget));
       if (p.owe) spent.append(' · باقي للناس ', num(p.owe, 'owe-t'));
+      Object.keys(p.foreignCost).forEach(function (k) {
+        spent.append(' · الكلفة ', num(p.foreignCost[k]), ' ' + L.CURRENCIES[k]);
+        if (p.foreign[k] && p.foreign[k].owe) spent.append(' · باقي للناس ', num(p.foreign[k].owe, 'owe-t'), ' ' + L.CURRENCIES[k]);
+      });
       cash.textContent = 'الصافي النقدي';
       info.append(spent, cash);
       row.append(top);
-      if (p.budget) row.append(meter(p.spent, p.budget));
+      if (p.budget) row.append(meter(p.cost, p.budget));
       row.append(info);
       box.append(row);
     });
@@ -762,12 +768,14 @@ window.Book = function (c) {
     var box = $('cat-budget-box'), bar = $('cat-budget'), text = $('cat-budget-text');
     box.hidden = bar.hidden = text.hidden = !x.budget || x.flow === 'income';
     if (x.budget) {
-      var share = Math.round(t.expense * 100 / x.budget);
+      var used = project ? p.cost : t.expense;
+      var share = Math.round(used * 100 / x.budget);
       bar.value = Math.min(100, share);
-      bar.classList.toggle('over', t.expense > x.budget);
-      box.classList.toggle('alarm', t.expense > x.budget);
-      text.replaceChildren(t.expense > x.budget ? '⚠ تجاوزت الميزانية بـ ' : share >= 80 ? '⚠ قاربت الميزانية (' + share + '%). المتبقي ' : 'المتبقي من الميزانية ',
-        num(Math.abs(x.budget - t.expense)), ' من ', num(x.budget));
+      bar.classList.toggle('over', used > x.budget);
+      box.classList.toggle('alarm', used > x.budget);
+      text.replaceChildren(used > x.budget ? '⚠ تجاوزت الميزانية بـ ' : share >= 80 ? '⚠ قاربت الميزانية (' + share + '%). المتبقي ' : 'المتبقي من الميزانية ',
+        num(Math.abs(x.budget - used)), ' من ', num(x.budget));
+      if (used !== t.expense) text.append(' · تشمل المستحق غير المدفوع');
     }
 
     $('proj-types-box').hidden = !(project && p.types.length);

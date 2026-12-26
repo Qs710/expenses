@@ -248,3 +248,92 @@ test('the full Excel export carries the list records', () => {
   assert.deepEqual(r.lists, [{ list: 'البيت', section: 'السوبرماركت', person: 'أبو علي', date: '2026-03-01', type: 'له عليّ', amount: 12000, note: '' }]);
   assert.match(Buffer.from(X.xlsx(r)).toString('utf8'), /القوائم/);
 });
+
+const bal = (s, mem) => (L.memberStats(s, mem).cur.JOD || {}).balance;
+
+test('merge: deleting a person while the other device pays them keeps the bill, so nothing reverses', () => {
+  const { s: start, list, mem } = house();
+  const base = due(start, mem, '100');
+  const gone = L.removeMember(base, mem);
+  const paid = pay(base, mem, list, '100');
+  const m = L.mergeStates(base, gone, paid);
+  assert.equal(bal(m, mem), 0);
+  assert.equal(m.dues.length, 1);
+  assert.ok(L.sameData(m, L.mergeStates(base, paid, gone)), 'same on both devices');
+  assert.ok(L.sameData(m, L.mergeStates(base, m, paid)) && L.sameData(m, L.mergeStates(base, gone, m)), 'stable');
+  // دفعة قديمة على الشخص تبقى له بعد عودته
+  const old = pay(base, mem, list, '30');
+  const n = L.mergeStates(old, L.removeMember(old, mem), due(old, mem, '7'));
+  assert.equal(bal(n, mem), 77000);
+  assert.equal(n.moves[0].mem, mem);
+  // حذف بلا استعمال متزامن يبقى حذفاً
+  const d = L.mergeStates(base, gone, base);
+  assert.equal(d.members, undefined);
+  assert.equal(d.dues, undefined);
+  roundTrip(m);
+  roundTrip(n);
+});
+
+test('two records of one person in one place become one and are counted once', () => {
+  const { s: s0, list, sec, mem } = house();
+  const other = L.addMember(s0, { proj: list, sec, name: 'أبو علي الحلاق' });
+  let s = due(s0 === other.state ? s0 : other.state, mem, '100');
+  s = pay(s, other.id, list, '100');
+  const merged = ok(L.renamePerson(s, 'أبو علي الحلاق', 'أبو علي'));
+  assert.equal(merged.members.length, 1);
+  const id = merged.members[0].id;
+  assert.equal(L.projectStats(merged, list).cost, 100000);
+  assert.equal(bal(merged, id), 0);
+  assert.deepEqual([merged.dues[0].mem, merged.moves[0].mem], [id, id]);
+  roundTrip(merged);
+  // حذف القسم يجمع سجلّي الاسم نفسه
+  let t = due(s0, mem, '50');
+  const loose = L.addMember(t, { proj: list, name: 'أبو علي' });
+  t = pay(loose.state, loose.id, list, '50');
+  const flat = L.removeSection(t, sec);
+  assert.equal(flat.members.length, 1);
+  assert.equal(L.projectStats(flat, list).cost, 50000);
+  // والدمج بين جهازين
+  const base = due(s0, mem, '50');
+  const withLoose = L.addMember(base, { proj: list, name: 'أبو علي' });
+  const remote = pay(withLoose.state, withLoose.id, list, '50');
+  const m = L.mergeStates(base, L.removeSection(base, sec), remote);
+  assert.equal(m.members.length, 1);
+  assert.equal(L.projectStats(m, list).cost, 50000);
+});
+
+test('people of a deleted list can still be paid and edited', () => {
+  const { s: s0, list, mem } = house();
+  const gone = L.removeCat(due(s0, mem, '40'), list);
+  let s = pay(gone, mem, '', '40');
+  assert.equal(s.moves[0].mem, mem);
+  assert.equal(bal(s, mem), 0);
+  s = ok(L.saveMove(s, { ...s.moves[0], amount: '45', cat: '' }));
+  assert.equal(s.moves[0].mem, mem);
+  roundTrip(s);
+});
+
+test('list balances are totalled apart from general debts, and foreign cost is not lost', () => {
+  const { s: s0, list, mem } = house();
+  let s = due(s0, mem, '100', 'expense', { cur: 'USD' });
+  s = pay(s, mem, list, '30', 'expense', { cur: 'USD' });
+  s = ok(L.saveMove(s, { kind: 'expense', amount: '5', date: '2026-03-02', cat: '', proj: list, cur: 'SAR' }));
+  s = due(s, mem, '12');
+  assert.deepEqual(L.listTotals(s), { iOwe: 12000, owedToMe: 0 });
+  assert.deepEqual(L.listTotals(s, 'USD'), { iOwe: 70000, owedToMe: 0 });
+  assert.deepEqual(L.listRoll(s, list).foreignCost, { USD: 100000, SAR: 5000 });
+  assert.deepEqual(L.projectStats(s, list).foreignCost, { USD: 100000, SAR: 5000 });
+  assert.equal(L.projectStats(s, list).foreign.USD.owe, 70000);
+});
+
+test('a text statement for a period says the period and the opening balance, even when bounded', () => {
+  const { s: s0, list, mem } = house();
+  let s = due(s0, mem, '100');
+  s = pay(s, mem, list, '40');
+  const st = X.personStatement(s, L.nameKey('أبو علي'), { asOf: '2026-03-31', from: '2026-03-02' });
+  for (const max of [2000, 260]) {
+    const text = X.logText(st, max);
+    assert.match(text, /من تاريخ \u20662026-03-02\u2069/);
+    assert.match(text, /رصيد سابق: .*100\.000/);
+  }
+});

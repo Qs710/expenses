@@ -66,6 +66,7 @@ window.Lists = function (c) {
   function totalsLine(roll) {
     var line = el('small', 'roll');
     line.append('الكلفة ', num(roll.cost));
+    Object.keys(roll.foreignCost).forEach(function (k) { line.append(' · الكلفة ', num(roll.foreignCost[k]), ' ' + L.CURRENCIES[k]); });
     if (roll.owe) line.append(' · باقي للناس ', num(roll.owe, 'owe-t'));
     if (roll.claim) line.append(' · باقي لي ', num(roll.claim, 'owed-t'));
     Object.keys(roll.foreign).forEach(function (k) {
@@ -203,7 +204,8 @@ window.Lists = function (c) {
     }
     return out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
   }
-  window.onContacts = function (json) {
+  var blocked = false; // رفض نهائي: أندرويد لن يسأل من جديد
+  window.onContacts = function (json, permanent) {
     var done = waiting;
     waiting = null;
     // وصلت والتطبيق مقفل: لا نعرض شيئاً
@@ -211,7 +213,7 @@ window.Lists = function (c) {
     var parsed = null;
     try { parsed = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { parsed = null; }
     cache = Array.isArray(parsed) ? cleanContacts(parsed) : null;
-    if (done) done(cache);
+    if (done) done(cache, permanent === true);
   };
   function loadContacts(done) {
     waiting = done;
@@ -231,6 +233,14 @@ window.Lists = function (c) {
     A.pickContact();
   }
 
+  // ما يُكتب من رقم بأي صيغة (07…، 00962…، +962، أرقام عربية، فواصل) كما يُحفظ دولياً
+  function phoneQuery(text) {
+    var d = String(text).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (ch) { return String(ch.charCodeAt(0) & 15); })
+      .replace(/[\s()+.\/\-\u2010-\u2015\u2212\u200B-\u200F\u2066-\u2069]/g, '');
+    if (!/^\d+$/.test(d)) return [];
+    if (d.slice(0, 2) === '00') return d.length > 2 ? [d.slice(2)] : [];
+    return d[0] === '0' && d.length > 1 ? [d, '962' + d.slice(1)] : [d];
+  }
   var chosen = new Map(); // فهرس الجهة -> الرقم المختار
   var shownContacts = [];
   function openContacts(contacts) {
@@ -243,10 +253,10 @@ window.Lists = function (c) {
     c.guard();
   }
   function drawContacts() {
-    var q = L.nameKey($('cl-filter').value);
+    var q = L.nameKey($('cl-filter').value), digits = phoneQuery($('cl-filter').value);
     var found = [];
     shownContacts.forEach(function (x, i) {
-      if (!q || x.key.indexOf(q) !== -1 || x.phones.some(function (p) { return p.indexOf(q) !== -1; })) found.push(i);
+      if (!q || x.key.indexOf(q) !== -1 || x.phones.some(function (p) { return digits.some(function (d) { return p.indexOf(d) !== -1; }); })) found.push(i);
     });
     $('cl-more').textContent = !shownContacts.length ? 'لم نجد جهات اتصال.' : !found.length ? 'لا نتائج.'
       : found.length > MAX_SHOWN ? 'يظهر أول ' + MAX_SHOWN + ' من ' + found.length + '. استعمل البحث.' : '';
@@ -289,27 +299,36 @@ window.Lists = function (c) {
   $('cl-cancel').addEventListener('click', function () { $('contacts-dialog').close(); });
   $('cl-add').addEventListener('click', function () {
     c.sync();
-    var state = c.state(), added = 0, skipped = '';
+    var state = c.state(), added = [], skipped = [];
     Array.from(chosen.keys()).forEach(function (i) {
       var res = addPerson(state, target.proj, target.sec, shownContacts[i].name, chosen.get(i) ? '+' + chosen.get(i) : '');
-      if (res.ok) { state = res.state; added++; }
-      else if (res.error) skipped = res.error;
+      if (res.ok) { state = res.state; added.push(i); }
+      else skipped.push(res.error);
     });
-    if (!added) { say('cl-msg', skipped || 'لم يُضف أحد.', true); return; }
-    var err = changed(state);
+    var err = added.length ? changed(state) : '';
     if (err) { say('cl-msg', err, true); return; }
-    $('contacts-dialog').close();
-    $('person-dialog').close();
+    if (!skipped.length) {
+      $('contacts-dialog').close();
+      $('person-dialog').close();
+      return;
+    }
+    // من لم يُضف يبقى محدداً ومذكوراً بسببه
+    added.forEach(function (i) { chosen.delete(i); });
+    drawContacts();
+    say('cl-msg', (added.length ? 'أُضيف ' + added.length + '. ' : '') + 'لم يُضف ' + skipped.length + ': ' + skipped.join(' '), true);
   });
 
   $('pd-contacts').hidden = !(android || webPicker || (A && A.pickContact));
   $('pd-contacts').addEventListener('click', function () {
     say('pd-msg', '');
     if (android) {
-      if (!A.contactsGranted() && !confirm('لاختيار الأشخاص من هاتفك سيطلب «صافي» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
-      loadContacts(function (contacts) {
-        if (contacts) openContacts(contacts);
-        else pickOne('pd-msg');
+      if (!A.contactsGranted() && !blocked && !confirm('لاختيار الأشخاص من هاتفك سيطلب «صافي» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
+      loadContacts(function (contacts, permanent) {
+        blocked = permanent;
+        if (contacts) { openContacts(contacts); return; }
+        say('pd-msg', permanent ? 'إذن جهات الاتصال مرفوض نهائياً ولن يظهر السؤال. لتفعيله: إعدادات الهاتف ← التطبيقات ← هذا التطبيق ← الأذونات ← جهات الاتصال. وإلى حينها اختر شخصاً واحداً أو اكتبه.'
+          : 'بدون إذن جهات الاتصال: اختر شخصاً واحداً أو اكتب الاسم.');
+        pickOne('pd-msg');
       });
     } else if (webPicker) {
       navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (got) {
@@ -325,14 +344,19 @@ window.Lists = function (c) {
     var check = L.checkPerson(state, name, phone);
     if (phone && !check.phone) return { ok: false, error: 'رقم غير صحيح (أردني: 07XXXXXXXX، غيره: + ثم رمز الدولة).' };
     if (check.owner) {
-      if (confirm('هذا الرقم محفوظ باسم «' + check.owner + '»، استعمله؟ («إلغاء»: يُضاف «' + name + '» بدون رقم)')) name = check.owner;
+      // «إلغاء» لا يضيف شيئاً؛ كل بديل بموافقة صريحة
+      if (confirm('هذا الرقم محفوظ باسم «' + check.owner + '»، استعمله؟')) name = check.owner;
+      else if (!confirm('إضافة «' + name + '» بدون رقم؟')) return { ok: false, error: 'لم يُضف «' + name + '»: الرقم محفوظ باسم «' + check.owner + '».' };
       phone = '';
       check = L.checkPerson(state, name, '');
     } else if (check.other) {
       if (!confirm('«' + name + '» محفوظ له الرقم \u2066+' + check.other + '\u2069. هل هو نفس الشخص؟ («إلغاء»: اكتب اسماً يميّزه)')) {
         return { ok: false, error: 'اكتب اسماً يميّزه، مثل اسم العائلة: «' + name + '».' };
       }
-      if (!confirm('تغيير رقمه إلى \u2066+' + check.phone + '\u2069؟')) phone = '';
+      if (!confirm('تغيير رقمه إلى \u2066+' + check.phone + '\u2069؟')) {
+        if (!confirm('إضافة «' + name + '» مع إبقاء رقمه \u2066+' + check.other + '\u2069؟')) return { ok: false, error: 'لم يُضف «' + name + '».' };
+        phone = '';
+      }
     }
     var res = L.addMember(state, { proj: proj, sec: sec, name: name });
     if (!res.ok || !phone) return res;
@@ -414,8 +438,8 @@ window.Lists = function (c) {
     var m = byId('members', memId);
     if (!m) return;
     if (type === 'theirs' || type === 'mine') openDue(null, type === 'theirs' ? 'expense' : 'income');
-    else if (m.proj) c.add(type === 'paid' ? 'expense' : 'income', { cat: m.proj, mem: m.id });
-    else say('mb-msg', 'قائمة هذا الشخص محذوفة؛ الدفعة تُسجَّل من «حركة جديدة» كمصروف عادي.', true);
+    // ومن حُذفت قائمته تُسجَّل دفعته باسمه بلا قائمة
+    else c.add(type === 'paid' ? 'expense' : 'income', { cat: m.proj || '', mem: m.id });
   }
   function renderMember() {
     if (!memId) return;
@@ -528,13 +552,23 @@ window.Lists = function (c) {
     c.sync();
     var m = byId('members', memId);
     if (!m) return;
-    var to = prompt('الاسم الجديد (يتغير في كل القوائم والديون):', m.name);
-    if (to === null || L.normalizeName(to) === m.name) return;
+    c.ask('الاسم الجديد (يتغير في كل القوائم والديون):', m.name, function (to) { rename(m.id, to); });
+  });
+  function rename(id, to) {
+    c.sync();
+    var m = byId('members', id);
+    if (!m || L.normalizeName(to) === m.name) return;
     var other = L.people(c.state()).filter(function (p) { return p.key === L.nameKey(to) && p.key !== L.nameKey(m.name); })[0];
     if (other && !confirm('«' + other.person + '» موجود. دمج «' + m.name + '» معه في شخص واحد؟')) return;
+    var place = { proj: m.proj, sec: m.sec, key: L.nameKey(to) };
     var err = apply(L.renamePerson(c.state(), m.name, to));
+    // قد يندمج سجله مع سجل الاسم الآخر في المكان نفسه
+    if (!err && !byId('members', id)) {
+      var into = list('members').filter(function (x) { return x.proj === place.proj && x.sec === place.sec && L.nameKey(x.name) === place.key; })[0];
+      if (into) openMember(into.id);
+    }
     say('mb-msg', err, !!err);
-  });
+  }
   $('mb-remove').addEventListener('click', function () {
     var m = byId('members', memId);
     if (!m) return;

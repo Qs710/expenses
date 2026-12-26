@@ -832,7 +832,7 @@
     return {
       received: t.income, spent: t.expense, cash: t.income - t.expense,
       // الكلفة: المدفوع أو المستحق، أيهما أكبر لكل شخص
-      cost: roll.cost, owe: roll.owe, claim: roll.claim,
+      cost: roll.cost, owe: roll.owe, claim: roll.claim, foreign: roll.foreign, foreignCost: roll.foreignCost,
       budget: project.budget || 0, contract: project.contract || 0,
       expected: project.contract ? project.contract - Math.max(project.budget || 0, roll.cost) : null,
       types: Array.from(types).sort(function (a, b) { return b[1] - a[1]; }),
@@ -873,7 +873,7 @@
     // الشخص أو القسم يبقى فقط إن كان من قائمة الحركة (أو لم يتغير شيء)
     var list = moveList(state, m);
     var same = function (k) { return !!old && old[k] === m[k] && moveList(state, old) === list; };
-    if (m.mem && !same('mem') && !(state.members || []).some(function (x) { return x.id === m.mem && x.proj === list; })) delete m.mem;
+    if (m.mem && !same('mem') && !(state.members || []).some(function (x) { return x.id === m.mem && (x.proj || '') === list; })) delete m.mem;
     if (m.sec && !same('sec') && !(state.sections || []).some(function (x) { return x.id === m.sec && x.proj === list; })) delete m.sec;
     var err = checkMove(m);
     if (err) return fail(state, err);
@@ -972,18 +972,37 @@
     if (err) return fail(state, err);
     return withId(success(withList(state, 'sections', old ? list.map(function (y) { return y === old ? x : y; }) : list.concat([x]))), x.id);
   }
+  // شخص واحد لكل اسم في المكان نفسه (قد يجمعه تغيير اسم أو حذف قسم أو دمج): وإلا حُسبت كلفته مرتين.
+  // يبقى أصغر معرّف، فتتفق الأجهزة، وتنتقل إليه المستحقات والدفعات
+  function collapse(state) {
+    var keep = new Map(), into = new Map();
+    (state.members || []).slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; }).forEach(function (x) {
+      if (!x.proj) return;
+      var spot = JSON.stringify([x.proj, x.sec || '', nameKey(x.name)]);
+      if (keep.has(spot)) into.set(x.id, keep.get(spot));
+      else keep.set(spot, x.id);
+    });
+    if (!into.size) return state;
+    var next = withList(state, 'members', state.members.filter(function (x) { return !into.has(x.id); }));
+    var repoint = function (build) {
+      return function (r) { return into.has(r.mem) ? build(Object.assign({}, r, { mem: into.get(r.mem) })) : r; };
+    };
+    next = withList(next, 'dues', (state.dues || []).map(repoint(buildDue)));
+    return state.moves ? withList(next, 'moves', state.moves.map(repoint(buildMove))) : next;
+  }
+
   // أشخاص القسم ومصاريفه تبقى في القائمة بلا قسم
   function removeSection(state, id) {
     var next = withList(state, 'sections', (state.sections || []).filter(function (x) { return x.id !== id; }));
     next = withList(next, 'members', (state.members || []).map(function (x) {
       return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj }) : x;
     }));
-    return withList(next, 'moves', (state.moves || []).map(function (m) {
+    return collapse(withList(next, 'moves', (state.moves || []).map(function (m) {
       if (m.sec !== id) return m;
       var copy = buildMove(m);
       delete copy.sec;
       return copy;
-    }));
+    })));
   }
 
   function sameSpot(x, proj, sec, key) { return (x.proj || '') === proj && (x.sec || '') === sec && nameKey(x.name) === key; }
@@ -1043,7 +1062,7 @@
       if (!map.has(target)) map.set(target, contactRecord({ name: name, phone: c.phone, app: c.app, sms: c.sms, fmt: c.fmt }));
       next = withContacts(next, map);
     }
-    return success(next);
+    return success(collapse(next));
   }
 
   function memberCount(state, id) {
@@ -1095,7 +1114,8 @@
 
   // مجموع أعضاء ومصاريف بلا شخص. owe: الباقي للناس، claim: الباقي لي عندهم (دينار)
   function roll(state, members, loose) {
-    var out = { cost: 0, income: 0, owe: 0, claim: 0, people: members.length, foreign: {} };
+    var out = { cost: 0, income: 0, owe: 0, claim: 0, people: members.length, foreign: {}, foreignCost: {} };
+    var costIn = function (cur, v) { if (v) out.foreignCost[cur] = (out.foreignCost[cur] || 0) + v; };
     var records = new Map(members.map(function (x) { return [x.id, []]; }));
     [['due', state.dues], ['move', state.moves]].forEach(function (p) {
       (p[1] || []).forEach(function (x) {
@@ -1109,13 +1129,17 @@
       out.income += s.income;
       Object.keys(s.cur).forEach(function (c) {
         var b = s.cur[c].balance;
+        if (c !== 'JOD') costIn(c, Math.max(s.cur[c].theirs, s.cur[c].paid));
         var t = c === 'JOD' ? out : out.foreign[c] || (out.foreign[c] = { owe: 0, claim: 0 });
         if (b > 0) t.owe += b;
         else t.claim -= b;
       });
     });
     loose.forEach(function (m) {
-      if (m.cur) return;
+      if (m.cur) {
+        if (m.kind === 'expense') costIn(m.cur, m.amount);
+        return;
+      }
       if (m.kind === 'expense') out.cost += m.amount;
       else out.income += m.amount;
     });
@@ -1163,6 +1187,16 @@
       });
     });
     return Array.from(map.values());
+  }
+
+  // مجموع أرصدة القوائم بعملة، كل شخص بصافي سجلاته: {iOwe, owedToMe}
+  function listTotals(state, cur) {
+    return people(state).reduce(function (t, p) {
+      var b = p.lists[cur || 'JOD'] || 0;
+      if (b > 0) t.iOwe += b;
+      else t.owedToMe -= b;
+      return t;
+    }, { iOwe: 0, owedToMe: 0 });
   }
 
   // صفوف كشف الشخص من القوائم، الأقدم أولاً. proj: قائمة واحدة؛ general: مع الديون العامة
@@ -1219,6 +1253,52 @@
       var back = x.sec && !has_(sections, x.sec) && find('sections', x.sec);
       if (back && lists.has(back.proj)) sections.push(buildSection(back));
     });
+    // ما أُزيل مع الشخص أو القسم على جهاز ثم عاد لأن الآخر استعمله: يعود معه
+    // [الأساس، هذا الجهاز، الآخر]: الحاذف من لا يملكه، والمحتفظ من يملكه
+    var local = sources[0], remote = sources[1], base = sources[2];
+    var byIdIn = function (source, key) { return new Map(((source && source[key]) || []).map(function (x) { return [x.id, x]; })); };
+    var overridden = function (key, list) {
+      var before = byIdIn(base, key), a = byIdIn(local, key), b = byIdIn(remote, key);
+      return list.filter(function (x) { return before.has(x.id) && a.has(x.id) !== b.has(x.id); })
+        .map(function (x) { return { id: x.id, keeper: a.has(x.id) ? local : remote }; });
+    };
+    var dues = byIdIn(state, 'dues'), moves = byIdIn(state, 'moves');
+    var order = []; // ترتيب الجهاز المحتفظ، ليتطابق ترتيب المستحقات العائدة على الجهازين
+    var inList = function (m, proj) { return moveList(state, m) === (proj || ''); };
+    overridden('members', members).forEach(function (r) {
+      var member = members.filter(function (x) { return x.id === r.id; })[0];
+      (r.keeper.dues || []).forEach(function (d) {
+        if (d.mem === r.id && !dues.has(d.id)) {
+          dues.set(d.id, buildDue(d));
+          order = r.keeper.dues;
+        }
+      });
+      (r.keeper.moves || []).forEach(function (m) {
+        var now = moves.get(m.id);
+        if (m.mem !== r.id || !now || now.mem || !inList(now, member.proj)) return;
+        var copy = buildMove(now);
+        delete copy.sec;
+        copy.mem = r.id;
+        moves.set(m.id, buildMove(copy));
+      });
+    });
+    overridden('sections', sections).forEach(function (r) {
+      var section = sections.filter(function (x) { return x.id === r.id; })[0];
+      var had = byIdIn(r.keeper, 'members'), used = byIdIn(r.keeper, 'moves');
+      members = members.map(function (x) {
+        var old = had.get(x.id);
+        return old && old.sec === r.id && !x.sec && x.proj === section.proj
+          ? buildMember({ id: x.id, name: x.name, proj: x.proj, sec: r.id }) : x;
+      });
+      moves.forEach(function (m, id) {
+        var old = used.get(id);
+        if (old && old.sec === r.id && !m.sec && !m.mem && inList(m, section.proj)) moves.set(id, buildMove(Object.assign({}, m, { sec: r.id })));
+      });
+    });
+    var at = new Map(order.map(function (d, i) { return [d.id, i]; }));
+    var place = function (d) { return at.has(d.id) ? at.get(d.id) : order.length; };
+    state = withList(state, 'dues', Array.from(dues.values()).sort(function (a, b) { return place(a) - place(b); }));
+    if (state.moves) state = withList(state, 'moves', Array.from(moves.values()));
     sections = sections.filter(function (x) { return lists.has(x.proj); });
     members = members.map(function (x) {
       var proj = lists.has(x.proj) ? x.proj : '';
@@ -1226,13 +1306,13 @@
       return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec });
     });
     var next = withList(withList(state, 'sections', sections), 'members', members);
-    if (!state.moves) return next;
-    return withList(next, 'moves', state.moves.map(function (m) {
+    if (!state.moves) return collapse(next);
+    return collapse(withList(next, 'moves', state.moves.map(function (m) {
       if (!m.sec || has_(sections, m.sec)) return m;
       var copy = buildMove(m);
       delete copy.sec;
       return copy;
-    }));
+    })));
   }
 
   /* ---------- رسائل البنك ---------- */
@@ -1485,6 +1565,7 @@
     people: people,
     checkPerson: checkPerson,
     personRows: personRows,
+    listTotals: listTotals,
     cut: cut,
     GROUPS: GROUPS,
     KINDS: KINDS,

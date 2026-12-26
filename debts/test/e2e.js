@@ -1428,7 +1428,7 @@ async function android(page, opts = {}) {
     const log = (...a) => window.calls.push(a);
     window.AndroidApp = {
       contactsGranted: () => !!o.granted,
-      readContacts: () => { log('read'); setTimeout(() => window.onContacts(o.denied ? null : o.contacts || []), 10); },
+      readContacts: () => { log('read'); setTimeout(() => window.onContacts(o.denied ? null : o.contacts || [], !!o.permanent), 10); },
       pickContact: () => { log('pick'); setTimeout(() => window.onContactPicked('من المنتقي', '0795555555'), 10); },
       sendSms: (...a) => log('sms', ...a),
       openChat: (...a) => log('chat', ...a),
@@ -1514,9 +1514,9 @@ test('lists: the add screen offers the sections and people of the chosen list; g
   assert.match(await text(page, '#mb-total'), /5\.000/);
   // تغيير الاسم يشمل الدين العام والقائمة
   await page.click('#mb-more');
-  page.once('dialog', () => {});
-  await page.evaluate(() => { window.prompt = () => 'مطعم يافا'; });
   await page.click('#mb-rename');
+  await page.fill('#ask-input', 'مطعم يافا');
+  await page.click('#ask-form [type=submit]');
   state = await stored(page);
   assert.deepStrictEqual([state.entries[0].person, state.members[0].name], ['مطعم يافا', 'مطعم يافا']);
   // إخفاء المبالغ يغطي السجل
@@ -1626,6 +1626,128 @@ test('lists: sending a statement by the saved channel and format holds only that
   log = await calls(page);
   assert.deepStrictEqual([log[4][0], log[4][1], log[4][2]], ['chat', '962791111111', 'wab']);
   assert.deepStrictEqual((await stored(page)).contacts['خالد'], { name: 'خالد', phone: '962791111111', app: 'wab', fmt: 'txt' });
+});
+
+// أجوبة متتالية لنوافذ التأكيد: true موافق، false إلغاء. تُرجع نصوص ما سُئل
+function answer(page, ...answers) {
+  const seen = [];
+  page.removeAllListeners('dialog');
+  page.on('dialog', (d) => { seen.push(d.message()); return answers.shift() ? d.accept() : d.dismiss(); });
+  return seen;
+}
+
+test('lists: cancelling any question about a name or number changes nothing', async (page) => {
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'خالد', '0791111111');
+  const before = await stored(page);
+  // الرقم محفوظ لغيره: «إلغاء» في السؤالين
+  let seen = answer(page, false, false);
+  await addPerson(page, '#list-add-person', 'أبو سامي', '0791111111');
+  assert.strictEqual(seen.length, 2);
+  assert.deepStrictEqual(await stored(page), before);
+  await page.click('#pd-cancel');
+  // الاسم نفسه برقم آخر: نعم هو، لا تغيّر الرقم، ثم إلغاء
+  await newList(page, 'المحل');
+  const mid = await stored(page);
+  seen = answer(page, true, false, false);
+  await addPerson(page, '#list-add-person', 'خالد', '0792222222');
+  assert.strictEqual(seen.length, 3);
+  assert.deepStrictEqual(await stored(page), mid);
+});
+
+test('cancelling "same person?" keeps the saved number', async (page) => {
+  await load(page, linkedState({ entries: [] }));
+  const seen = answer(page, false, false);
+  await add(page, { person: 'خالد', amount: '5' });
+  assert.strictEqual(seen.length, 2);
+  assert.strictEqual((await contactsOf(page))[0].phone, '962791111111');
+  assert.strictEqual(await entryCount(page), 0);
+});
+
+test('lists: rename is asked inside the page, never by prompt, and the lock covers it', async (page) => {
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'خالد');
+  await page.click('#proj-people .mem');
+  await page.click('#mb-more');
+  await page.click('#mb-rename');
+  assert.strictEqual(await page.inputValue('#ask-input'), 'خالد');
+  assert.strictEqual(page.dialogs.length, 0);
+  await page.evaluate(() => {
+    localStorage.setItem('debts-ledger-v1-lock', JSON.stringify({ type: 'pin', salt: '00', hash: '00', after: 0 }));
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.away });
+    for (const away of [true, false]) { window.away = away; document.dispatchEvent(new Event('visibilitychange')); }
+  });
+  assert.ok(await page.locator('#lock-dialog[open]').count());
+  assert.ok(!(await page.locator('#ask-input').isVisible()), 'hidden behind the lock');
+});
+
+test('lists: a permanent contacts refusal says how to allow it', async (page) => {
+  await android(page, { denied: true, permanent: true });
+  await newList(page, 'سفرة');
+  await page.click('#list-add-person');
+  await page.click('#pd-contacts');
+  await page.waitForFunction(() => document.querySelector('#pd-name').value === 'من المنتقي');
+  assert.match(await text(page, '#pd-msg'), /إعدادات الهاتف.*الأذونات.*جهات الاتصال/);
+});
+
+test('lists: contacts search takes any way of writing a number; skipped imports are reported', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await android(page, { granted: true, contacts: [
+    { name: 'محمود', phones: ['079 222 2222'] },
+    { name: 'ليلى', phones: ['0794444444'] },
+  ] });
+  await newList(page, 'سفرة');
+  await addPerson(page, '#list-add-person', 'غيره', '0794444444');
+  await page.click('#list-add-person');
+  await page.click('#pd-contacts');
+  await page.locator('#contacts-dialog[open]').waitFor();
+  for (const q of ['079222', '00962 79 222', '+962-79-222', '\u0660\u0667\u0669\u0662\u0662\u0662', '079 (222) 2']) {
+    await page.fill('#cl-filter', q);
+    assert.strictEqual(await page.locator('#cl-list input[type=checkbox]').count(), 1, q);
+    assert.match(await text(page, '#cl-list'), /محمود/, q);
+  }
+  await page.fill('#cl-filter', '');
+  for (const box of await page.locator('#cl-list input[type=checkbox]').all()) await box.check();
+  answer(page, false, false); // رقم ليلى محفوظ لغيرها: لا شيء
+  await page.click('#cl-add');
+  assert.match(await text(page, '#cl-msg'), /أُضيف 1.*لم يُضف 1.*ليلى/);
+  assert.ok(await page.locator('#contacts-dialog[open]').count());
+  assert.deepStrictEqual((await stored(page)).members.map((m) => m.name).sort(), ['غيره', 'محمود']);
+});
+
+test('lists: budget is measured by cost, people totals include lists, and an orphan stays linked', async (page) => {
+  await newList(page, 'البيت');
+  await page.click('#cat-edit-box > summary');
+  await page.fill('#e-budget', '50');
+  await page.click('#e-save');
+  await addPerson(page, '#list-add-person', 'خالد');
+  await page.click('#proj-people .mem');
+  await addDue(page, 'theirs', '80');
+  await addPayment(page, 'paid', '10');
+  await page.click('#mb-back');
+  assert.match(await text(page, '#cat-budget-box'), /تجاوزت الميزانية بـ .*30\.000/);
+  await add(page, { type: 'in', person: 'سامي', amount: '5' });
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go=people]');
+  await expectAmount(page, '#sum-iowe', '75.000');
+  assert.match(await text(page, '#people-split'), /ديون عامة.*5\.000.*القوائم.*70\.000/);
+  // حذف القائمة ثم تعديل الدفعة: تبقى على الشخص، ويمكن أن يُدفع له بعدها
+  await page.click('#tabs [data-tab=projects]');
+  await page.locator('#proj-list button', { hasText: 'البيت' }).first().click();
+  await page.locator('#cat-edit-box').evaluate((d) => { d.open = true; });
+  await page.click('#e-delete');
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go=people]');
+  await page.locator('#people .memlink').click();
+  await page.locator('#mb-log button.edit[aria-label^="تعديل دفعت له"]').click();
+  await page.fill('#mv-amount', '20');
+  await page.click('#mv-save');
+  let state = await stored(page);
+  assert.strictEqual(state.moves[0].mem, state.members[0].id);
+  await addPayment(page, 'paid', '60');
+  state = await stored(page);
+  assert.deepStrictEqual(state.moves.map((m) => m.mem), [state.members[0].id, state.members[0].id]);
+  assert.match(await text(page, '#mb-balance'), /مسدد/);
 });
 
 test('lists: deleting a section or the list keeps the records', async (page) => {

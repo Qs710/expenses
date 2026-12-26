@@ -449,7 +449,8 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     got = await data(x);
     assert.deepEqual(got, await data(y));
     assert.equal(got.members.length, 1, 'a person with a new record comes back');
-    assert.equal(got.dues.length, 1);
+    // الدين الذي حُذف مع الشخص يعود معه، وإلا انعكس الرصيد
+    assert.equal(got.dues.length, 2);
   }
 
   assert.deepEqual(errors, []);

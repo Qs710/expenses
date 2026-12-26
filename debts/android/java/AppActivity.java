@@ -64,6 +64,7 @@ public class AppActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) pendingSave = state.getString("pendingSave");
+        cleanCache(pendingSave);
         applySecure(getSharedPreferences("screen", MODE_PRIVATE).getBoolean("secure", false));
         web = new WebView(this);
         FrameLayout root = new FrameLayout(this);
@@ -129,6 +130,10 @@ public class AppActivity extends Activity {
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsConfirm(WebView v, String url, String message, JsResult result) {
+                if (stopped) {
+                    result.cancel();
+                    return true;
+                }
                 track(new AlertDialog.Builder(AppActivity.this).setMessage(message)
                     .setPositiveButton("موافق", (d, w) -> result.confirm())
                     .setNegativeButton("إلغاء", (d, w) -> result.cancel())
@@ -137,9 +142,28 @@ public class AppActivity extends Activity {
             }
 
             @Override public boolean onJsAlert(WebView v, String url, String message, JsResult result) {
-                new AlertDialog.Builder(AppActivity.this).setMessage(message)
+                if (stopped) {
+                    result.confirm();
+                    return true;
+                }
+                track(new AlertDialog.Builder(AppActivity.this).setMessage(message)
                     .setPositiveButton("موافق", (d, w) -> result.confirm())
-                    .setOnCancelListener(d -> result.confirm()).show();
+                    .setOnCancelListener(d -> result.confirm()).show());
+                return true;
+            }
+
+            // الصفحة لا تستعمل prompt، لكن النافذة الافتراضية لا يغلقها القفل، فنستبدلها بنافذة متتبَّعة
+            @Override public boolean onJsPrompt(WebView v, String url, String message, String value, android.webkit.JsPromptResult result) {
+                if (stopped) {
+                    result.cancel();
+                    return true;
+                }
+                android.widget.EditText input = new android.widget.EditText(AppActivity.this);
+                input.setText(value);
+                track(new AlertDialog.Builder(AppActivity.this).setMessage(message).setView(input)
+                    .setPositiveButton("موافق", (d, w) -> result.confirm(input.getText().toString()))
+                    .setNegativeButton("إلغاء", (d, w) -> result.cancel())
+                    .setOnCancelListener(d -> result.cancel()).show());
                 return true;
             }
 
@@ -162,12 +186,21 @@ public class AppActivity extends Activity {
 
     private final java.util.List<AlertDialog> dialogs = new java.util.ArrayList<>();
 
+    // بعد الخروج من التطبيق لا تُفتح نافذة: ما يبقى من أسئلة الصفحة يُلغى (والإلغاء لا يغيّر شيئاً)
+    private boolean stopped;
+
+    @Override protected void onStart() {
+        super.onStart();
+        stopped = false;
+    }
+
     private void track(AlertDialog d) {
         dialogs.add(d);
     }
 
     @Override protected void onStop() {
         super.onStop();
+        stopped = true;
         for (AlertDialog d : dialogs) if (d.isShowing()) d.cancel();
         dialogs.clear();
     }
@@ -311,7 +344,9 @@ public class AppActivity extends Activity {
             else sendSms("null");
         } else if (req == REQ_CONTACTS) {
             if (ok) loadContacts();
-            else sendContacts("null");
+            // بلا «سبب» بعد الرفض = لن يسأل أندرويد من جديد. النتيجة الفارغة (انقطاع) ليست رفضاً
+            else sendContacts(results.length > 0 && !shouldShowRequestPermissionRationale(android.Manifest.permission.READ_CONTACTS)
+                ? "null,true" : "null");
         }
     }
 
@@ -436,6 +471,19 @@ public class AppActivity extends Activity {
             } catch (SecurityException ignored) { }
         }
         autoPrefs().edit().clear().apply();
+    }
+
+    // كشوف ونسخ بقيت من مرات سابقة لا تبقى في الذاكرة المؤقتة. الملف المنتظر حفظه يبقى
+    private void cleanCache(String keep) {
+        long started = System.currentTimeMillis();
+        new Thread(() -> {
+            // ساعة: قد يكون تطبيق المراسلة ما زال يقرأ كشفاً شورك للتو
+            deleteOlderThan(new File(getCacheDir(), "shared"), started - 60L * 60 * 1000);
+            File[] old = pendingDir().listFiles();
+            if (old != null) for (File f : old) {
+                if (!f.getName().equals(keep) && f.lastModified() < started) f.delete();
+            }
+        }).start();
     }
 
     private File pendingDir() {
@@ -575,6 +623,7 @@ public class AppActivity extends Activity {
                         write(new File(pendingDir(), id), bytes);
                         pendingSave = id;
                     } catch (IOException e) {
+                        clearPending();
                         toast("تعذّر تجهيز الملف");
                         return;
                     }
@@ -583,6 +632,7 @@ public class AppActivity extends Activity {
                     try {
                         startActivityForResult(i, REQ_SAVE);
                     } catch (ActivityNotFoundException e) {
+                        clearPending();
                         toast("لا يوجد تطبيق ملفات؛ استعمل المشاركة");
                     }
                 })

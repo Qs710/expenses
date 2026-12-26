@@ -247,10 +247,21 @@
   function renderSummary() {
     var m = L.monthSummary(state, month);
     var t = L.totals(state);
+    // صفحة «الناس» تجمع الديون العامة والقوائم؛ الرئيسية تبقى على الديون العامة
+    var lt = L.listTotals(state);
     var values = {
       'sum-salary': m.salary, 'sum-in': m.in, 'sum-out': m.out,
-      'sum-iowe': t.iOwe, 'sum-owed': t.owedToMe, 'sum-net': t.owedToMe - t.iOwe
+      'sum-iowe': t.iOwe + lt.iOwe, 'sum-owed': t.owedToMe + lt.owedToMe,
+      'sum-net': t.owedToMe + lt.owedToMe - t.iOwe - lt.iOwe
     };
+    var split = $('people-split');
+    split.hidden = !(lt.iOwe || lt.owedToMe);
+    var part = function (name, x) {
+      var line = el('span', '', name + ': ');
+      line.append('لي ', num(x.owedToMe), ' · عليّ ', num(x.iOwe));
+      return line;
+    };
+    split.replaceChildren(part('ديون عامة', t), part('القوائم', lt));
     var choice = mainStat();
     // المتاح للصرف = متبقي الشهر ناقص المتكررة المستحقة للدفع حتى آخره
     var now = today(), held = L.reserved(state, month, now), free = m.remaining - held;
@@ -390,10 +401,14 @@
     var foot = $('acc-totals');
     foot.replaceChildren();
     // الدينار ظاهر في البطاقتين؛ الأسطر هنا للعملات الأخرى
-    L.usedCurrencies(state).slice(1).forEach(function (cur) {
-      var t = L.totals(state, cur);
+    Object.keys(L.CURRENCIES).slice(1).forEach(function (cur) {
+      var general = L.totals(state, cur), lt = L.listTotals(state, cur);
+      var inList = lt.iOwe || lt.owedToMe;
+      if (L.usedCurrencies(state).indexOf(cur) === -1 && !inList) return;
+      var t = { iOwe: general.iOwe + lt.iOwe, owedToMe: general.owedToMe + lt.owedToMe };
       var line = el('span', '');
       line.append(el('span', 'owe-t', 'عليك: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
+      if (inList) line.append(' (منها القوائم: عليك ', num(lt.iOwe), '، لك ', num(lt.owedToMe), ')');
       foot.append(line);
     });
     foot.hidden = !foot.childElementCount;
@@ -976,13 +991,39 @@
     var msg = $('acc-msg');
     msg.textContent = '';
     msg.classList.remove('error');
-    var to;
-    if (transfer) {
-      to = prompt('اسم الحساب الذي يُنقل إليه رصيد «' + p.person + '» (' + balanceText(p) + '):');
-      if (to === null) return;
-      to = L.normalizeName(to);
+    if (!transfer) { settleWith(p, false); return; }
+    ask('اسم الحساب الذي يُنقل إليه رصيد «' + p.person + '» (' + balanceText(p) + '):', '', function (name) {
+      sync();
+      var now = selectedPerson();
+      if (!now || now.key !== p.key) { render(); return; }
+      var to = L.normalizeName(name);
       if (L.nameKey(to) && L.nameKey(to) !== p.key && !confirmPerson(to, 'acc-msg')) { msg.classList.add('error'); return; }
-    }
+      settleWith(now, true, to);
+    });
+  }
+
+  // سؤال بنص حر داخل الصفحة (لا prompt): يُغلقه القفل وزر الرجوع، والإغلاق لا يغيّر شيئاً
+  var answer = null;
+  function ask(text, value, done) {
+    answer = done;
+    $('ask-title').textContent = text;
+    $('ask-input').value = value;
+    $('ask-dialog').showModal();
+    guard();
+    $('ask-input').focus();
+  }
+  $('ask-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var done = answer;
+    answer = null;
+    $('ask-dialog').close();
+    if (done) done($('ask-input').value);
+  });
+  $('ask-cancel').addEventListener('click', function () { $('ask-dialog').close(); });
+  $('ask-dialog').addEventListener('close', function () { if (!$('ask-dialog').open) answer = null; });
+
+  function settleWith(p, transfer, to) {
+    var msg = $('acc-msg');
     if (!confirm((transfer ? 'نقل رصيد «' + p.person + '» (' + balanceText(p) + ') إلى حساب «' + to + '»؟'
       : 'إغلاق رصيد «' + p.person + '» (' + balanceText(p) + ')؟') +
       '\nتُسجَّل حوالة تسوية بتاريخ اليوم وتدخل في حساب هذا الشهر.')) return;
@@ -1627,13 +1668,13 @@
     }
     var old = L.contactFor(state, name);
     if (!old || (!errorId && editingId) || (!errorId && $('f-phone').value.trim())) return true;
-    if (!confirm('«' + name + '» محفوظ له من قبل رقم واتساب +' + old.phone + '. هل هو نفس الشخص؟ «إلغاء» يحذف الرقم القديم.')) {
+    if (confirm('«' + name + '» محفوظ له من قبل رقم واتساب +' + old.phone + '. هل هو نفس الشخص؟')) return true;
+    // «إلغاء» (أو إغلاق النافذة) لا يغيّر شيئاً؛ الحذف بموافقة صريحة
+    if (confirm('شخص آخر؟ «موافق» يحذف الرقم القديم +' + old.phone + ' من «' + name + '».')) {
       var err = save(L.removeContact(state, name));
-      if (err) { error.textContent = err; return false; }
-      error.textContent = 'حذفنا الرقم القديم. اضغط «إضافة» مرة ثانية.';
-      return false;
-    }
-    return true;
+      error.textContent = err || 'حذفنا الرقم القديم. اضغط «إضافة» مرة ثانية.';
+    } else error.textContent = 'لم يتغير شيء. اكتب اسماً يميّزه عن صاحب الرقم +' + old.phone + '.';
+    return false;
   }
 
   // يربط الرقم المكتوب في النموذج مع الحوالة. حقل فارغ = لا تغيير.
@@ -2380,7 +2421,7 @@
     view: function () { return view; },
     sync: sync, save: save, render: render, go: go, masked: masked, guard: guard,
     fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill, confirmThousands: confirmThousands,
-    decorate: decorate, statementName: statementName,
+    decorate: decorate, statementName: statementName, ask: ask,
     sendFile: function (name, type, data, phone, app, person, say) { deliver(name, type, data, phone, app, person, say, null); },
     add: function (k, o) { book.add(k, o); guard(); },
     openList: function (id) { book.openCat(id); },

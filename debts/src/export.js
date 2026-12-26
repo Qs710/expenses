@@ -140,7 +140,10 @@
   }
   // نص للواتساب أو الرسالة: العنوان والرصيد دائماً، ثم أحدث الحركات ما دام الطول يسمح
   function logText(s, max) {
-    var head = [s.title, s.where, asOfText(s), 'الرصيد: ' + s.balanceText].filter(Boolean);
+    var period = s.from ? 'من تاريخ \u2066' + s.from + '\u2069' + (s.opening.length ? '، رصيد سابق: ' + s.opening.join('، و') : '') : '';
+    var head = [s.title, s.where, asOfText(s), period, 'الرصيد: ' + s.balanceText].filter(Boolean);
+    // أسماء القوائم الطويلة لا تقصّ الرصيد
+    if (s.where && head.join('\n').length > max) head.splice(1, 1);
     var rows = s.rows.map(function (r) {
       return '\u2066' + r.date + '\u2069 ' + r.type + ': ' + L.formatAmount(r.amount) + (r.cur === 'JOD' ? '' : ' ' + L.CURRENCIES[r.cur]);
     });
