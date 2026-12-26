@@ -13,6 +13,8 @@
   var MAX_TEXT = 20000000;
   var MAX_CONTACTS = 5000;
   var APPS = ['wa', 'wab']; // واتساب، واتساب الأعمال
+  var FORMATS = ['pdf', 'png', 'txt']; // صيغة الكشف المفضلة
+  var MAX_SECTIONS = 500, MAX_MEMBERS = 3000, MAX_DUES = 50000;
   // الدينار لا يُخزَّن في الحركة (غيابه = دينار)، فتبقى البيانات القديمة كما هي
   var CURRENCIES = { JOD: 'دينار', USD: 'دولار', SAR: 'ريال' };
   var OTHER = ['USD', 'SAR'];
@@ -375,6 +377,7 @@
     return state.contacts && has(state.contacts, key) ? state.contacts[key] : null;
   }
 
+  // تفضيلات الإرسال (sms, fmt) تبقى مع تغيير الرقم
   function setContact(state, person, phone, app) {
     var name = normalizeName(person), key = nameKey(name);
     if (!key || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
@@ -382,9 +385,35 @@
     if (!digits) return fail(state, 'رقم الهاتف غير صحيح. مثال: 0791234567 أو +962791234567');
     if (APPS.indexOf(app) === -1) return fail(state, 'اختر واتساب أو واتساب الأعمال');
     var map = toMap(state.contacts);
-    map.set(key, { name: name, phone: digits, app: app });
+    var old = map.get(key) || {};
+    map.set(key, contactRecord({ name: name, phone: digits, app: app, sms: old.sms, fmt: old.fmt }));
     if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من جهات الاتصال');
     return success(withContacts(state, map));
+  }
+
+  function contactRecord(o) {
+    var c = { name: o.name, phone: o.phone, app: o.app };
+    if (o.sms) c.sms = true;
+    if (o.fmt) c.fmt = o.fmt;
+    return c;
+  }
+
+  // القناة المفضلة (wa | wab | sms) وصيغة الكشف، لمن له رقم
+  function setSending(state, person, channel, fmt) {
+    var c = contactFor(state, person);
+    if (!c) return fail(state, 'اربط رقم الجوال أولاً');
+    if (channel !== 'sms' && APPS.indexOf(channel) === -1) return fail(state, 'قناة الإرسال غير صحيحة');
+    if (FORMATS.indexOf(fmt) === -1) return fail(state, 'صيغة الكشف غير صحيحة');
+    var map = toMap(state.contacts);
+    map.set(nameKey(person), contactRecord({ name: c.name, phone: c.phone, app: channel === 'sms' ? c.app : channel,
+      sms: channel === 'sms', fmt: fmt }));
+    return success(withContacts(state, map));
+  }
+  // الرسالة النصية لا تحمل ملفاً
+  function sendingFor(state, person) {
+    var c = contactFor(state, person);
+    if (!c) return null;
+    return { phone: c.phone, channel: c.sms ? 'sms' : c.app, fmt: c.sms ? 'txt' : c.fmt || 'pdf' };
   }
 
   function removeContact(state, person) {
@@ -396,7 +425,9 @@
   function isContacts(o) {
     return isObject(o) && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
       var c = o[k];
-      return hasExactKeys(c, ['name', 'phone', 'app']) && typeof c.name === 'string' && c.name.length <= MAX_PERSON &&
+      var keys = ['name', 'phone', 'app'];
+      ['sms', 'fmt'].forEach(function (k) { if (isObject(c) && has(c, k)) keys.push(k); });
+      return hasExactKeys(c, keys) && (!has(c, 'sms') || c.sms === true) && (!has(c, 'fmt') || FORMATS.indexOf(c.fmt) !== -1) && typeof c.name === 'string' && c.name.length <= MAX_PERSON &&
         k !== '' && nameKey(c.name) === k && typeof c.phone === 'string' && PHONE_RE.test(c.phone) &&
         normalizePhone('+' + c.phone) === c.phone && APPS.indexOf(c.app) !== -1;
     });
@@ -405,7 +436,7 @@
   // ترتيب مفاتيح ثابت حتى تصح المقارنة عند الدمج
   function contactsMap(state) {
     return new Map(Object.entries((state && state.contacts) || {}).map(function (kv) {
-      return [kv[0], { name: kv[1].name, phone: kv[1].phone, app: kv[1].app }];
+      return [kv[0], contactRecord(kv[1])];
     }));
   }
 
@@ -447,6 +478,9 @@
     [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
       merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
     });
+    [['sections', buildSection], ['members', buildMember], ['dues', buildDue]].forEach(function (p) {
+      merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
+    });
     // مشروع حُذف على جهاز وأُضيفت له حركة على آخر: تبقى الحركة بلا مشروع
     var ids = new Set((merged.cats || []).map(function (c) { return c.id; }));
     if (merged.moves) merged.moves = merged.moves.map(function (m) {
@@ -455,7 +489,7 @@
       delete copy.proj;
       return copy;
     });
-    return merged;
+    return repair(merged, [local, remote, base]);
   }
 
   function canonical(state) {
@@ -464,7 +498,8 @@
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var byKey = function (key, build) { return Array.from(listMap(state, key, build)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); };
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring, byKey('cats', buildCat), byKey('moves', buildMove)]);
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
+      byKey('sections', buildSection), byKey('members', buildMember), byKey('dues', buildDue)]);
   }
 
   function sameData(a, b) { return canonical(a) === canonical(b); }
@@ -479,7 +514,9 @@
 
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
-      (state.moves || []).some(function (m) { return !!m.proj; });
+      (state.moves || []).some(function (m) { return !!(m.proj || m.mem || m.sec); }) ||
+      !!(state.sections || state.members || state.dues) ||
+      Object.keys(state.contacts || {}).some(function (k) { return !!(state.contacts[k].sms || state.contacts[k].fmt); });
   }
 
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -522,15 +559,18 @@
     if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
     if (isObject(d) && has(d, 'cats')) keys.push('cats');
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
+    ['sections', 'members', 'dues'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
-    // العناصر المتكررة والإصدار 3 متلازمان
-    var more = has(d, 'cats') || has(d, 'moves');
-    if (more ? d.version < 4 : d.version > 3 || (d.version === 3) !== has(d, 'recurring')) return bad('بنية الملف غير صحيحة');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
-    // 4 و 5 متلازمتان مع ما تحتويه البيانات
-    if (more && (d.version === 5) !== needsFive(d)) return bad('بنية الملف غير صحيحة');
+    if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
+    if (has(d, 'members') && !isRecords(d.members, MAX_MEMBERS, buildMember, checkMember)) return bad('بيانات أشخاص القوائم غير صحيحة');
+    if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
+    if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
+    // رقم الصيغة تحدده البيانات نفسها
+    var more = has(d, 'cats') || has(d, 'moves');
+    if (needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -541,7 +581,6 @@
       e.person = normalizeName(e.person);
       ids.add(e.id);
     }
-    if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
     if (has(d, 'recurring') && !isRecurring(d.recurring)) return bad('بيانات العناصر المتكررة غير صحيحة');
     return success(d);
   }
@@ -679,6 +718,9 @@
     var m = { id: o.id, kind: o.kind, amount: o.amount, date: o.date, note: typeof o.note === 'string' ? o.note.trim() : '', cat: o.cat || '' };
     if (o.cur && o.cur !== 'JOD') m.cur = o.cur;
     if (o.proj) m.proj = o.proj;
+    // عضوية الشخص في القائمة، أو القسم لمصروف بلا شخص
+    if (o.mem) m.mem = o.mem;
+    else if (o.sec) m.sec = o.sec;
     return m;
   }
   function checkMove(m) {
@@ -688,7 +730,9 @@
     if (m.note.length > MAX_NOTE) return 'الملاحظة طويلة جداً';
     if (m.cur !== undefined && OTHER.indexOf(m.cur) === -1) return 'العملة غير صحيحة';
     if (typeof m.cat !== 'string' || (m.cat && !ID_RE.test(m.cat))) return 'الفئة غير صحيحة';
-    if (m.proj !== undefined && (typeof m.proj !== 'string' || !ID_RE.test(m.proj))) return 'المشروع غير صحيح';
+    if (m.proj !== undefined && (typeof m.proj !== 'string' || !ID_RE.test(m.proj))) return 'القائمة غير صحيحة';
+    if (m.mem !== undefined && (typeof m.mem !== 'string' || !ID_RE.test(m.mem))) return 'الشخص غير صحيح';
+    if (m.sec !== undefined && (typeof m.sec !== 'string' || !ID_RE.test(m.sec))) return 'القسم غير صحيح';
     return null;
   }
   function withList(state, key, list) {
@@ -752,11 +796,17 @@
     return success(added ? withList(state, 'cats', list) : state);
   }
   // الحركات تبقى وتظهر «بدون فئة»، ويُفك ربطها بالمشروع المحذوف
+  // وأشخاص القائمة المحذوفة يبقون بسجلهم خارج أي قائمة، ومن لا سجل له يزول
   function removeCat(state, id) {
     var next = withList(state, 'cats', (state.cats || []).filter(function (c) { return c.id !== id; }));
+    var gone = new Set((state.sections || []).filter(function (x) { return x.proj === id; }).map(function (x) { return x.id; }));
+    next = withList(next, 'sections', (state.sections || []).filter(function (x) { return x.proj !== id; }));
+    next = withList(next, 'members', (state.members || []).filter(function (x) {
+      return x.proj !== id || memberCount(state, x.id) > 0;
+    }).map(function (x) { return x.proj === id ? buildMember({ id: x.id, name: x.name }) : x; }));
     return withList(next, 'moves', (state.moves || []).map(function (m) {
-      if (m.cat !== id && m.proj !== id) return m;
-      return buildMove(Object.assign({}, m, { cat: m.cat === id ? '' : m.cat, proj: m.proj === id ? '' : m.proj }));
+      if (m.cat !== id && m.proj !== id && !gone.has(m.sec)) return m;
+      return buildMove(Object.assign({}, m, { cat: m.cat === id ? '' : m.cat, proj: m.proj === id ? '' : m.proj, sec: gone.has(m.sec) ? '' : m.sec }));
     }));
   }
 
@@ -778,10 +828,13 @@
       var g = c ? c.group : '';
       types.set(g, (types.get(g) || 0) + m.amount);
     });
+    var roll = listRoll(state, id);
     return {
       received: t.income, spent: t.expense, cash: t.income - t.expense,
+      // الكلفة: المدفوع أو المستحق، أيهما أكبر لكل شخص
+      cost: roll.cost, owe: roll.owe, claim: roll.claim,
       budget: project.budget || 0, contract: project.contract || 0,
-      expected: project.contract ? project.contract - Math.max(project.budget || 0, t.expense) : null,
+      expected: project.contract ? project.contract - Math.max(project.budget || 0, roll.cost) : null,
       types: Array.from(types).sort(function (a, b) { return b[1] - a[1]; }),
       moves: list
     };
@@ -805,19 +858,26 @@
 
   // input.id: تعديل حركة موجودة، أو معرّف ثابت لحركة جديدة (رسائل البنك) حتى لا تتكرر
   function saveMove(state, input) {
-    var f = input || {}, list = state.moves || [];
-    var old = list.filter(function (m) { return m.id === f.id; })[0];
-    if (!old && list.length >= MAX_MOVES) return fail(state, 'وصلت للحد الأقصى من المصاريف');
-    var m = buildMove({ id: old ? old.id : f.id || newId(list), kind: f.kind, amount: parseAmount(f.amount),
+    var f = input || {}, moves = state.moves || [];
+    var old = moves.filter(function (m) { return m.id === f.id; })[0];
+    if (!old && moves.length >= MAX_MOVES) return fail(state, 'وصلت للحد الأقصى من المصاريف');
+    var m = buildMove({ id: old ? old.id : f.id || newId(moves), kind: f.kind, amount: parseAmount(f.amount),
       date: f.date, note: f.note, cat: f.cat, cur: f.cur,
       // المشروع يُحفظ فقط إذا كان مشروعاً قائماً وغير الفئة نفسها، فلا ترتفع صيغة البيانات بلا حاجة
-      proj: f.proj === undefined && old ? old.proj : f.proj });
+      proj: f.proj === undefined && old ? old.proj : f.proj,
+      mem: f.mem === undefined && old ? old.mem : f.mem,
+      sec: f.sec === undefined && old ? old.sec : f.sec });
     // ربط سابق لم يتغير يبقى ما دامت فئته موجودة، ولو صار نوعها غير «مشروع»
     var kept = !!old && old.proj === m.proj && (state.cats || []).some(function (c) { return c.id === m.proj; });
     if (m.proj && (m.proj === m.cat || !(kept || isProject(state, m.proj)))) delete m.proj;
+    // الشخص أو القسم يبقى فقط إن كان من قائمة الحركة (أو لم يتغير شيء)
+    var list = moveList(state, m);
+    var same = function (k) { return !!old && old[k] === m[k] && moveList(state, old) === list; };
+    if (m.mem && !same('mem') && !(state.members || []).some(function (x) { return x.id === m.mem && x.proj === list; })) delete m.mem;
+    if (m.sec && !same('sec') && !(state.sections || []).some(function (x) { return x.id === m.sec && x.proj === list; })) delete m.sec;
     var err = checkMove(m);
     if (err) return fail(state, err);
-    return success(withList(state, 'moves', old ? list.map(function (x) { return x === old ? m : x; }) : list.concat([m])));
+    return success(withList(state, 'moves', old ? moves.map(function (x) { return x === old ? m : x; }) : moves.concat([m])));
   }
   function removeMove(state, id) {
     return withList(state, 'moves', (state.moves || []).filter(function (m) { return m.id !== id; }));
@@ -842,6 +902,337 @@
       if (m.kind === 'expense' && !m.cur) map.set(m.cat, (map.get(m.cat) || 0) + m.amount);
     });
     return Array.from(map).sort(function (a, b) { return b[1] - a[1]; });
+  }
+
+  /* ---------- القوائم: الأقسام والأشخاص وسجلاتهم (docs/design-lists.md) ---------- */
+  // قائمة الحركة: المربوطة بها، أو فئتها إن كانت هي القائمة
+  function moveList(state, m) { return m.proj || (isProject(state, m.cat) ? m.cat : ''); }
+
+  function buildSection(o) { return { id: o.id, proj: o.proj, name: normalizeName(o.name) }; }
+  function checkSection(x) {
+    if (!nameKey(x.name)) return 'اسم القسم مطلوب';
+    if (x.name.length > MAX_PERSON) return 'الاسم طويل جداً';
+    return typeof x.proj === 'string' && ID_RE.test(x.proj) ? null : 'القائمة غير صحيحة';
+  }
+  // proj غائب: قائمته حُذفت وبقي سجله
+  function buildMember(o) {
+    var x = { id: o.id, name: normalizeName(o.name) };
+    if (o.proj) x.proj = o.proj;
+    if (o.proj && o.sec) x.sec = o.sec;
+    return x;
+  }
+  function checkMember(x) {
+    if (!nameKey(x.name)) return 'اسم الشخص مطلوب';
+    if (x.name.length > MAX_PERSON) return 'اسم الشخص طويل جداً';
+    if (x.proj !== undefined && (typeof x.proj !== 'string' || !ID_RE.test(x.proj))) return 'القائمة غير صحيحة';
+    return x.sec === undefined || (typeof x.sec === 'string' && ID_RE.test(x.sec)) ? null : 'القسم غير صحيح';
+  }
+  // مستحق بلا نقد. kind: expense = «له عليّ»، income = «لي عليه»
+  function buildDue(o) {
+    var d = { id: o.id, mem: o.mem, kind: o.kind, amount: o.amount, date: o.date, note: typeof o.note === 'string' ? o.note.trim() : '' };
+    if (o.cur && o.cur !== 'JOD') d.cur = o.cur;
+    return d;
+  }
+  function checkDue(d) {
+    if (typeof d.mem !== 'string' || !ID_RE.test(d.mem)) return 'الشخص غير صحيح';
+    return checkMove({ kind: d.kind, amount: d.amount, date: d.date, note: d.note, cat: '', cur: d.cur });
+  }
+  // مفاتيح السجل هي نفسها التي يبنيها build، فلا حقول زائدة ولا فارغة
+  function isRecords(list, max, build, check) {
+    var ids = new Set();
+    return Array.isArray(list) && list.length > 0 && list.length <= max && list.every(function (x) {
+      if (!isObject(x) || typeof x.id !== 'string' || !ID_RE.test(x.id) || ids.has(x.id)) return false;
+      if (x.name !== undefined && typeof x.name !== 'string') return false;
+      if (x.note !== undefined && typeof x.note !== 'string') return false;
+      var keys = Object.keys(build(x));
+      if (!hasExactKeys(x, keys) || keys.some(function (k) { return x[k] === undefined; }) || check(x) !== null) return false;
+      ids.add(x.id);
+      return true;
+    });
+  }
+
+  // معرّف من المحتوى: نفس الإضافة على جهازين تُدمج واحدة
+  function stableId(prefix, seed, list) {
+    var used = new Set(list.map(function (x) { return x.id; }));
+    var id = prefix + hashText(seed);
+    for (var n = 2; used.has(id); n++) id = prefix + hashText(seed) + '-' + n;
+    return id;
+  }
+  function withId(res, id) { res.id = id; return res; }
+
+  function saveSection(state, input) {
+    var f = input || {}, list = state.sections || [];
+    var old = list.filter(function (x) { return x.id === f.id; })[0];
+    var proj = old ? old.proj : f.proj;
+    if (!isProject(state, proj)) return fail(state, 'القائمة غير موجودة');
+    if (!old && list.length >= MAX_SECTIONS) return fail(state, 'وصلت للحد الأقصى من الأقسام');
+    var x = buildSection({ id: old ? old.id : stableId('sc-', proj + '|' + nameKey(f.name), list), proj: proj, name: f.name });
+    var err = checkSection(x);
+    if (!err && list.some(function (y) { return y !== old && y.proj === proj && nameKey(y.name) === nameKey(x.name); })) err = 'يوجد قسم بنفس الاسم';
+    if (err) return fail(state, err);
+    return withId(success(withList(state, 'sections', old ? list.map(function (y) { return y === old ? x : y; }) : list.concat([x]))), x.id);
+  }
+  // أشخاص القسم ومصاريفه تبقى في القائمة بلا قسم
+  function removeSection(state, id) {
+    var next = withList(state, 'sections', (state.sections || []).filter(function (x) { return x.id !== id; }));
+    next = withList(next, 'members', (state.members || []).map(function (x) {
+      return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj }) : x;
+    }));
+    return withList(next, 'moves', (state.moves || []).map(function (m) {
+      if (m.sec !== id) return m;
+      var copy = buildMove(m);
+      delete copy.sec;
+      return copy;
+    }));
+  }
+
+  function sameSpot(x, proj, sec, key) { return (x.proj || '') === proj && (x.sec || '') === sec && nameKey(x.name) === key; }
+
+  // الاسم الموجود في المكان نفسه لا يتكرر: يعيد عضويته
+  function addMember(state, input) {
+    var f = input || {}, list = state.members || [], proj = f.proj || '', sec = f.sec || '';
+    if (!isProject(state, proj)) return fail(state, 'القائمة غير موجودة');
+    if (sec && !(state.sections || []).some(function (x) { return x.id === sec && x.proj === proj; })) return fail(state, 'القسم غير موجود');
+    var key = nameKey(f.name);
+    var same = list.filter(function (x) { return sameSpot(x, proj, sec, key); })[0];
+    if (same) return withId(success(state), same.id);
+    if (list.length >= MAX_MEMBERS) return fail(state, 'وصلت للحد الأقصى من الأشخاص');
+    // الاسم المعروف يُكتب كما هو محفوظ
+    var known = people(state).filter(function (p) { return p.key === key; })[0];
+    var x = buildMember({ id: stableId('mb-', proj + '|' + sec + '|' + key, list), name: known ? known.person : f.name, proj: proj, sec: sec });
+    var err = checkMember(x);
+    return err ? fail(state, err) : withId(success(withList(state, 'members', list.concat([x]))), x.id);
+  }
+  // نقل بين أقسام القائمة نفسها
+  function saveMember(state, id, sec) {
+    var list = state.members || [], old = list.filter(function (x) { return x.id === id; })[0];
+    if (!old || !old.proj) return fail(state, 'الشخص غير موجود');
+    if (sec && !(state.sections || []).some(function (x) { return x.id === sec && x.proj === old.proj; })) return fail(state, 'القسم غير موجود');
+    if (list.some(function (x) { return x !== old && sameSpot(x, old.proj, sec || '', nameKey(old.name)); })) return fail(state, 'هذا الشخص موجود في ذلك القسم');
+    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: sec });
+    return success(withList(state, 'members', list.map(function (y) { return y === old ? x : y; })));
+  }
+  // يحذف العضوية ومستحقاتها؛ الدفعات مال خرج أو دخل فعلاً، فتبقى بلا شخص. التأكيد على الواجهة
+  function removeMember(state, id) {
+    var old = (state.members || []).filter(function (x) { return x.id === id; })[0];
+    var next = withList(state, 'members', (state.members || []).filter(function (x) { return x.id !== id; }));
+    next = withList(next, 'dues', (state.dues || []).filter(function (d) { return d.mem !== id; }));
+    return withList(next, 'moves', (state.moves || []).map(function (m) {
+      if (m.mem !== id) return m;
+      return buildMove(Object.assign({}, m, { mem: '', sec: old && old.sec }));
+    }));
+  }
+
+  // الاسم يتغير في كل مكان: الديون العامة والمتكررة وجهة الاتصال والقوائم
+  function renamePerson(state, from, to) {
+    var key = nameKey(from), name = normalizeName(to), target = nameKey(to);
+    if (!target || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
+    var rename = function (x, field) {
+      if (nameKey(x[field]) !== key) return x;
+      var copy = Object.assign({}, x);
+      copy[field] = name;
+      return copy;
+    };
+    var next = withEntries(state, state.entries.map(function (e) { return rename(e, 'person'); }));
+    if (state.recurring) next = withRecurring(next, state.recurring.map(function (r) { return rename(r, 'person'); }));
+    if (state.members) next = withList(next, 'members', state.members.map(function (x) { return rename(x, 'name'); }));
+    var map = toMap(state.contacts), c = map.get(key);
+    if (c) {
+      map.delete(key);
+      // رقم الاسم الهدف يبقى إن كان له رقم
+      if (!map.has(target)) map.set(target, contactRecord({ name: name, phone: c.phone, app: c.app, sms: c.sms, fmt: c.fmt }));
+      next = withContacts(next, map);
+    }
+    return success(next);
+  }
+
+  function memberCount(state, id) {
+    var count = function (list) { return (list || []).filter(function (x) { return x.mem === id; }).length; };
+    return count(state.dues) + count(state.moves);
+  }
+
+  function saveDue(state, input) {
+    var f = input || {}, list = state.dues || [];
+    var old = list.filter(function (d) { return d.id === f.id; })[0];
+    if (!old && list.length >= MAX_DUES) return fail(state, 'وصلت للحد الأقصى من السجلات');
+    var mem = old ? old.mem : f.mem;
+    if (!old && !(state.members || []).some(function (x) { return x.id === mem; })) return fail(state, 'الشخص غير موجود');
+    var d = buildDue({ id: old ? old.id : newId(list), mem: mem, kind: f.kind, amount: parseAmount(f.amount), date: f.date, note: f.note, cur: f.cur });
+    var err = checkDue(d);
+    if (err) return fail(state, err);
+    return withId(success(withList(state, 'dues', old ? list.map(function (x) { return x === old ? d : x; }) : list.concat([d]))), d.id);
+  }
+  function removeDue(state, id) {
+    return withList(state, 'dues', (state.dues || []).filter(function (d) { return d.id !== id; }));
+  }
+
+  // كل ما في سجل العضوية، الأقدم أولاً. type: theirs «له»، paid «دفعت»، mine «لي»، got «قبضت»
+  var TYPE_OF = { due: { expense: 'theirs', income: 'mine' }, move: { expense: 'paid', income: 'got' } };
+  // أثر النوع على الرصيد: الموجب «باقي له»
+  var SIGN = { theirs: 1, paid: -1, mine: -1, got: 1 };
+  function memberRecords(state, id) {
+    var rows = [];
+    [['due', state.dues], ['move', state.moves]].forEach(function (p) {
+      (p[1] || []).forEach(function (x) {
+        if (x.mem === id) rows.push({ source: p[0], item: x, type: TYPE_OF[p[0]][x.kind], date: x.date, amount: x.amount, cur: x.cur || 'JOD', note: x.note });
+      });
+    });
+    return rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+  function sums() { return { theirs: 0, paid: 0, mine: 0, got: 0, balance: 0 }; }
+  function addSum(t, type, amount) {
+    t[type] += amount;
+    t.balance += SIGN[type] * amount;
+  }
+  // { cur: {العملة: المجاميع}, cost, income } — الكلفة والدخل بالدينار
+  function statsOf(rows) {
+    var cur = {};
+    rows.forEach(function (r) { addSum(cur[r.cur] || (cur[r.cur] = sums()), r.type, r.amount); });
+    var j = cur.JOD || sums();
+    return { cur: cur, cost: Math.max(j.theirs, j.paid), income: Math.max(j.mine, j.got), count: rows.length };
+  }
+  function memberStats(state, id) { return statsOf(memberRecords(state, id)); }
+
+  // مجموع أعضاء ومصاريف بلا شخص. owe: الباقي للناس، claim: الباقي لي عندهم (دينار)
+  function roll(state, members, loose) {
+    var out = { cost: 0, income: 0, owe: 0, claim: 0, people: members.length, foreign: {} };
+    var records = new Map(members.map(function (x) { return [x.id, []]; }));
+    [['due', state.dues], ['move', state.moves]].forEach(function (p) {
+      (p[1] || []).forEach(function (x) {
+        var list = records.get(x.mem);
+        if (list) list.push({ type: TYPE_OF[p[0]][x.kind], amount: x.amount, cur: x.cur || 'JOD' });
+      });
+    });
+    records.forEach(function (rows) {
+      var s = statsOf(rows);
+      out.cost += s.cost;
+      out.income += s.income;
+      Object.keys(s.cur).forEach(function (c) {
+        var b = s.cur[c].balance;
+        var t = c === 'JOD' ? out : out.foreign[c] || (out.foreign[c] = { owe: 0, claim: 0 });
+        if (b > 0) t.owe += b;
+        else t.claim -= b;
+      });
+    });
+    loose.forEach(function (m) {
+      if (m.cur) return;
+      if (m.kind === 'expense') out.cost += m.amount;
+      else out.income += m.amount;
+    });
+    return out;
+  }
+  function listRoll(state, id) {
+    var members = (state.members || []).filter(function (x) { return x.proj === id; });
+    var ids = new Set(members.map(function (x) { return x.id; }));
+    return roll(state, members, projectMoves(state, id).filter(function (m) { return !ids.has(m.mem); }));
+  }
+  function sectionRoll(state, id) {
+    var members = (state.members || []).filter(function (x) { return x.sec === id; });
+    return roll(state, members, (state.moves || []).filter(function (m) { return !m.mem && m.sec === id; }));
+  }
+
+  // كل الأشخاص: ديون عامة وقوائم. الرصيد الموجب = «له» في الاثنين، فالصافي جمعهما
+  function people(state) {
+    var map = new Map();
+    var get = function (name) {
+      var key = nameKey(name);
+      var p = map.get(key);
+      if (!p) map.set(key, p = { key: key, person: normalizeName(name), general: null, members: [], lists: {}, net: {}, records: 0 });
+      return p;
+    };
+    var add = function (t, cur, v) { t[cur] = (t[cur] || 0) + v; };
+    personBalances(state).forEach(function (b) {
+      var p = get(b.person);
+      p.general = b;
+      currenciesOf(b).forEach(function (pair) { add(p.net, pair[0], pair[1].balance); });
+    });
+    var byId = new Map();
+    (state.members || []).forEach(function (x) {
+      var p = get(x.name);
+      p.members.push(x);
+      byId.set(x.id, p);
+    });
+    [['due', state.dues], ['move', state.moves]].forEach(function (s) {
+      (s[1] || []).forEach(function (x) {
+        var p = byId.get(x.mem);
+        if (!p) return;
+        var v = SIGN[TYPE_OF[s[0]][x.kind]] * x.amount;
+        add(p.lists, x.cur || 'JOD', v);
+        add(p.net, x.cur || 'JOD', v);
+        p.records++;
+      });
+    });
+    return Array.from(map.values());
+  }
+
+  // صفوف كشف الشخص من القوائم، الأقدم أولاً. proj: قائمة واحدة؛ general: مع الديون العامة
+  function personRows(state, key, opts) {
+    var o = opts || {}, rows = [];
+    var name = function (list, id) { return ((list || []).filter(function (x) { return x.id === id; })[0] || {}).name || ''; };
+    (state.members || []).forEach(function (x) {
+      if (nameKey(x.name) !== key || (o.proj && x.proj !== o.proj)) return;
+      memberRecords(state, x.id).forEach(function (r) {
+        rows.push({ date: r.date, type: r.type, amount: r.amount, cur: r.cur, note: r.note,
+          list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: SIGN[r.type] });
+      });
+    });
+    if (o.general && !o.proj) state.entries.forEach(function (e) {
+      if (nameKey(e.person) !== key) return;
+      rows.push({ date: e.date, type: e.type, amount: e.amount, cur: e.cur || 'JOD', note: e.note, list: '', section: '', sign: e.type === 'in' ? 1 : -1 });
+    });
+    rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var running = {};
+    rows.forEach(function (r) { running[r.cur] = r.after = (running[r.cur] || 0) + r.sign * r.amount; });
+    return rows;
+  }
+
+  // قبل إضافة شخص برقم: هل الرقم لغيره؟ وهل للاسم رقم آخر؟
+  function checkPerson(state, name, phone) {
+    var key = nameKey(name), digits = phone ? normalizePhone(phone) : null;
+    var owner = null;
+    if (digits) Object.keys(state.contacts || {}).forEach(function (k) {
+      if (k !== key && state.contacts[k].phone === digits && !owner) owner = state.contacts[k].name;
+    });
+    var own = contactFor(state, name);
+    return { phone: digits, owner: owner, other: digits && own && own.phone !== digits ? own.phone : null,
+      exists: people(state).some(function (p) { return p.key === key; }) };
+  }
+
+  // بعد الدمج: عضوية أو قسم استُعمل هنا وحُذف هناك يعود، وما أشار لقائمة محذوفة يُفك
+  function repair(state, sources) {
+    var find = function (key, id) {
+      for (var i = 0; i < sources.length; i++) {
+        var hit = ((sources[i] && sources[i][key]) || []).filter(function (x) { return x.id === id; })[0];
+        if (hit) return hit;
+      }
+      return null;
+    };
+    var members = (state.members || []).slice(), sections = (state.sections || []).slice();
+    var has_ = function (list, id) { return list.some(function (x) { return x.id === id; }); };
+    (state.dues || []).concat(state.moves || []).forEach(function (r) {
+      var back = r.mem && !has_(members, r.mem) && find('members', r.mem);
+      if (back) members.push(buildMember(back));
+    });
+    var lists = new Set((state.cats || []).map(function (c) { return c.id; }));
+    var wanted = members.concat((state.moves || []).filter(function (m) { return m.sec; }));
+    wanted.forEach(function (x) {
+      var back = x.sec && !has_(sections, x.sec) && find('sections', x.sec);
+      if (back && lists.has(back.proj)) sections.push(buildSection(back));
+    });
+    sections = sections.filter(function (x) { return lists.has(x.proj); });
+    members = members.map(function (x) {
+      var proj = lists.has(x.proj) ? x.proj : '';
+      var sec = sections.some(function (y) { return y.id === x.sec && y.proj === proj; }) ? x.sec : '';
+      return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec });
+    });
+    var next = withList(withList(state, 'sections', sections), 'members', members);
+    if (!state.moves) return next;
+    return withList(next, 'moves', state.moves.map(function (m) {
+      if (!m.sec || has_(sections, m.sec)) return m;
+      var copy = buildMove(m);
+      delete copy.sec;
+      return copy;
+    }));
   }
 
   /* ---------- رسائل البنك ---------- */
@@ -1040,8 +1431,8 @@
     return Array.isArray(list) && list.length > 0 && list.length <= MAX_MOVES && list.every(function (m) {
       var keys = ['id', 'kind', 'amount', 'date', 'note', 'cat'];
       if (isObject(m) && has(m, 'cur')) keys.push('cur');
-      if (isObject(m) && has(m, 'proj')) keys.push('proj');
-      if (!hasExactKeys(m, keys) || (has(m, 'proj') && !m.proj) || (has(m, 'cur') && OTHER.indexOf(m.cur) === -1) || typeof m.id !== 'string' ||
+      ['proj', 'mem', 'sec'].forEach(function (k) { if (isObject(m) && has(m, k)) keys.push(k); });
+      if (!hasExactKeys(m, keys) || (has(m, 'proj') && !m.proj) || (has(m, 'mem') && !m.mem) || (has(m, 'sec') && !m.sec) || (has(m, 'mem') && has(m, 'sec')) || (has(m, 'cur') && OTHER.indexOf(m.cur) === -1) || typeof m.id !== 'string' ||
           !ID_RE.test(m.id) || ids.has(m.id) || typeof m.kind !== 'string' || typeof m.note !== 'string' || checkMove(m) !== null) return false;
       ids.add(m.id);
       return true;
@@ -1075,6 +1466,25 @@
   }
 
   return {
+    moveList: moveList,
+    setSending: setSending,
+    sendingFor: sendingFor,
+    saveSection: saveSection,
+    removeSection: removeSection,
+    addMember: addMember,
+    saveMember: saveMember,
+    removeMember: removeMember,
+    renamePerson: renamePerson,
+    memberCount: memberCount,
+    saveDue: saveDue,
+    removeDue: removeDue,
+    memberRecords: memberRecords,
+    memberStats: memberStats,
+    listRoll: listRoll,
+    sectionRoll: sectionRoll,
+    people: people,
+    checkPerson: checkPerson,
+    personRows: personRows,
     cut: cut,
     GROUPS: GROUPS,
     KINDS: KINDS,
