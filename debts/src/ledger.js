@@ -472,13 +472,13 @@
   // الإصدار 2 فقط عند وجود عملة غير الدينار، حتى ترفضه النسخ القديمة بـ«حدّث» بدل أن تقرأه خطأ
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
-    // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو حركة مربوطة بمشروع
+    // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو اتجاه أو لون لفئة أو حركة مربوطة بمشروع
     var v = needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
   function needsFive(state) {
-    return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract; }) ||
+    return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
       (state.moves || []).some(function (m) { return !!m.proj; });
   }
 
@@ -647,11 +647,22 @@
     return found || normalizeName(text);
   }
   var KINDS = { expense: 'مصروف', income: 'دخل' };
+  // ألوان الفئات: يُحفظ المفتاح فقط. بلا لون محفوظ يُشتق من المعرّف فيبقى ثابتاً
+  var CAT_COLORS = ['indigo', 'emerald', 'amber', 'red', 'violet', 'cyan', 'pink', 'lime', 'orange', 'teal', 'blue', 'purple'];
+  function catColor(c) {
+    if (c.color) return c.color;
+    var h = 0, id = String(c.id);
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return CAT_COLORS[h % CAT_COLORS.length];
+  }
 
   function buildCat(o) {
     var c = { id: o.id, name: normalizeName(o.name), group: o.group };
     if (o.budget) c.budget = o.budget;
     if (o.contract) c.contract = o.contract;
+    // flow: مصروف أو دخل؛ بلا قيمة = الاثنان
+    if (o.flow) c.flow = o.flow;
+    if (o.color) c.color = o.color;
     return c;
   }
   function checkCat(c) {
@@ -660,6 +671,8 @@
     if (!has(GROUPS, c.group) && (!nameKey(c.group) || normalizeName(c.group) !== c.group || c.group.length > MAX_GROUP)) return 'نوع الفئة غير صحيح';
     if (c.budget !== undefined && !(Number.isInteger(c.budget) && c.budget > 0 && c.budget <= MAX_FILS)) return 'الميزانية غير صحيحة';
     if (c.contract !== undefined && !(Number.isInteger(c.contract) && c.contract > 0 && c.contract <= MAX_FILS)) return 'قيمة العقد غير صحيحة';
+    if (c.flow !== undefined && !has(KINDS, c.flow)) return 'اختر مصروف أو دخل';
+    if (c.color !== undefined && CAT_COLORS.indexOf(c.color) === -1) return 'اللون غير صحيح';
     return null;
   }
   function buildMove(o) {
@@ -699,14 +712,44 @@
         if (money[k] === null) return fail(state, labels[k]);
       }
     }
-    var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: groupValue(f.group === undefined && old ? old.group : f.group),
-      budget: money.budget, contract: money.contract });
+    var keep = function (k) { return f[k] === undefined && old ? old[k] : f[k]; };
+    var group = groupValue(keep('group'));
+    // المشروع يقبض ويصرف، فلا اتجاه له
+    var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: group,
+      budget: money.budget, contract: money.contract, flow: group === 'project' ? '' : keep('flow'), color: keep('color') });
     var err = checkCat(c);
     if (!err && (!old || nameKey(old.name) !== nameKey(c.name)) && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
     if (err) return fail(state, err);
     var res = success(withList(state, 'cats', old ? list.map(function (x) { return x === old ? c : x; }) : list.concat([c])));
     res.id = c.id;
     return res;
+  }
+  // اقتراحات يضيفها المستخدم إن أراد. معرّف ثابت: من أضافها على جهازين تُدمج واحدة
+  // بلا «راتب» و«ديون»: لهما مكانهما، وفئة لهما تعدّ المبلغ مرتين
+  var SUGGESTED = [
+    ['grocery', 'بقالة'], ['restaurants', 'مطاعم'], ['coffee', 'قهوة'], ['transport', 'مواصلات'], ['fuel', 'بنزين'], ['housing', 'سكن'],
+    ['bills', 'فواتير الخدمات'], ['subscriptions', 'اشتراكات'], ['health', 'صحة'], ['shopping', 'تسوّق'], ['fun', 'ترفيه'],
+    ['education', 'تعليم'], ['gifts', 'هدايا'], ['clothes', 'ملابس'], ['maintenance', 'صيانة'], ['other-expense', 'مصروفات أخرى'],
+    ['freelance', 'عمل حر', 'income'], ['sales', 'مبيعات', 'income'], ['gifts-bonus', 'هدايا ومكافآت', 'income'], ['other-income', 'دخل آخر', 'income']
+  ].map(function (s, i) { return { key: s[0], name: s[1], flow: s[2] || 'expense', color: CAT_COLORS[i % CAT_COLORS.length] }; });
+
+  // الاسم الموجود يُتخطّى
+  function addSuggested(state, keys) {
+    var list = (state.cats || []).slice(), added = 0;
+    var names = new Set(list.map(function (c) { return nameKey(c.name); }));
+    var ids = new Set(list.map(function (c) { return c.id; }));
+    SUGGESTED.forEach(function (s) {
+      if (keys.indexOf(s.key) === -1 || names.has(nameKey(s.name))) return;
+      // المعرّف مشغول بفئة أعاد المستخدم تسميتها: نأخذ التالي
+      var id = 'sg-' + s.key;
+      for (var n = 2; ids.has(id); n++) id = 'sg-' + s.key + '-' + n;
+      list.push(buildCat({ id: id, name: s.name, group: 'general', flow: s.flow, color: s.color }));
+      names.add(nameKey(s.name));
+      ids.add(id);
+      added++;
+    });
+    if (list.length > MAX_CATS) return fail(state, 'وصلت للحد الأقصى من الفئات');
+    return success(added ? withList(state, 'cats', list) : state);
   }
   // الحركات تبقى وتظهر «بدون فئة»، ويُفك ربطها بالمشروع المحذوف
   function removeCat(state, id) {
@@ -984,6 +1027,8 @@
       var keys = ['id', 'name', 'group'];
       if (isObject(c) && has(c, 'budget')) keys.push('budget');
       if (isObject(c) && has(c, 'contract')) keys.push('contract');
+      if (isObject(c) && has(c, 'flow')) keys.push('flow');
+      if (isObject(c) && has(c, 'color')) keys.push('color');
       if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || (has(c, 'contract') && !c.contract) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
           ids.has(c.id) || typeof c.name !== 'string' || typeof c.group !== 'string' || checkCat(c) !== null) return false;
       ids.add(c.id);
@@ -1033,6 +1078,10 @@
     cut: cut,
     GROUPS: GROUPS,
     KINDS: KINDS,
+    CAT_COLORS: CAT_COLORS,
+    catColor: catColor,
+    SUGGESTED: SUGGESTED,
+    addSuggested: addSuggested,
     groupLabel: groupLabel,
     groupValue: groupValue,
     projectMoves: projectMoves,

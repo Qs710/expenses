@@ -1202,6 +1202,159 @@ test('hidden amounts: salary, project and edit forms show nothing and keep the s
   assert.strictEqual((await stored(page)).entries[0].amount, 33000);
 });
 
+// ---------- صفحة الفئات ----------
+const openCats = async (page) => { await page.click('#menu-btn'); await page.click('#menu [data-go="cats"]'); };
+const newCat = async (page, name, { flow, color, budget } = {}) => {
+  await page.click('#cat-new');
+  await page.fill('#c-name', name);
+  if (flow) await page.locator(`#c-flow input[value="${flow}"]`).check({ force: true });
+  if (color) await page.getByRole('radio', { name: color }).check({ force: true });
+  if (budget) await page.fill('#c-budget', budget);
+  await page.click('#cat-form [type="submit"]');
+};
+const catNames = (page) => page.locator('#cat-list .cat-item .name').allTextContents();
+
+test('categories: a new user sees an empty state, then creates, filters and edits', async (page) => {
+  await openCats(page);
+  assert.strictEqual(await page.locator('#cat-list .cat-item').count(), 0);
+  assert.match(await text(page, '#cat-list'), /لا توجد فئات بعد/);
+  assert.strictEqual(await stored(page), null);
+
+  await page.click('#cat-new');
+  assert.strictEqual(await page.locator('#c-flow input[value="expense"]').isChecked(), true);
+  assert.strictEqual(await page.locator('#c-color input').count(), 12);
+  await page.click('#c-cancel');
+  assert.strictEqual(await stored(page), null);
+
+  await newCat(page, 'بقالة', { color: 'وردي', budget: '100' });
+  await page.click('#cat-tabs [data-flow="income"]');
+  await page.click('#cat-new');
+  assert.strictEqual(await page.locator('#c-flow input[value="income"]').isChecked(), true);
+  assert.strictEqual(await page.locator('#c-budget-row').isVisible(), false);
+  await page.click('#c-cancel');
+  await newCat(page, 'مبيعات');
+  let s = await stored(page);
+  assert.strictEqual(s.version, 5);
+  assert.deepStrictEqual(s.cats.map((c) => [c.name, c.flow, c.color, c.budget]),
+    [['بقالة', 'expense', 'pink', 100000], ['مبيعات', 'income', s.cats[1].color, undefined]]);
+  assert.notStrictEqual(s.cats[1].color, 'pink');
+  assert.deepStrictEqual(await catNames(page), ['مبيعات']);
+  await page.click('#cat-tabs [data-flow="expense"]');
+  assert.deepStrictEqual(await catNames(page), ['بقالة']);
+  await page.click('#cat-tabs [data-flow="all"]');
+  assert.strictEqual((await catNames(page)).length, 2);
+
+  // زر «جديد» لا يغطي الصفوف
+  const btn = await page.locator('#cat-new').boundingBox(), first = await page.locator('#cat-list .cat-item').first().boundingBox();
+  assert.ok(btn.y + btn.height <= first.y);
+
+  await page.locator('#cat-list .cat-item', { hasText: 'بقالة' }).click();
+  await page.click('#cat-edit');
+  assert.strictEqual(await page.getByRole('radio', { name: 'وردي' }).isChecked(), true);
+  await page.fill('#c-name', 'دكان');
+  await page.click('#cat-form [type="submit"]');
+  assert.strictEqual(clean(await page.locator('#cat-title').textContent()), 'دكان');
+  s = await stored(page);
+  assert.deepStrictEqual([s.cats[0].name, s.cats[0].color, s.cats[0].budget], ['دكان', 'pink', 100000]);
+  await page.click('#cat-edit');
+  await page.click('#c-delete');
+  assert.strictEqual((await stored(page)).cats.length, 1);
+  assert.strictEqual(await page.locator('#cat-list').isVisible(), true);
+});
+
+test('categories: an old category shows under both tabs and editing it stores no color or flow', async (page) => {
+  await load(page, { version: 4, salaryFrom: {}, salaries: {}, entries: [], cats: [{ id: 'c1', name: 'وقود', group: 'general' }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 5000, date: `${MONTH}-03`, note: '', cat: 'c1' },
+      { id: 'm2', kind: 'expense', amount: 9000, date: `${OTHER}-03`, note: '', cat: 'c1' }] });
+  await openCats(page);
+  for (const tab of ['income', 'expense', 'all']) {
+    await page.click(`#cat-tabs [data-flow="${tab}"]`);
+    assert.deepStrictEqual(await catNames(page), ['وقود'], tab);
+  }
+  assert.match(await text(page, '#cat-list small'), /مصروف ودخل/);
+  await expectAmount(page, '#cat-list .sums', '5.000');
+  await page.locator('#cat-list .cat-item').click();
+  await page.click('#cat-edit');
+  assert.strictEqual(await page.locator('#c-flow input:checked').count(), 0);
+  await page.click('#cat-form [type="submit"]');
+  const s = await stored(page);
+  assert.strictEqual(s.version, 4);
+  assert.deepStrictEqual(s.cats, [{ id: 'c1', name: 'وقود', group: 'general' }]);
+});
+
+test('add screen: categories of the chosen kind come first, inline ones take it, names are reused', async (page) => {
+  await load(page, { version: 5, salaryFrom: {}, salaries: {}, entries: [], cats: [
+    { id: 'e1', name: 'مصروفي', group: 'general', flow: 'expense', color: 'red' },
+    { id: 'i1', name: 'دخلي', group: 'general', flow: 'income' }] });
+  const chips = () => page.locator('#mv-sugg .chips button bdi').allTextContents();
+  await page.locator('#tab-add').click();
+  assert.deepStrictEqual(await chips(), ['مصروفي', 'دخلي']);
+  assert.strictEqual(await page.locator('#mv-sugg .chips .cdot.k-red').count(), 1);
+  await page.locator('#add-kind [data-kind="income"]').click();
+  assert.deepStrictEqual(await chips(), ['دخلي', 'مصروفي']);
+  await key(page, ['8']);
+  await page.locator('#mv-cat').fill('إكرامية');
+  await page.locator('#mv-save').click();
+  let s = await stored(page);
+  assert.deepStrictEqual([s.cats[2].name, s.cats[2].flow, s.cats[2].color], ['إكرامية', 'income', undefined]);
+  await page.locator('#tab-add').click();
+  await page.locator('#add-kind [data-kind="income"]').click();
+  await key(page, ['2']);
+  await page.locator('#mv-cat').fill('مصروفي');
+  await page.locator('#mv-save').click();
+  s = await stored(page);
+  assert.strictEqual(s.cats.length, 3);
+  assert.deepStrictEqual([s.moves[1].cat, s.moves[1].kind, s.cats[0].flow], ['e1', 'income', 'expense']);
+});
+
+test('suggested categories: nothing without ticking; existing names are skipped', async (page) => {
+  await load(page, { ...empty, cats: [{ id: 'c1', name: 'قهوة', group: 'general' }] });
+  await openCats(page);
+  await page.click('#cat-suggest');
+  assert.strictEqual(await page.locator('#sug-dialog input:checked').count(), 0);
+  const coffee = page.locator('#sug-dialog label', { hasText: 'قهوة' });
+  assert.match(await coffee.textContent(), /موجودة/);
+  assert.strictEqual(await coffee.locator('input').isDisabled(), true);
+  assert.doesNotMatch(await text(page, '#sug-dialog'), /راتب|ديون|أجور|مواد بناء/);
+  await page.click('#sug-add');
+  assert.match(await text(page, '#sug-msg'), /ما اخترت/);
+  await page.click('#sug-cancel');
+  assert.strictEqual((await stored(page)).cats.length, 1);
+
+  await page.click('#cat-suggest');
+  await page.locator('#sug-dialog [data-all="sug-income"]').click();
+  await page.locator('#sug-dialog label', { hasText: 'بقالة' }).locator('input').check();
+  await page.click('#sug-add');
+  const s = await stored(page);
+  assert.deepStrictEqual(s.cats.map((c) => c.id), ['c1', 'sg-grocery', 'sg-freelance', 'sg-sales', 'sg-gifts-bonus', 'sg-other-income']);
+  assert.strictEqual(await page.locator('#cat-list .cat-item').count(), 6);
+});
+
+test('categories page and dialogs fit 360px and hide amounts', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await load(page, { version: 5, salaryFrom: {}, salaries: {}, entries: [],
+    cats: [{ id: 'c1', name: 'اسم فئة طويل جداً للتأكد من أنه لا يدفع المبلغ خارج الشاشة', group: 'نوع طويل أيضاً', budget: 123000000000, flow: 'expense' }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 123000000000, date: `${MONTH}-03`, note: '', cat: 'c1' }] });
+  const fits = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('dialog[open]')].every((e) => e.scrollWidth <= e.clientWidth));
+  await openCats(page);
+  assert.ok(await fits(), 'page');
+  await page.click('#cat-new');
+  assert.ok(await fits(), 'new dialog');
+  await page.click('#c-cancel');
+  await page.click('#cat-suggest');
+  assert.ok(await fits(), 'suggestions');
+  await page.click('#sug-cancel');
+  await hideAmounts(page);
+  await openCats(page);
+  const size = await page.locator('#cat-list .money').first().evaluate((e) => getComputedStyle(e).fontSize);
+  assert.strictEqual(size, '0px');
+  await page.locator('#cat-list .cat-item').click();
+  await page.click('#cat-edit');
+  assert.strictEqual(await page.inputValue('#c-budget'), '');
+  await page.click('#cat-form [type="submit"]');
+  assert.strictEqual((await stored(page)).cats[0].budget, 123000000000);
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }

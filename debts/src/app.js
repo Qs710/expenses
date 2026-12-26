@@ -2341,7 +2341,7 @@
     sync: sync, save: save, render: render, go: go, prefs: prefs, setPref: setPref,
     exportFile: exportFile, confirmThousands: confirmThousands,
     openAccount: openAccount, masked: masked, balanceText: balanceText,
-    fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill,
+    fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill, monthName: monthName,
     showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); },
     icon: icon, ltr: ltr, guard: guard
   });

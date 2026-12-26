@@ -86,7 +86,8 @@ window.Book = function (c) {
     var sum = amount(el('span', 'amt ' + (m.kind === 'expense' ? 'owe-t' : 'owed-t')), m.amount, m.cur);
     sum.prepend(m.kind === 'expense' ? '▼ ' : '▲ ');
     if (!inCat) {
-      var mark = el('span', 'ic');
+      var mark = el('span', 'ic'), its = catById(m.cat);
+      if (its) mark.classList.add('tint', 'k-' + L.catColor(its));
       mark.append(c.icon(moveIcon(m)));
       row.append(mark);
     }
@@ -129,6 +130,39 @@ window.Book = function (c) {
     if (select.selectedIndex === -1) select.value = '';
   }
 
+  /* ---------- ألوان الفئات ---------- */
+  var COLOR_NAMES = { indigo: 'نيلي', emerald: 'أخضر', amber: 'كهرماني', red: 'أحمر', violet: 'بنفسجي', cyan: 'سماوي',
+    pink: 'وردي', lime: 'ليموني', orange: 'برتقالي', teal: 'فيروزي', blue: 'أزرق', purple: 'أرجواني' };
+  function dot(x) {
+    var d = el('i', 'cdot k-' + L.catColor(x));
+    d.setAttribute('aria-hidden', 'true');
+    return d;
+  }
+  ['c-color', 'e-color'].forEach(function (id) {
+    L.CAT_COLORS.forEach(function (key) {
+      var label = el('label', 'k-' + key), radio = el('input');
+      radio.type = 'radio';
+      radio.name = id;
+      radio.value = key;
+      radio.setAttribute('aria-label', COLOR_NAMES[key]);
+      label.title = COLOR_NAMES[key];
+      label.append(radio, el('span'));
+      $(id).append(label);
+    });
+  });
+  function choice(id) {
+    var on = $(id).querySelector('input:checked');
+    return on ? on.value : '';
+  }
+  function choose(id, value) {
+    Array.prototype.forEach.call($(id).querySelectorAll('input'), function (r) { r.checked = r.value === value; });
+    $(id).dataset.initial = value;
+  }
+  // اللون المشتق لا يُحفظ إلا إذا اختار المستخدم غيره
+  function changed(id) { return choice(id) === $(id).dataset.initial ? undefined : choice(id); }
+  function flowLabel(x) { return x.flow ? L.KINDS[x.flow] : 'مصروف ودخل'; }
+  function fits(x, k) { return !x.flow || x.flow === k; }
+
   /* ---------- شاشة الإضافة ---------- */
   var type = '';     // نوع الفئة الجديدة المختار
   var proj = '';     // المشروع المختار
@@ -165,15 +199,16 @@ window.Book = function (c) {
       var into = key ? box : el('div', 'chips');
       if (!key) box.append(into);
       cats().filter(function (x) { return x.group !== 'project' && L.nameKey(x.name).indexOf(key) !== -1; })
-        .sort(function (a, b) { return (used[b.id] || 0) - (used[a.id] || 0); })
+        // المناسبة للمصروف أو الدخل المختار أولاً، ثم الأحدث استعمالاً
+        .sort(function (a, b) { return fits(b, kind) - fits(a, kind) || (used[b.id] || 0) - (used[a.id] || 0); })
         .slice(0, key ? 3 : 8).forEach(function (x) {
           var b = button('', '', '', function () { picked = x.id; $('mv-cat').value = x.name; settle(); });
-          b.append(el('bdi', '', x.name));
-          if (key) b.append(el('small', '', typeName(x.group)));
+          b.append(dot(x), el('bdi', '', x.name));
+          if (key) b.append(el('small', '', flowLabel(x) + (x.group === 'general' ? '' : ' · ' + typeName(x.group))));
           into.append(b);
         });
       if (key) box.append(button('new', 'إنشاء «' + text + '»', '', function () { $('mv-cat').value = text; renderTypes(); settle(); $('mv-sugg').replaceChildren(); }));
-    } else box.append(el('p', 'preview', 'النوع: ' + typeName(hit.group)));
+    } else box.append(el('p', 'preview', 'النوع: ' + typeName(hit.group) + (fits(hit, kind) ? '' : ' · فئة ' + L.KINDS[hit.flow] + ' موجودة، ستُستعمل')));
     renderTypes();
   }
   function renderTypes() {
@@ -256,6 +291,7 @@ window.Book = function (c) {
     $('mv-save').textContent = debt ? '' : editing ? 'حفظ التعديل' : 'حفظ ' + (k === 'expense' ? 'المصروف' : 'الدخل');
     $('mv-error').textContent = '';
     debtBalance();
+    if (!debt) renderSugg();
   }
   function debtBalance() {
     var key = L.nameKey($('q-person').value);
@@ -293,7 +329,6 @@ window.Book = function (c) {
     $('q-calc-toggle').setAttribute('aria-expanded', 'false');
     typing(false);
     setKind(k);
-    renderSugg();
     renderProjs();
     preview();
     if (!$('move-dialog').open) $('move-dialog').showModal();
@@ -327,7 +362,7 @@ window.Book = function (c) {
     }
     var name = typed(), hit = match(name, state), catId = hit ? hit.id : '';
     if (name && !hit) {
-      var made = L.saveCat(state, { name: name, group: type === '__new' ? $('mv-type').value : type });
+      var made = L.saveCat(state, { name: name, group: type === '__new' ? $('mv-type').value : type, flow: kind });
       if (!made.ok) { error.textContent = made.error; return; }
       state = made.state;
       catId = made.id;
@@ -481,29 +516,137 @@ window.Book = function (c) {
   }
 
   /* ---------- الفئات والمشاريع ---------- */
+  var catTab = 'all';
   function renderCats() {
     var box = $('cat-list');
     box.replaceChildren();
-    if (!cats().length) empty(box, 'لا توجد فئات بعد. اكتب فئتك الأولى.');
-    groups().forEach(function (g) {
-      var list = cats().filter(function (x) { return x.group === g; });
-      if (!list.length) return;
-      box.append(el('h3', '', L.groupLabel(g)));
-      list.forEach(function (x) {
-        var t = L.moveTotals(g === 'project' ? L.projectMoves(c.state(), x.id) : L.movesList(c.state(), null, x.id));
-        var row = button('catrow', '', '', function () { openCat(x.id); });
-        var top = el('b'), info = el('small');
-        top.append(el('bdi', 'name', x.name), amount(el('span', 'owe-t'), t.expense));
-        if (t.income) info.append('دخل ', num(t.income), ' ');
-        if (x.budget) info.append('الميزانية ', num(x.budget), ' ');
-        var person = personFor(x.name);
-        if (person) info.append('· الدين: ' + c.masked(c.balanceText(person)));
-        row.append(top, info);
-        box.append(row);
+    var all = cats().filter(function (x) { return x.group !== 'project'; });
+    var list = all.filter(function (x) { return catTab === 'all' || fits(x, catTab); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    var month = c.month();
+    $('cat-month').textContent = month === c.today().slice(0, 7) ? 'المبالغ لهذا الشهر' : 'المبالغ لشهر ' + c.monthName(month);
+    $('cat-month').hidden = !list.length;
+    if (!all.length) empty(box, 'لا توجد فئات بعد. اضغط «جديد» واكتب أول فئة بكلماتك، مثل «بقالة» أو «بنزين».');
+    else if (!list.length) empty(box, 'لا فئات ' + L.KINDS[catTab] + ' بعد.');
+    // في البداية زر واضح تحت الرسالة، وبعدها إجراء ثانوي أسفل القائمة
+    $('cat-suggest').className = all.length ? 'link' : 'btn ghost wide-block';
+    list.forEach(function (x) {
+      var t = L.moveTotals(L.movesList(c.state(), month, x.id));
+      var row = button('catrow cat-item', '', '', function () { openCat(x.id); });
+      var mark = el('span', 'ic tint k-' + L.catColor(x)), info = el('span', 'info'), sub = el('small'), sums = el('span', 'sums');
+      mark.append(c.icon('hash'));
+      sub.append(flowLabel(x));
+      if (x.group !== 'general') sub.append(' · ', typeName(x.group));
+      if (x.budget && x.flow !== 'income') sub.append(' · الميزانية ', num(x.budget));
+      var person = personFor(x.name);
+      if (person) sub.append(' · الدين: ' + c.masked(c.balanceText(person)));
+      info.append(el('bdi', 'name', x.name), sub);
+      // في «الكل» لا نخفي مبلغاً من الاتجاه الآخر
+      var kinds = catTab !== 'all' ? [catTab] : ['expense', 'income'].filter(function (k) { return t[k] || k === x.flow; });
+      if (!kinds.length) kinds = ['expense'];
+      kinds.forEach(function (k) {
+        var sum = amount(el('span', k === 'expense' ? 'owe-t' : 'owed-t'), t[k]);
+        sum.prepend(k === 'expense' ? '▼ ' : '▲ ');
+        sum.setAttribute('title', L.KINDS[k]);
+        sums.append(sum);
       });
+      row.append(mark, info, sums);
+      box.append(row);
     });
     $('type-list').replaceChildren.apply($('type-list'), groups().map(function (g) { return new Option(typeName(g)); }));
   }
+  Array.prototype.forEach.call(document.querySelectorAll('#cat-tabs [data-flow]'), function (b) {
+    b.addEventListener('click', function () {
+      catTab = b.dataset.flow;
+      Array.prototype.forEach.call(document.querySelectorAll('#cat-tabs [data-flow]'), function (x) {
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      renderCats();
+    });
+  });
+
+  /* ---------- الفئات المقترحة ---------- */
+  function boxes(id) { return Array.prototype.slice.call($(id || 'sug-dialog').querySelectorAll('input:not(:disabled)')); }
+  function openSuggested() {
+    c.sync();
+    var names = cats().map(function (x) { return L.nameKey(x.name); });
+    ['expense', 'income'].forEach(function (flow) {
+      var box = $('sug-' + flow).querySelector('div');
+      box.replaceChildren.apply(box, L.SUGGESTED.filter(function (s) { return s.flow === flow; }).map(function (s) {
+        var label = el('label', 'check'), check = el('input'), taken = names.indexOf(L.nameKey(s.name)) !== -1;
+        check.type = 'checkbox';
+        check.value = s.key;
+        check.disabled = taken;
+        label.append(check, dot({ color: s.color }), el('bdi', '', s.name));
+        if (taken) label.append(el('small', '', 'موجودة'));
+        return label;
+      }));
+      $('sug-' + flow).querySelector('[data-all]').disabled = !boxes('sug-' + flow).length;
+    });
+    $('sug-msg').textContent = '';
+    $('sug-dialog').showModal();
+    c.guard();
+  }
+  $('cat-suggest').addEventListener('click', openSuggested);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-all]'), function (b) {
+    b.addEventListener('click', function () { boxes(b.dataset.all).forEach(function (x) { x.checked = true; }); });
+  });
+  $('sug-cancel').addEventListener('click', function () { $('sug-dialog').close(); });
+  $('sug-add').addEventListener('click', function () {
+    c.sync();
+    var keys = boxes().filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+    if (!keys.length) { $('sug-msg').textContent = 'ما اخترت أي فئة.'; return; }
+    var err = apply(L.addSuggested(c.state(), keys));
+    if (err) $('sug-msg').textContent = err;
+    else $('sug-dialog').close();
+  });
+
+  var catEdit = '', catSnapshot = '';
+  function budgetRow() { $('c-budget-row').hidden = choice('c-flow') === 'income'; }
+  function openCatDialog(id) {
+    c.sync();
+    var x = id ? catById(id) : null;
+    if (id && !x) return;
+    catEdit = x ? x.id : '';
+    catSnapshot = x ? JSON.stringify(x) : '';
+    $('cd-title').textContent = x ? 'تعديل الفئة' : 'فئة جديدة';
+    $('c-name').value = x ? x.name : '';
+    $('c-group').value = x && x.group !== 'general' ? typeName(x.group) : '';
+    choose('c-flow', x ? x.flow || '' : catTab === 'income' ? 'income' : 'expense');
+    var used = cats().map(L.catColor);
+    choose('c-color', x ? L.catColor(x)
+      : L.CAT_COLORS.filter(function (k) { return used.indexOf(k) === -1; })[0] || L.CAT_COLORS[used.length % L.CAT_COLORS.length]);
+    c.fillAmount($('c-budget'), x ? x.budget : 0);
+    $('c-delete').hidden = !x;
+    $('c-msg').textContent = '';
+    budgetRow();
+    $('cat-dialog').showModal();
+    c.guard();
+    if (!x) $('c-name').focus();
+  }
+  $('cat-new').addEventListener('click', function () { openCatDialog(); });
+  $('cat-edit').addEventListener('click', function () { openCatDialog(cat); });
+  $('c-cancel').addEventListener('click', function () { $('cat-dialog').close(); });
+  $('c-flow').addEventListener('change', budgetRow);
+  $('cat-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    c.sync();
+    if (catEdit && JSON.stringify(catById(catEdit) || null) !== catSnapshot) {
+      $('c-msg').textContent = 'تغيّرت الفئة من جهاز أو نافذة ثانية. أغلق وافتحها من جديد.';
+      return;
+    }
+    var flow = choice('c-flow');
+    // الميزانية للمصروف فقط؛ فئة الدخل تبقي ما كان محفوظاً
+    var budget = flow === 'income' ? (catEdit ? undefined : '') : c.isKept($('c-budget')) ? undefined : $('c-budget').value;
+    var res = L.saveCat(c.state(), { id: catEdit || undefined, name: $('c-name').value, group: $('c-group').value,
+      flow: flow || undefined, color: catEdit ? changed('c-color') : choice('c-color'), budget: budget });
+    var err = apply(res);
+    if (err) { $('c-msg').textContent = err; return; }
+    $('cat-dialog').close();
+    if (cat === res.id) renderCat(true);
+    else if (!catEdit && isProject(res.id)) openCat(res.id);
+  });
+
   function personFor(name) {
     var key = L.nameKey(name);
     return L.personBalances(c.state()).filter(function (p) { return p.key === key; })[0];
@@ -518,7 +661,9 @@ window.Book = function (c) {
       var row = button('proj', '', '', function () { openCat(x.id); });
       var top = el('b'), info = el('small'), cash = el('span'), spent = el('span');
       var profit = amount(el('span', p.cash < 0 ? 'owe-t' : 'owed-t'), p.cash);
-      top.append(el('bdi', 'name', x.name), profit);
+      var title = el('span', 'name');
+      title.append(dot(x), el('bdi', '', x.name));
+      top.append(title, profit);
       spent.append('صرفت ', num(p.spent));
       if (p.budget) spent.append(' من ', num(p.budget));
       cash.textContent = p.cash < 0 ? 'عجز نقدي' : 'ربح نقدي';
@@ -555,8 +700,10 @@ window.Book = function (c) {
     var project = x.group === 'project';
     var p = project ? L.projectStats(c.state(), x.id) : null;
     var list = project ? p.moves : L.movesList(c.state(), null, x.id), t = L.moveTotals(list);
-    $('cat-title').textContent = x.name;
-    $('cat-type').textContent = project ? '' : 'النوع: ' + typeName(x.group);
+    $('cat-title').replaceChildren(dot(x), x.name);
+    $('cat-type').textContent = project ? '' : flowLabel(x) + (x.group === 'general' ? '' : ' · النوع: ' + typeName(x.group));
+    $('cat-edit').hidden = project;
+    $('cat-edit-box').hidden = !project;
     $('cat-back-text').textContent = project ? 'كل المشاريع' : 'كل الفئات';
     $('cat-income-label').textContent = project ? 'المقبوض' : 'دخل';
     $('cat-expense-label').textContent = project ? 'المصروف' : 'صرفت';
@@ -576,7 +723,7 @@ window.Book = function (c) {
     }
 
     var box = $('cat-budget-box'), bar = $('cat-budget'), text = $('cat-budget-text');
-    box.hidden = bar.hidden = text.hidden = !x.budget;
+    box.hidden = bar.hidden = text.hidden = !x.budget || x.flow === 'income';
     if (x.budget) {
       var share = Math.round(t.expense * 100 / x.budget);
       bar.value = Math.min(100, share);
@@ -608,9 +755,8 @@ window.Book = function (c) {
     moves.classList.toggle('timeline', project);
     list.slice(0, 300).forEach(function (m) { moves.append(moveRow(m, true, x.id)); });
     if (!list.length) empty(moves, project ? 'لا دفعات على هذا المشروع بعد.' : 'لا حركات على هذه الفئة بعد.');
-    $('cat-edit-title').textContent = project ? 'تعديل المشروع' : 'تعديل الفئة';
-    $('e-contract-row').hidden = !project && !x.contract;
     if (fill) {
+      choose('e-color', L.catColor(x));
       $('e-name').value = x.name;
       $('e-group').value = typeName(x.group);
       c.fillAmount($('e-budget'), x.budget);
@@ -644,12 +790,12 @@ window.Book = function (c) {
     // الخانة المخفية الفارغة لا تُرسل، فتبقى القيمة المحفوظة
     var sent = function (id) { return c.isKept($(id)) ? undefined : $(id).value; };
     var err = apply(L.saveCat(c.state(), { id: cat, name: $('e-name').value, group: $('e-group').value,
-      budget: sent('e-budget'), contract: sent('e-contract') }));
+      budget: sent('e-budget'), contract: sent('e-contract'), color: changed('e-color') }));
     if (!err) renderCat(true);
     $('e-msg').textContent = err || 'تم الحفظ.';
     $('e-msg').classList.toggle('error', !!err);
   });
-  $('e-delete').addEventListener('click', function () {
+  function removeShown() {
     var project = isProject(cat), back = parent();
     if (!confirm(project ? 'حذف المشروع «' + catName(cat) + '»؟ حركاته تبقى ويُفك ربطها به.'
       : 'حذف الفئة «' + catName(cat) + '»؟ حركاتها تبقى بدون فئة.')) return;
@@ -657,8 +803,13 @@ window.Book = function (c) {
     var gone = cat;
     cat = null;
     if (apply({ ok: true, state: L.removeCat(c.state(), gone) })) cat = gone;
-    else c.go(back);
-  });
+    else {
+      if ($('cat-dialog').open) $('cat-dialog').close();
+      c.go(back);
+    }
+  }
+  $('e-delete').addEventListener('click', removeShown);
+  $('c-delete').addEventListener('click', removeShown);
   function add(k, o) { open(k, o); }
   $('cat-add-expense').addEventListener('click', function () { open('expense', { cat: cat }); c.guard(); });
   $('cat-add-income').addEventListener('click', function () { open('income', { cat: cat }); c.guard(); });
@@ -931,8 +1082,10 @@ window.Book = function (c) {
     var spend = L.spendByCat(c.state(), c.month()).slice(0, 4);
     spend.forEach(function (pair) {
       var row = button('catrow', '', '', function () { if (pair[0]) openCat(pair[0]); else c.go('money'); });
-      var top = el('b'), bar = el('progress');
-      top.append(el('bdi', 'name', catName(pair[0])), amount(el('span'), pair[1]));
+      var top = el('b'), bar = el('progress'), x = catById(pair[0]), title = el('span', 'name');
+      if (x) { row.classList.add('k-' + L.catColor(x)); title.append(dot(x)); }
+      title.append(el('bdi', '', catName(pair[0])));
+      top.append(title, amount(el('span'), pair[1]));
       bar.max = spend[0][1];
       bar.value = pair[1];
       row.append(top, bar);

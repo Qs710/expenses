@@ -150,3 +150,93 @@ test('مشروع تغيّر نوعه: تعديل حركة مربوطة لا يف
   // حركة جديدة لا تُربط بغير مشروع
   assert.equal(move(retyped, { amount: '1', cat: iron, proj: project }).moves.pop().proj, undefined);
 });
+
+/* ---------- اتجاه الفئة ولونها ---------- */
+test('اتجاه ولون الفئة اختياريان: الصيغة 5 عند وجودهما فقط، والتحقق صارم', () => {
+  let s, id;
+  [s, id] = cat(L.emptyState(), { name: 'وقود' });
+  assert.equal(version(s), 4);
+  assert.deepEqual(Object.keys(s.cats[0]), ['id', 'name', 'group']);
+  assert.ok(L.CAT_COLORS.includes(L.catColor(s.cats[0])));
+  assert.equal(L.catColor(s.cats[0]), L.catColor(JSON.parse(JSON.stringify(s.cats[0]))));
+  for (const extra of [{ flow: 'income' }, { color: 'teal' }]) {
+    const [next] = cat(s, Object.assign({ id, name: 'وقود' }, extra));
+    assert.equal(version(next), 5);
+    assert.deepEqual(L.deserialize(L.serialize(next)).state, next);
+    assert.equal(L.sameData(s, next), false);
+    // تعديل بلا الحقل يبقيه، والفارغ يمسحه
+    assert.deepEqual(cat(next, { id, name: 'سولار' })[0].cats[0], Object.assign({ id, name: 'سولار', group: 'general' }, extra));
+    assert.equal(version(cat(next, { id, name: 'وقود', flow: '', color: '' })[0]), 4);
+  }
+  for (const bad of [{ flow: 'x' }, { flow: 'toString' }, { color: 'red;}' }, { color: 'constructor' }]) {
+    assert.equal(L.saveCat(s, Object.assign({ name: 'ص' }, bad)).ok, false, JSON.stringify(bad));
+  }
+  const spoil = (fn) => { const d = JSON.parse(L.serialize(cat(s, { id, name: 'وقود', flow: 'expense', color: 'red' })[0])); fn(d); return L.deserialize(JSON.stringify(d)).ok; };
+  assert.equal(spoil((d) => { d.cats[0].flow = ''; }), false);
+  assert.equal(spoil((d) => { d.cats[0].color = '#fff'; }), false);
+  assert.equal(spoil((d) => { d.cats[0].color = 1; }), false);
+  assert.equal(spoil((d) => { d.version = 4; }), false);
+  // المشروع له لون بلا اتجاه
+  const [p] = cat(L.emptyState(), { name: 'بيت', group: 'project', flow: 'income', color: 'blue' });
+  assert.equal(p.cats[0].flow, undefined);
+  assert.equal(p.cats[0].color, 'blue');
+});
+
+test('تغيير اتجاه الفئة لا يمس حركاتها', () => {
+  let s, id;
+  [s, id] = cat(L.emptyState(), { name: 'محل', flow: 'expense' });
+  s = move(s, { amount: '3', cat: id });
+  s = move(s, { kind: 'income', amount: '4', cat: id });
+  const [next] = cat(s, { id, name: 'محل', flow: 'income' });
+  assert.deepEqual(next.moves, s.moves);
+  assert.equal(L.deserialize(L.serialize(next)).ok, true);
+});
+
+test('دمج جهازين: الاتجاه واللون، وأساس المزامنة', () => {
+  let s, a, b;
+  [s, a] = cat(L.emptyState(), { name: 'أ' });
+  [s, b] = cat(s, { name: 'ب' });
+  const one = cat(s, { id: a, name: 'أ', flow: 'income' })[0];
+  const two = cat(s, { id: b, name: 'ب', color: 'pink' })[0];
+  const merged = L.mergeStates(s, one, two);
+  assert.equal(merged.cats.find((c) => c.id === a).flow, 'income');
+  assert.equal(merged.cats.find((c) => c.id === b).color, 'pink');
+  assert.equal(L.sameData(merged, L.mergeStates(s, two, one)), true);
+  assert.equal(version(merged), 5);
+  // الأساس يُحفظ بلا رقم صيغة صحيح ثم يُعاد ترقيمه كما في المزامنة
+  const base = L.deserialize(L.serialize(Object.assign({}, merged, { version: 1 })));
+  assert.equal(base.ok, true, base.error);
+});
+
+test('الفئات المقترحة: لا شيء تلقائياً، الموجود يُتخطّى، وجهازان لا يكرران', () => {
+  assert.equal(L.emptyState().cats, undefined);
+  assert.ok(!L.SUGGESTED.some((x) => /راتب|دين|ديون/.test(x.name)));
+  for (const k of ['key', 'name']) assert.equal(new Set(L.SUGGESTED.map((x) => L.nameKey(x[k]))).size, L.SUGGESTED.length, k);
+  const add = (s, keys) => { const r = L.addSuggested(s, keys); assert.equal(r.ok, true, r.error); return r.state; };
+  let base, mine;
+  [base, mine] = cat(L.emptyState(), { name: 'قَهوة' });
+  const s = add(base, ['coffee', 'fuel']);
+  assert.deepEqual(s.cats.map((c) => c.id), [mine, 'sg-fuel']);
+  assert.deepEqual([s.cats[1].flow, s.cats[1].group], ['expense', 'general']);
+  assert.deepEqual(L.deserialize(L.serialize(s)).state, s);
+
+  const one = add(L.emptyState(), ['grocery', 'sales']);
+  const two = add(L.emptyState(), ['grocery', 'coffee']);
+  const merged = L.mergeStates(null, one, two);
+  assert.deepEqual(merged.cats.map((c) => c.id).sort(), ['sg-coffee', 'sg-grocery', 'sg-sales']);
+
+  // حُذفت ثم أُعيدت: تنتقل للجهاز الآخر، ولا يمنعها الحذف السابق
+  const gone = L.removeCat(one, 'sg-grocery');
+  const other = L.mergeStates(one, one, gone);
+  assert.deepEqual(other.cats.map((c) => c.id), ['sg-sales']);
+  const back = add(gone, ['grocery']);
+  const again = L.mergeStates(other, other, back);
+  assert.deepEqual(again.cats.map((c) => c.name).sort(), ['بقالة', 'مبيعات']);
+  // حُذفت وأُعيدت قبل المزامنة: تبقى واحدة
+  assert.equal(L.mergeStates(one, back, one).cats.length, 2);
+
+  // أعيدت تسمية المقترحة ثم أضيفت من جديد: معرّف تالٍ، ولا تُمس الأولى
+  const renamed = cat(one, { id: 'sg-grocery', name: 'دكان' })[0];
+  assert.deepEqual(add(renamed, ['grocery']).cats.map((c) => [c.id, c.name]),
+    [['sg-grocery', 'دكان'], ['sg-sales', 'مبيعات'], ['sg-grocery-2', 'بقالة']]);
+});

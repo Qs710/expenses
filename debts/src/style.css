@@ -389,3 +389,58 @@ progress::-moz-progress-bar{background:var(--hi)}
 #mv-projs button,#mv-types button,.sugg .chips button{flex:none;white-space:nowrap}
 .sugg .chips button{width:auto;margin:0;min-height:36px;justify-content:center}
 .add-body .opts label{margin-bottom:8px}
+
+/* ---------- الفئات وألوانها ---------- */
+.k-indigo{--c:#6366f1}.k-emerald{--c:#10b981}.k-amber{--c:#f59e0b}.k-red{--c:#ef4444}.k-violet{--c:#8b5cf6}.k-cyan{--c:#06b6d4}
+.k-pink{--c:#ec4899}.k-lime{--c:#84cc16}.k-orange{--c:#f97316}.k-teal{--c:#14b8a6}.k-blue{--c:#3b82f6}.k-purple{--c:#a855f7}
+.cdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);flex:none;margin-inline-end:6px}
+.move .ic.tint,.cat-item .ic{position:relative;flex:none;width:40px;height:40px;border-radius:50%;background:none;color:var(--c);display:flex;align-items:center;justify-content:center}
+.ic.tint::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:var(--c);opacity:.18}
+.ic.tint .i{position:relative}
+.catrow[class*=k-] progress::-webkit-progress-value{background:var(--c)}
+.tabline{display:flex;border-bottom:1px solid var(--line)}
+.tabline button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);font-weight:700}
+.tabline button[aria-pressed=true]{color:var(--acc);border-bottom-color:var(--acc)}
+#cat-month{margin:6px 0 0}
+.cat-item{display:flex;align-items:center;gap:10px;min-height:60px}
+.cat-item .info{flex:1;min-width:0}
+.cat-item .info .name{display:block;font-weight:700}
+.cat-item .info small{display:block;font-size:12px}
+.cat-item .sums{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-size:14px;font-weight:700;white-space:nowrap}
+.sugg button .cdot{margin:0}
+.sugg button bdi{flex:1;text-align:start}
+.sugg .chips button{gap:6px}
+#cat-edit{margin-bottom:8px}
+#cat-dialog{width:min(420px,calc(100% - 24px));border-radius:24px;padding:18px}
+#cat-dialog h2{font-size:20px}
+fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
+.swatches legend{font-size:14px;color:var(--mut);margin-bottom:4px;padding:0}
+.flow{display:flex;border:1px solid var(--field)!important;border-radius:30px;overflow:hidden}
+.flow label,.swatches label{position:relative;margin:0;cursor:pointer}
+.flow label{flex:1}
+.flow input,.swatches input{position:absolute;top:0;right:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.flow span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-weight:700;color:var(--ink)}
+.flow input:checked+span{background:var(--accl);color:var(--acc)}
+.flow input:checked+span::before{content:"✓"}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.swatches legend{float:right;width:100%;grid-column:1/-1}
+.swatches label{display:flex;justify-content:center;align-items:center;min-height:44px}
+.swatches span{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;font-size:20px;font-weight:800;text-shadow:0 0 3px #000}
+.swatches input:checked+span{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.swatches input:checked+span::after{content:"✓"}
+.flow input:focus-visible+span,.swatches input:focus-visible+span{outline:3px solid #f59e0b;outline-offset:2px}
+.dlg-actions{justify-content:flex-end;align-items:center;margin-top:8px}
+.dlg-actions .link{min-height:44px;padding:0 12px}
+#c-delete{margin-inline-end:auto}
+#cat-suggest{display:block;margin:12px auto 0;min-height:44px}
+#cat-suggest.wide-block{width:100%}
+#sug-dialog{width:min(440px,calc(100% - 24px));border-radius:24px;padding:18px}
+#sug-dialog .hint{margin:0 0 8px}
+.sug-group{border:0;border-top:1px solid var(--line);padding:6px 0;margin:0;min-width:0}
+.sug-group legend{float:right;font-weight:700;padding:0;min-height:44px;line-height:44px}
+.sug-group>.link{float:left;min-height:44px}
+.sug-group>div{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+.sug-group .check{margin:0;min-height:44px;color:var(--ink);font-size:15px}
+.sug-group .check .cdot{margin:0}
+.sug-group .check bdi{min-width:0}
+.sug-group .check small{color:var(--mut);font-size:11px}
