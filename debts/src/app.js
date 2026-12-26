@@ -2458,6 +2458,8 @@
     var cfg = syncConfig();
     $('sync-on').hidden = !cfg;
     $('sync-off').hidden = !!cfg;
+    // المزامنة أزيلت من الواجهة؛ تبقى ظاهرة فقط لجهاز مربوط أصلاً حتى يقدر يفك الربط
+    document.querySelector('#menu [data-go="sync"]').hidden = document.querySelector('[data-jump="sync"]').hidden = !cfg;
     $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
     var copy = null;
     try { copy = localStorage.getItem(BEFORE_SYNC); } catch (e) { /* لا تخزين */ }

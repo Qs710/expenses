@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-qSJVtrAgT294XVadqMHSdBjfXEzuRopk/KrwOMtSc3o=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-tX1lovWN4ECH3mCEGunSvpUBhB9jKfHcbmra75AXrag=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-JZ6O/nVH/XKsVI57CbZDtQKf7x2gTJVOxiUwb1qAYb0='; style-src 'sha256-Sno9Cht30srlHql4X1zqu/hgSzc9SI6La6697vVa/I8='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-qSJVtrAgT294XVadqMHSdBjfXEzuRopk/KrwOMtSc3o=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-tX1lovWN4ECH3mCEGunSvpUBhB9jKfHcbmra75AXrag=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-iOROn2LdK1dm1UD6ryg7cKvBagd9PutZ+vXlvUmJOgA='; style-src 'sha256-Sno9Cht30srlHql4X1zqu/hgSzc9SI6La6697vVa/I8='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -643,7 +643,7 @@ details.set[open]>summary::after{transform:rotate(-90deg)}
   <button type="button" data-go="salary"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><span class="mt">الراتب</span></button>
   <button type="button" data-go="export"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg><span class="mt">تصدير تقرير</span></button>
   <hr>
-  <button type="button" data-go="sync"><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg><span class="mt">المزامنة مع جوجل<span class="warn" hidden> ⚠</span></span></button>
+  <button type="button" data-go="sync" hidden><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg><span class="mt">المزامنة مع جوجل<span class="warn" hidden> ⚠</span></span></button>
   <button type="button" data-go="backup"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span class="mt">النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></span></button>
   <button type="button" data-go="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="mt">الإعدادات</span></button>
   <button type="button" data-go="lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="mt">قفل التطبيق</span></button>
@@ -1082,7 +1082,7 @@ details.set[open]>summary::after{transform:rotate(-90deg)}
     <details class="set"><summary>خيارات الأمان</summary><button type="button" class="btn ghost" data-jump="lock">قفل التطبيق</button></details>
     <details class="set"><summary>الدفاتر (التصنيفات)</summary><button type="button" class="btn ghost" data-jump="library">افتح المكتبة</button></details>
     <details class="set"><summary>العملات</summary><div class="cur-row head-row"><span>العملة</span><span>عدد الحسابات</span></div><div id="cur-list"></div></details>
-    <details class="set"><summary>خيارات حفظ البيانات</summary><div class="row wrap"><button type="button" class="btn ghost" data-jump="backup">النسخ الاحتياطي</button><button type="button" class="btn ghost" data-jump="sync">المزامنة مع جوجل</button></div></details>
+    <details class="set"><summary>خيارات حفظ البيانات</summary><div class="row wrap"><button type="button" class="btn ghost" data-jump="backup">النسخ الاحتياطي</button><button type="button" class="btn ghost" data-jump="sync" hidden>المزامنة مع جوجل</button></div></details>
     <details class="set"><summary>خيارات الإشعارات</summary>
       <label class="check"><input type="checkbox" id="set-notice"> اعرض الإرسال (واتساب / رسالة) بعد إضافة مبلغ</label>
     </details>
@@ -8872,6 +8872,8 @@ window.Lists = function (c) {
     var cfg = syncConfig();
     $('sync-on').hidden = !cfg;
     $('sync-off').hidden = !!cfg;
+    // المزامنة أزيلت من الواجهة؛ تبقى ظاهرة فقط لجهاز مربوط أصلاً حتى يقدر يفك الربط
+    document.querySelector('#menu [data-go="sync"]').hidden = document.querySelector('[data-jump="sync"]').hidden = !cfg;
     $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
     var copy = null;
     try { copy = localStorage.getItem(BEFORE_SYNC); } catch (e) { /* لا تخزين */ }

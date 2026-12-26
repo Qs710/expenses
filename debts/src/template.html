@@ -38,7 +38,7 @@
   <button type="button" data-go="salary"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><span class="mt">الراتب</span></button>
   <button type="button" data-go="export"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg><span class="mt">تصدير تقرير</span></button>
   <hr>
-  <button type="button" data-go="sync"><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg><span class="mt">المزامنة مع جوجل<span class="warn" hidden> ⚠</span></span></button>
+  <button type="button" data-go="sync" hidden><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg><span class="mt">المزامنة مع جوجل<span class="warn" hidden> ⚠</span></span></button>
   <button type="button" data-go="backup"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span class="mt">النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></span></button>
   <button type="button" data-go="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="mt">الإعدادات</span></button>
   <button type="button" data-go="lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="mt">قفل التطبيق</span></button>
@@ -477,7 +477,7 @@
     <details class="set"><summary>خيارات الأمان</summary><button type="button" class="btn ghost" data-jump="lock">قفل التطبيق</button></details>
     <details class="set"><summary>الدفاتر (التصنيفات)</summary><button type="button" class="btn ghost" data-jump="library">افتح المكتبة</button></details>
     <details class="set"><summary>العملات</summary><div class="cur-row head-row"><span>العملة</span><span>عدد الحسابات</span></div><div id="cur-list"></div></details>
-    <details class="set"><summary>خيارات حفظ البيانات</summary><div class="row wrap"><button type="button" class="btn ghost" data-jump="backup">النسخ الاحتياطي</button><button type="button" class="btn ghost" data-jump="sync">المزامنة مع جوجل</button></div></details>
+    <details class="set"><summary>خيارات حفظ البيانات</summary><div class="row wrap"><button type="button" class="btn ghost" data-jump="backup">النسخ الاحتياطي</button><button type="button" class="btn ghost" data-jump="sync" hidden>المزامنة مع جوجل</button></div></details>
     <details class="set"><summary>خيارات الإشعارات</summary>
       <label class="check"><input type="checkbox" id="set-notice"> اعرض الإرسال (واتساب / رسالة) بعد إضافة مبلغ</label>
     </details>
