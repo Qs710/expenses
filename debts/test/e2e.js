@@ -619,6 +619,8 @@ test('share API is used with the file; cancel does not download', async (page) =
 test('.vcf import: chooser, hostile names stay text, name/phone filled', async (page) => {
   await setMonth(page, MONTH);
   await page.setInputFiles('#f-vcf', vcf(card('<img src=x onerror="window.__xss=1">', '0770000000') + card('أبو سامي', '0781111111', '0782222222')));
+  // قراءة الملف غير متزامنة: ننتظر النافذة قبل العد
+  await page.locator('#pick-list button').first().waitFor();
   assert.strictEqual(await page.locator('#pick-list button').count(), 3);
   assert.strictEqual(await page.locator('#pick-list img').count(), 0);
   await page.fill('#pick-filter', 'ابو سامي');
@@ -910,7 +912,7 @@ test('add screen: keypad, a typed category and type, a new project, then the pro
   assert.match(await text(page, '#mv-sugg'), /إنشاء «دهان»/);
   await page.locator('#mv-types button', { hasText: 'اكتب نوع' }).click();
   await page.locator('#mv-type').fill('مواد');
-  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
   await page.locator('#mv-new').fill('مدرسة الزرقاء');
   await page.locator('#mv-new-add').click();
   await page.locator('#mv-save').click();
@@ -1084,7 +1086,7 @@ const empty = { version: 4, salaryFrom: {}, salaries: {}, entries: [] };
 
 test('add screen: a typed new project is not lost when saving without «إضافة»; Enter adds it', async (page) => {
   await addExpense(page, '12');
-  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
   await page.locator('#mv-new').fill('بيت');
   await page.locator('#mv-save').click();
   let s = await stored(page);
@@ -1092,13 +1094,13 @@ test('add screen: a typed new project is not lost when saving without «إضاف
   assert.strictEqual(s.moves[0].cat, s.cats[0].id);
 
   await addExpense(page, '5');
-  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
   await page.locator('#mv-new').fill('محل');
   await page.locator('#mv-new').press('Enter');
   assert.strictEqual(await page.locator('#mv-projs [aria-pressed="true"]').textContent(), 'محل');
   assert.strictEqual(await page.locator('#mv-new-box').isVisible(), false);
   // اختيار رقاقة بعد الكتابة يلغي المكتوب
-  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
   await page.locator('#mv-new').fill('متروك');
   await page.locator('#mv-projs button', { hasText: 'بيت' }).click();
   await page.locator('#mv-save').click();
@@ -1125,7 +1127,7 @@ test('add screen: a new category of type «مشروع» inside another project i
   await page.locator('#mv-types button', { hasText: 'اكتب نوع' }).click();
   await page.locator('#mv-type').fill('مشاريع');
   await page.locator('#mv-save').click();
-  assert.match(await text(page, '#mv-error'), /اسم مشروع/);
+  assert.match(await text(page, '#mv-error'), /اسم قائمة/);
   const s = await stored(page);
   assert.strictEqual(s.moves, undefined);
   assert.strictEqual(s.cats.length, 1);
@@ -1386,6 +1388,273 @@ test('categories page and dialogs fit 360px and hide amounts', async (page) => {
   assert.strictEqual(await page.inputValue('#c-budget'), '');
   await page.click('#cat-form [type="submit"]');
   assert.strictEqual((await stored(page)).cats[0].budget, 123000000000);
+});
+
+// ---------- القوائم: أقسام وأشخاص وسجلاتهم ----------
+async function newList(page, name) {
+  await reveal(page.locator('#proj-list'));
+  if (!(await page.locator('#proj-new').evaluate((d) => d.open))) await page.click('#proj-new > summary');
+  await page.fill('#p-name', name);
+  await page.click('#proj-form button[type=submit]');
+}
+async function addSection(page, name) {
+  await page.click('#list-add-section');
+  await page.fill('#sd-name', name);
+  await page.click('#sec-form button[type=submit]');
+}
+async function addPerson(page, button, name, phone = '') {
+  await page.click(button);
+  await page.fill('#pd-name', name);
+  await page.fill('#pd-phone', phone);
+  await page.click('#person-form button[type=submit]');
+}
+async function addDue(page, act, amount, note = '') {
+  await page.click(`#mb-actions [data-act=${act}], #mb-other [data-act=${act}]`);
+  await page.fill('#due-amount', amount);
+  await page.fill('#due-note', note);
+  await page.click('#due-form button[type=submit]');
+}
+async function addPayment(page, act, amount) {
+  await page.click(`#mb-actions [data-act=${act}], #mb-other [data-act=${act}]`);
+  await page.fill('#mv-amount', amount);
+  await page.click('#mv-save');
+}
+const shown = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-view]')).filter((s) => !s.hidden).map((s) => s.dataset.view).join());
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+// أندرويد وهمي: يسجل ما طُلب من الجسر
+async function android(page, opts = {}) {
+  await page.addInitScript((o) => {
+    window.calls = [];
+    const log = (...a) => window.calls.push(a);
+    window.AndroidApp = {
+      contactsGranted: () => !!o.granted,
+      readContacts: () => { log('read'); setTimeout(() => window.onContacts(o.denied ? null : o.contacts || []), 10); },
+      pickContact: () => { log('pick'); setTimeout(() => window.onContactPicked('من المنتقي', '0795555555'), 10); },
+      sendSms: (...a) => log('sms', ...a),
+      openChat: (...a) => log('chat', ...a),
+      sendToWhatsApp: (name, type, data, phone, app) => log('file', name, type, data.length, phone, app),
+    };
+  }, opts);
+  await page.reload();
+}
+const calls = (page) => page.evaluate(() => window.calls);
+
+test('lists: section, person, bill then payment counts once, both directions, cash stays cash', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const month = await page.evaluate(() => new Date().toISOString().slice(0, 7));
+  await setSalary(page, '1000', true);
+  await newList(page, 'البيت');
+  await addSection(page, 'السوبرماركت');
+  await page.click('#proj-people .sec');
+  assert.strictEqual(await shown(page), 'section');
+  await addPerson(page, '#sec-add-person', 'أبو علي', '0791234567');
+  await page.click('#sec-people .mem');
+  assert.match(await text(page, '#mb-where'), /البيت › السوبرماركت/);
+  assert.deepStrictEqual(await page.locator('#mb-actions button').allTextContents(), ['له عليّ', 'دفعت له']);
+  await addDue(page, 'theirs', '100', 'فاتورة');
+  await expectAmount(page, '#mb-balance', '100.000');
+  assert.strictEqual(await text(page, '#sum-remaining').then((t) => amounts(t)[0]), '1,000.000', 'a due is not cash');
+  await addPayment(page, 'paid', '60');
+  assert.strictEqual(await shown(page), 'member');
+  await expectAmount(page, '#mb-balance', '40.000');
+  assert.match(await text(page, '#mb-balance'), /باقي له/);
+  assert.strictEqual(await page.locator('#mb-log .log').count(), 2);
+  const state = await stored(page);
+  assert.strictEqual(state.version, 5);
+  assert.strictEqual(state.moves[0].mem, state.members[0].id);
+  assert.strictEqual(state.moves[0].cat, state.cats[0].id);
+  assert.ok(await fits(page), 'member page fits 360px');
+  // الرجوع: الشخص ← القسم ← القائمة ← القوائم
+  await page.evaluate(() => window.appBack());
+  assert.strictEqual(await shown(page), 'section');
+  await expectAmount(page, '#sec-roll', '100.000', 'cost is the larger of due and paid');
+  await page.evaluate(() => window.appBack());
+  assert.strictEqual(await shown(page), 'cat');
+  await expectAmount(page, '#cat-expense', '60.000', 'cash spent');
+  await expectAmount(page, '#proj-people .roll-top', '100.000', 'cost');
+  assert.ok(await fits(page), 'list page fits 360px');
+  // الاتجاه الآخر
+  await addPerson(page, '#list-add-person', 'سامي');
+  await page.locator('#proj-people .people-card .mem').click();
+  await page.click('#mb-more');
+  await addDue(page, 'mine', '30');
+  assert.match(await text(page, '#mb-balance'), /باقي لي عنده/);
+  assert.deepStrictEqual(await page.locator('#mb-actions button').allTextContents(), ['لي عليه', 'قبضت منه']);
+  await addPayment(page, 'got', '30');
+  assert.match(await text(page, '#mb-balance'), /مسدد/);
+  await reveal(page.locator('#sum-remaining'));
+  await expectAmount(page, '#sum-remaining', '970.000', `salary - paid + received in ${month}`);
+});
+
+test('lists: the add screen offers the sections and people of the chosen list; general debts stay and net together', async (page) => {
+  await newList(page, 'العرس');
+  await addSection(page, 'الأكل');
+  await page.click('#proj-people .sec');
+  await addPerson(page, '#sec-add-person', 'مطعم القدس');
+  await reveal(page.locator('#entries'));
+  await add(page, { type: 'in', person: 'مطعم القدس', amount: '20' });
+  await page.click('#tab-add');
+  assert.ok(!(await page.locator('#mv-who').isVisible()));
+  await page.locator('#mv-projs button', { hasText: 'العرس' }).click();
+  await page.locator('#mv-secs button', { hasText: 'الأكل' }).click();
+  await page.locator('#mv-mems button', { hasText: 'مطعم القدس' }).click();
+  await page.fill('#mv-amount', '15');
+  await page.click('#mv-save');
+  let state = await stored(page);
+  assert.strictEqual(state.moves[0].mem, state.members[0].id);
+  assert.strictEqual(state.entries.length, 1);
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go=people]');
+  const wrap = page.locator('#people .person-row').filter({ hasText: 'مطعم القدس' });
+  assert.match(clean(await wrap.textContent()), /ديون عامة/);
+  // له 20 (دين عام) - دفعت 15 من القائمة = له 5
+  assert.match(clean(await wrap.locator('.net').textContent()), /الصافي: له 5\.000/);
+  await wrap.locator('.memlink').click();
+  assert.strictEqual(await shown(page), 'member');
+  assert.match(await text(page, '#mb-total'), /5\.000/);
+  // تغيير الاسم يشمل الدين العام والقائمة
+  await page.click('#mb-more');
+  page.once('dialog', () => {});
+  await page.evaluate(() => { window.prompt = () => 'مطعم يافا'; });
+  await page.click('#mb-rename');
+  state = await stored(page);
+  assert.deepStrictEqual([state.entries[0].person, state.members[0].name], ['مطعم يافا', 'مطعم يافا']);
+  // إخفاء المبالغ يغطي السجل
+  await page.click('#eye');
+  assert.deepStrictEqual(await page.locator('#mb-log .money').evaluateAll((all) => [...new Set(all.map((e) => getComputedStyle(e).fontSize))]), ['0px']);
+  await page.click('#eye');
+  // حذف الشخص يبقي الدفعة
+  await page.click('#mb-remove');
+  state = await stored(page);
+  assert.strictEqual(state.members, undefined);
+  assert.strictEqual(state.moves.length, 1);
+  assert.strictEqual(state.moves[0].mem, undefined);
+});
+
+test('lists: phone contacts with search and multi-select, asked on first use; same number and same name warn', async (page) => {
+  await android(page, { contacts: [
+    { name: 'خالد', phones: ['0791111111'] },
+    { name: 'محمود', phones: ['079 222 2222', '+962783333333'] },
+    { name: 'ليلى', phones: ['0794444444'] },
+    { name: '<img src=x onerror=alert(1)>', phones: ['abc'] },
+  ] });
+  await newList(page, 'سفرة');
+  await page.click('#list-add-person');
+  await page.click('#pd-contacts');
+  await page.locator('#contacts-dialog[open]').waitFor();
+  assert.match(page.dialogs[0].message, /إذن جهات الاتصال/);
+  assert.strictEqual(await page.locator('#cl-list .contact').count(), 4);
+  assert.strictEqual(await page.locator('#cl-list img').count(), 0);
+  await page.locator('#cl-list .contact').filter({ hasText: 'خالد' }).locator('input').check();
+  await page.fill('#cl-filter', 'محمود');
+  assert.strictEqual(await page.locator('#cl-list .contact').count(), 1);
+  await page.locator('#cl-list input[type=checkbox]').check();
+  await page.locator('#cl-list select').selectOption('962783333333');
+  await page.click('#cl-add');
+  let state = await stored(page);
+  assert.deepStrictEqual(state.members.map((m) => m.name).sort(), ['خالد', 'محمود']);
+  assert.deepStrictEqual(Object.values(state.contacts).map((c) => c.phone).sort(), ['962783333333', '962791111111']);
+  // رقم محفوظ لغيره: استعمال صاحبه
+  await addPerson(page, '#list-add-person', 'أبو محمود', '0783333333');
+  assert.match(page.dialogs[page.dialogs.length - 1].message, /محفوظ باسم «محمود»/);
+  assert.strictEqual((await stored(page)).members.length, 2);
+  // الاسم نفسه برقم آخر: «لا» = لا يُضاف
+  page.confirmAnswer = false;
+  await addPerson(page, '#list-add-person', 'خالد', '0799999999');
+  assert.match(await text(page, '#pd-msg'), /اسماً يميّزه/);
+  page.confirmAnswer = true;
+  await page.click('#pd-cancel');
+  // الإكمال أثناء الكتابة من الهاتف بعد القراءة
+  await page.click('#list-add-person');
+  await page.fill('#pd-name', 'ليل');
+  await page.locator('#pd-suggest button').click();
+  assert.strictEqual(await page.inputValue('#pd-phone'), '+962794444444');
+});
+
+test('lists: contacts permission refused falls back to the one-contact picker', async (page) => {
+  await android(page, { denied: true });
+  await newList(page, 'سفرة');
+  await page.click('#list-add-person');
+  await page.click('#pd-contacts');
+  await page.waitForFunction(() => document.querySelector('#pd-name').value === 'من المنتقي');
+  assert.deepStrictEqual((await calls(page)).map((c) => c[0]), ['read', 'pick']);
+  await page.click('#person-form button[type=submit]');
+  assert.strictEqual((await stored(page)).members[0].name, 'من المنتقي');
+});
+
+test('lists: sending a statement by the saved channel and format holds only that person', async (page) => {
+  await android(page, {});
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'خالد', '0791111111');
+  await addPerson(page, '#list-add-person', 'سرّي', '0792222222');
+  await page.locator('#proj-people .mem').filter({ hasText: 'سرّي' }).click();
+  await addDue(page, 'theirs', '777', 'ملاحظة سرية');
+  await page.click('#mb-back');
+  await page.locator('#proj-people .mem').filter({ hasText: 'خالد' }).click();
+  await addDue(page, 'theirs', '50', 'ملاحظة خاصة');
+  // أول مرة يفتح الاختيار
+  await page.click('#mb-send');
+  await page.locator('#send-dialog[open]').waitFor();
+  await page.locator('#send-form .pills label', { hasText: 'رسالة نصية' }).click();
+  assert.ok(await page.locator('input[name=fmt][value=pdf]').isDisabled());
+  const preview = await text(page, '#send-preview');
+  assert.match(preview, /خالد/);
+  assert.match(preview, /50\.000/);
+  assert.ok(!/سرّي|777|ملاحظة/.test(preview), preview);
+  await page.click('#send-form button[type=submit]');
+  let log = await calls(page);
+  assert.strictEqual(log[0][0], 'sms');
+  assert.strictEqual(log[0][1], '962791111111');
+  assert.ok(log[0][2].length <= 300 && /لك عندي 50\.000/.test(clean(log[0][2])) && !/سرّي|777/.test(log[0][2]));
+  await page.click('#send-cancel');
+  // الزر الواحد يرسل مباشرة بالمحفوظ
+  await page.click('#mb-send');
+  assert.strictEqual((await calls(page)).length, 2);
+  // «تغيير»: واتساب أعمال و PDF
+  await page.click('#mb-change');
+  await page.locator('#send-form .pills label', { hasText: 'واتساب الأعمال' }).click();
+  await page.locator('#send-form .pills label', { hasText: 'PDF' }).click();
+  await page.click('#send-form button[type=submit]');
+  log = await calls(page);
+  assert.deepStrictEqual([log[2][0], log[2][2], log[2][4], log[2][5]], ['file', 'application/pdf', '962791111111', 'wab']);
+  assert.ok(log[2][3] > 1000);
+  await page.locator('#send-form .pills label', { hasText: 'صورة' }).click();
+  await page.click('#send-form button[type=submit]');
+  assert.strictEqual((await calls(page))[3][2], 'image/png');
+  await page.locator('#send-form .pills label', { hasText: /^نص$/ }).click();
+  await page.click('#send-form button[type=submit]');
+  log = await calls(page);
+  assert.deepStrictEqual([log[4][0], log[4][1], log[4][2]], ['chat', '962791111111', 'wab']);
+  assert.deepStrictEqual((await stored(page)).contacts['خالد'], { name: 'خالد', phone: '962791111111', app: 'wab', fmt: 'txt' });
+});
+
+test('lists: deleting a section or the list keeps the records', async (page) => {
+  await newList(page, 'المحل');
+  await addSection(page, 'الموردين');
+  await page.click('#proj-people .sec');
+  await addPerson(page, '#sec-add-person', 'مورد');
+  await page.click('#sec-add-expense');
+  await page.fill('#mv-amount', '9');
+  await page.click('#mv-save');
+  await page.click('#sec-people .mem');
+  await addDue(page, 'theirs', '5');
+  await page.click('#mb-back');
+  await page.click('#sec-delete');
+  assert.strictEqual(await shown(page), 'cat');
+  let state = await stored(page);
+  assert.strictEqual(state.sections, undefined);
+  assert.strictEqual(state.members[0].sec, undefined);
+  assert.strictEqual(state.moves[0].sec, undefined);
+  await page.click('#cat-edit-box > summary');
+  await page.click('#e-delete');
+  state = await stored(page);
+  assert.strictEqual(state.moves.length, 1);
+  assert.strictEqual(state.dues.length, 1);
+  assert.strictEqual(state.members[0].proj, undefined);
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go=people]');
+  await page.locator('#people .memlink').click();
+  assert.match(await text(page, '#mb-where'), /قائمة محذوفة/);
 });
 
 // ---------- runner ----------

@@ -464,3 +464,53 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 .custom-actions .btn{flex:1}
 .btn.wide{width:100%;margin-top:8px}
 #custom-tile{display:block;margin:6px 0}
+
+/* القوائم: الأقسام والأشخاص وسجلاتهم */
+.cap,small.split{display:block;color:var(--mut);font-size:13px}
+.roll-top{margin:6px 0 0;text-align:center}
+.roll{display:block;color:var(--mut);font-size:13px}
+.proj.sec b .count{align-self:center}
+.people-card{padding-top:4px;padding-bottom:4px}
+.people-card:empty{display:none}
+.people-card>.person:first-of-type{border-top:0}
+.people-card .empty{margin:10px 0}
+.hint-in{color:var(--mut);font-size:12px}
+.list-add{margin-top:10px;justify-content:center}
+.list-add .link{min-height:44px}
+#mb-more{display:block;margin:4px auto;min-height:44px}
+#mb-other-box .row{margin-bottom:8px}
+.mb-top{text-align:center}
+.mb-top h2{margin:0;font-size:22px}
+.mb-top .hint{margin:0 0 6px}
+#mb-balance .bals{align-items:center}
+#mb-balance .bal{font-size:24px;font-weight:700}
+.mb-sums{margin-top:6px;font-size:13px;color:var(--mut)}
+.mb-sums .line{flex-wrap:wrap;justify-content:center;column-gap:14px}
+#mb-total:empty{display:none}
+.send-row .btn .i{vertical-align:-4px}
+#mb-phone{margin:6px 0 0;text-align:center}
+.move.log .sum-side{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.move.log .sum-side .running .bal{font-size:12px}
+.links{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;width:100%}
+.memlink{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:start;background:var(--bg);border:1px solid var(--line);padding:4px 10px;font-size:13px}
+.memlink bdi{min-width:0}
+#people .person-row .links,#people .person-row .split,#people .person-row .net{grid-column:1/-1}
+.net{margin:6px 0 0;font-weight:700;font-size:14px;text-align:center}
+#person-summary .links{margin-top:8px}
+#mv-who .chips{margin-top:2px}
+.pills{border:0;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.pills legend{float:right;width:100%;font-size:14px;color:var(--mut);padding:0;margin-bottom:4px}
+.pills label{margin:0;position:relative}
+.pills input{position:absolute;opacity:0;width:100%;height:100%;margin:0;top:0;right:0}
+.pills span{display:flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;font-size:13px;font-weight:700;color:var(--ink)}
+.pills input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
+.pills input:disabled+span{opacity:.4}
+.pills input:focus-visible+span{outline:3px solid #f59e0b;outline-offset:2px}
+#send-preview{max-height:160px;overflow:auto;font-size:13px}
+#send-length:empty{display:none}
+.contact{border-top:1px solid var(--line);padding:4px 0}
+.contact .check{margin:0}
+.contact .who{display:flex;flex-direction:column;min-width:0}
+.contact .who small{color:var(--mut)}
+.contact select{margin-top:4px}
+.extra summary{min-height:44px;cursor:pointer;font-size:14px;color:var(--acc)}

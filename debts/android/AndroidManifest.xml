@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.qs710.debts">
     <!-- ليعرف WebView حالة الاتصال (navigator.onLine) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- الإنترنت للمزامنة فقط. لا صلاحية جهات اتصال: المنتقي يعطينا الجهة المختارة وحدها -->
+    <!-- الإنترنت للمزامنة فقط -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- لتثبيت تحديث التطبيق من داخله؛ أندرويد يسأل المستخدم ويشترط نفس مفتاح التوقيع -->
@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="28" />
     <!-- رسائل البنك: تُقرأ عند ضغط المستخدم فقط وتبقى على الهاتف -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- اختيار أشخاص القوائم من الهاتف: تُطلب عند أول استعمال؛ الرفض يبقي منتقي الجهة الواحدة والكتابة -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <application android:label="صافي" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:supportsRtl="true" android:theme="@style/App">
         <activity android:name=".AppActivity" android:exported="true" android:launchMode="singleTask"

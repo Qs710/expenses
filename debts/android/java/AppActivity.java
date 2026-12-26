@@ -49,7 +49,8 @@ import java.util.concurrent.Executors;
 public class AppActivity extends Activity {
     // أصل وهمي ثابت: يبقى التخزين نفسه بين التحديثات، ولا يخرج أي طلب له إلى الشبكة
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4, REQ_SMS = 5;
+    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4, REQ_SMS = 5, REQ_CONTACTS = 6;
+    private static final int MAX_CONTACTS = 5000, MAX_PHONES = 10, MAX_TEXT = 4000, MAX_FILE = 30 * 1024 * 1024;
     private String shortcut; // مصروف/دخل من ودجت أو اختصار، ينتظر تحميل الصفحة
     private int smsDays = 31;
     // خيط واحد: الكتابات تصل للملف بترتيبها
@@ -304,9 +305,51 @@ public class AppActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int req, String[] permissions, int[] results) {
-        if (req != REQ_SMS) return;
-        if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) loadSms();
-        else sendSms("null");
+        boolean ok = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_SMS) {
+            if (ok) loadSms();
+            else sendSms("null");
+        } else if (req == REQ_CONTACTS) {
+            if (ok) loadContacts();
+            else sendContacts("null");
+        }
+    }
+
+    private boolean contactsAllowed() {
+        return checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void sendContacts(String json) {
+        runOnUiThread(() -> web.evaluateJavascript("window.onContacts && window.onContacts(" + json + ")", null));
+    }
+
+    // الأسماء والأرقام فقط، تُعطى للصفحة لتختار منها؛ لا تُحفظ هنا ولا تُرسل
+    private void loadContacts() {
+        new Thread(() -> {
+            java.util.LinkedHashMap<Long, JSONObject> found = new java.util.LinkedHashMap<>();
+            String[] columns = { ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER };
+            try (Cursor c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, columns, null, null,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC")) {
+                while (c != null && c.moveToNext()) {
+                    String name = c.getString(1), number = c.getString(2);
+                    if (name == null || number == null || number.length() > 40) continue;
+                    JSONObject item = found.get(c.getLong(0));
+                    if (item == null) {
+                        if (found.size() >= MAX_CONTACTS) continue;
+                        item = new JSONObject().put("name", name.length() > 200 ? name.substring(0, 200) : name)
+                            .put("phones", new org.json.JSONArray());
+                        found.put(c.getLong(0), item);
+                    }
+                    org.json.JSONArray phones = item.getJSONArray("phones");
+                    if (phones.length() < MAX_PHONES) phones.put(number);
+                }
+            } catch (Exception e) {
+                sendContacts("null");
+                return;
+            }
+            sendContacts(new org.json.JSONArray(found.values()).toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"));
+        }).start();
     }
 
     private Intent pendingInstall;
@@ -728,8 +771,29 @@ public class AppActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public boolean contactsGranted() {
+            return contactsAllowed();
+        }
+
+        // الإذن يُطلب عند أول استعمال فقط؛ الصفحة تشرح السبب قبل ذلك
+        @JavascriptInterface public void readContacts() {
+            runOnUiThread(() -> {
+                if (contactsAllowed()) loadContacts();
+                else requestPermissions(new String[] { android.Manifest.permission.READ_CONTACTS }, REQ_CONTACTS);
+            });
+        }
+
+        // يفتح تطبيق الرسائل بنص جاهز؛ الإرسال بضغطة المستخدم هناك (لا صلاحية SEND_SMS)
+        @JavascriptInterface public void sendSms(String phone, String text) {
+            if (phone == null || !phone.matches("[1-9]\\d{7,14}") || text == null || text.length() > MAX_TEXT) return;
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:+" + phone)).putExtra("sms_body", text);
+                if (!start(i)) toast("لا يوجد تطبيق رسائل");
+            });
+        }
+
         @JavascriptInterface public void openChat(String phone, String app, String text) {
-            if (!phone.matches("[1-9]\\d{7,14}")) return;
+            if (phone == null || !phone.matches("[1-9]\\d{7,14}") || text == null || text.length() > MAX_TEXT) return;
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + "?text=" + Uri.encode(text)));
                 if (!start(new Intent(i).setPackage(pkg(app)))) {
@@ -740,7 +804,14 @@ public class AppActivity extends Activity {
         }
 
         @JavascriptInterface public void sendToWhatsApp(String name, String type, String base64, String phone, String app) {
-            final byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            if (name == null || phone == null || base64 == null || base64.length() > MAX_FILE
+                    || !("application/pdf".equals(type) || "image/png".equals(type))) return;
+            final byte[] bytes;
+            try {
+                bytes = Base64.decode(base64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
             runOnUiThread(() -> {
                 try {
                     Intent i = sendIntent(cacheFile(name, bytes), type);

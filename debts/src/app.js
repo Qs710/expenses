@@ -281,13 +281,31 @@
   }
 
   var peopleFilter = 'all';
+  // الموجب «له عليّ» في الديون العامة والقوائم معاً
+  function sidesOf(net) {
+    return Object.keys(net).map(function (cur) { return net[cur] < 0 ? 'owed' : net[cur] > 0 ? 'iowe' : ''; }).join(' ');
+  }
+  function netNode(p) {
+    var node = el('p', 'net'), keys = Object.keys(p.net).filter(function (k) { return p.net[k]; });
+    node.append('الصافي: ');
+    if (!keys.length) node.append('مسدد');
+    keys.forEach(function (k, i) {
+      if (i) node.append(' · ');
+      node.append(p.net[k] > 0 ? 'له ' : 'لي عنده ', num(Math.abs(p.net[k]), p.net[k] > 0 ? 'owe-t' : 'owed-t'), k === 'JOD' ? '' : ' ' + L.CURRENCIES[k]);
+    });
+    return node;
+  }
   function renderPeople() {
     var list = L.personBalances(state);
+    // من له سجل في القوائم: روابط تحت صفه، ومن لا ديون عامة له صف وحده
+    var inLists = new Map();
+    L.people(state).forEach(function (p) { if (p.members.length) inLists.set(p.key, p); });
+    var listOnly = Array.from(inLists.values()).filter(function (p) { return !p.general; });
     var box = $('people');
     var options = $('people-list');
     box.replaceChildren();
     options.replaceChildren();
-    if (!list.length) box.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
+    if (!list.length && !listOnly.length) box.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
     var pref = prefs(), days = {}, last = {};
     list.forEach(function (p) { days[p.key] = L.overdueDays(state, p.key, today()); });
     state.entries.forEach(function (e) {
@@ -329,6 +347,12 @@
       var wrap = el('div', 'person-row');
       wrap.dataset.side = L.currenciesOf(p).map(function (x) { return x[1].balance < 0 ? 'owed' : x[1].balance > 0 ? 'iowe' : ''; }).join(' ');
       wrap.append(row, wa, pay);
+      var linked = inLists.get(p.key);
+      if (linked) {
+        var net = netNode(linked);
+        wrap.dataset.side = sidesOf(linked.net);
+        wrap.append(el('small', 'split', 'ديون عامة أعلاه، وقوائمه:'), lists.memberLinks(linked), net);
+      }
       box.append(wrap);
       if (n < 5) {
         var mini = el('button', 'person');
@@ -345,6 +369,24 @@
       options.append(opt);
     });
     if (!list.length) short.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
+    listOnly.sort(function (a, b) { return a.person.localeCompare(b.person, 'ar'); }).forEach(function (p) {
+      var row = el('button', 'person');
+      row.type = 'button';
+      row.dataset.person = p.person;
+      row.dataset.initial = Array.from(p.person)[0];
+      var who = el('span', 'who');
+      who.append(el('bdi', 'name', p.person), el('span', 'count', 'في القوائم'));
+      row.append(who);
+      row.addEventListener('click', function () { lists.openMember(p.members[0].id); });
+      var wrap = el('div', 'person-row list-only');
+      wrap.dataset.side = sidesOf(p.net);
+      wrap.append(row, lists.memberLinks(p));
+      if (p.members.length > 1) wrap.append(netNode(p));
+      box.append(wrap);
+      var opt = el('option');
+      opt.value = p.person;
+      options.append(opt);
+    });
     var foot = $('acc-totals');
     foot.replaceChildren();
     // الدينار ظاهر في البطاقتين؛ الأسطر هنا للعملات الأخرى
@@ -355,8 +397,8 @@
       foot.append(line);
     });
     foot.hidden = !foot.childElementCount;
-    $('first-hint').hidden = !!list.length;
-    $('acc-search').hidden = list.length < 6;
+    $('first-hint').hidden = !!(list.length || listOnly.length);
+    $('acc-search').hidden = list.length + listOnly.length < 6;
     filterAccounts();
   }
 
@@ -380,6 +422,8 @@
       totalsLine.append(line);
     });
     $('person-summary').replaceChildren(el('bdi', 'name', p.person), balancesNode(p), totalsLine);
+    var linked = L.people(state).filter(function (x) { return x.key === p.key && x.members.length; })[0];
+    if (linked) $('person-summary').append(lists.memberLinks(linked), netNode(linked));
     renderAccActions(p);
     return p;
   }
@@ -470,6 +514,7 @@
     renderRecurring();
     renderBackupKey();
     book.render();
+    lists.render();
     var last = '', copies = 0;
     try { last = localStorage.getItem(LAST_BACKUP); copies = damagedCopies().length; } catch (e) { /* لا تخزين */ }
     $('last-backup').textContent = last ? 'آخر نسخة احتياطية: ' + last : 'لم تحفظ نسخة احتياطية بعد.';
@@ -1084,6 +1129,7 @@
     refill($('salary-input'));
     refill($('f-amount'));
     book.refill();
+    lists.refill();
     render();
   });
   window.onLockChange = function () { book.pushWidget(); };
@@ -1808,25 +1854,31 @@
     if (unsaved) { waMsg('wa-send-msg', unsaved, true); return; }
     var data = build(decorate(waStatement()));
     if (!data) { waMsg('wa-send-msg', 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
-    var name = statementName(p.person, ext);
+    var c = L.contactFor(state, p.person);
+    var linked = $('wa-chat').hasAttribute('href');
+    deliver(statementName(p.person, ext), type, data, c ? c.phone : '', c ? c.app : 'wa', p.person,
+      function (text, isError) { waMsg('wa-send-msg', text, isError); },
+      linked ? function () { $('wa-chat').click(); } : null);
+  }
+
+  // openChat: زر محادثته على الصفحة، إن وُجد
+  function deliver(name, type, data, phone, app, person, say, openChat) {
     if (A) {
-      var c = L.contactFor(state, p.person);
-      A.sendToWhatsApp(name, type, toBase64(data), c ? c.phone : '', c ? c.app : 'wa');
-      waMsg('wa-send-msg', c ? 'افتح واتساب وتأكد أن المحادثة لـ«' + p.person + '» قبل الإرسال.'
-        : 'اختر واتساب ثم محادثة «' + p.person + '» نفسه.');
+      A.sendToWhatsApp(name, type, toBase64(data), phone, app);
+      say(phone ? 'افتح واتساب وتأكد أن المحادثة لـ«' + person + '» قبل الإرسال.'
+        : 'اختر واتساب ثم محادثة «' + person + '» نفسه.');
       return;
     }
     var file;
     try { file = new File([data], name, { type: type }); } catch (e) { file = null; }
-    var fallback = function (openChat) {
+    var fallback = function (open) {
       download(name, data, type);
-      var linked = $('wa-chat').hasAttribute('href');
-      if (openChat && linked) $('wa-chat').click();
-      waMsg('wa-send-msg', 'المشاركة المباشرة غير متاحة لهذا الملف هنا، فنزّلناه باسم ' + name + '. ' +
-        (linked ? 'افتح محادثته (الزر أعلاه) وأرفقه من 📎.' : 'أرفقه من داخل المحادثة من 📎.'));
+      if (open && openChat) openChat();
+      say('المشاركة المباشرة غير متاحة لهذا الملف هنا، فنزّلناه باسم ' + name + '. ' +
+        (openChat ? 'افتح محادثته (الزر أعلاه) وأرفقه من 📎.' : 'أرفقه من داخل المحادثة من 📎.'));
     };
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      waMsg('wa-send-msg', 'في قائمة المشاركة اختر واتساب ثم محادثة «' + p.person + '» نفسه.');
+      say('في قائمة المشاركة اختر واتساب ثم محادثة «' + person + '» نفسه.');
       navigator.share({ files: [file] }).catch(function (e) {
         // انتهت «ضغطة المستخدم» هنا، فلا نفتح نافذة من تلقاء أنفسنا
         if (e.name !== 'AbortError') fallback(false);
@@ -2261,7 +2313,7 @@
     else history.back();
   });
   // أي تبويب يضيء لكل شاشة
-  var TAB_OF = { people: 'people', entries: 'people', projects: 'projects', reports: 'reports', home: 'home' };
+  var TAB_OF = { people: 'people', entries: 'people', projects: 'projects', section: 'projects', member: 'projects', reports: 'reports', home: 'home' };
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا
@@ -2303,10 +2355,11 @@
   window.appBack = function () {
     if (window.Lock && window.Lock.locked()) return false; // لا شيء يُغلق والتطبيق مقفل
     // نافذة اختيار جهة الاتصال تفتح فوق نافذة واتساب، فتُغلق أولاً
-    var dialog = document.querySelector('#pick-dialog[open]') || document.querySelector('dialog[open]');
+    var dialog = document.querySelector('#pick-dialog[open], #contacts-dialog[open]') || document.querySelector('dialog[open]');
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
     else if (view === 'cat') go(book.parent());
+    else if (view === 'section' || view === 'member') lists.back();
     else if (view === 'custom') go('settings');
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
     else if (view === 'entries' && selected) { selected = null; renderEntries(); go('people'); }
@@ -2318,7 +2371,21 @@
 
   var custom = window.Custom({ A: A, $: $, go: go });
 
+  var lists = window.Lists({
+    L: L, X: X, A: A, C: C, $: $, el: el, num: num, ltr: ltr, today: today,
+    state: function () { return state; },
+    view: function () { return view; },
+    sync: sync, save: save, render: render, go: go, masked: masked, guard: guard,
+    fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill, confirmThousands: confirmThousands,
+    decorate: decorate, statementName: statementName,
+    sendFile: function (name, type, data, phone, app, person, say) { deliver(name, type, data, phone, app, person, say, null); },
+    add: function (k, o) { book.add(k, o); guard(); },
+    openList: function (id) { book.openCat(id); },
+    currentList: function () { return book.current(); },
+    moveRow: function (m, id) { return book.listRow(m, id); }
+  });
   var book = window.Book({
+    renderList: function (id) { lists.renderList(id); },
     L: L, X: X, A: A, $: $, el: el, num: num, today: today,
     state: function () { return state; },
     month: function () { return month; },
@@ -2332,7 +2399,7 @@
   });
   $('tab-add').addEventListener('click', function () {
     sync();
-    // من صفحة مشروع تُفتح الإضافة على المشروع نفسه
+    // من صفحة قائمة تُفتح الإضافة على القائمة نفسها
     book.add('expense', view === 'cat' ? { cat: book.current() } : {});
     guard();
   });

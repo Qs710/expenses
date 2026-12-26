@@ -82,6 +82,62 @@
     };
   }
 
+  /* ---------- كشف شخص من القوائم (وديونه العامة عند «الكل») ---------- */
+  // الصياغة من طرف المستلم. بيانات هذا الشخص وحده: لا ميزانية القائمة ولا غيره
+  var LOG_TYPES = { theirs: 'مستحق لك', paid: 'دفعة مني لك', mine: 'مستحق عليك', got: 'دفعة منك لي', 'in': 'حوالة منك لي', out: 'حوالة مني لك' };
+  function side(balance, cur) {
+    if (!balance) return 'مسدد';
+    return (balance > 0 ? 'لك عندي ' : 'عليك لي ') + L.formatAmount(Math.abs(balance)) + ' ' + L.CURRENCIES[cur];
+  }
+  function personStatement(state, key, opts) {
+    var o = opts || {};
+    var all = L.personRows(state, key, { proj: o.proj, general: o.general });
+    if (!all.length) return null;
+    var person = L.people(state).filter(function (p) { return p.key === key; })[0];
+    var from = o.from || '';
+    var shown = all.filter(function (r) { return r.date >= from; });
+    var before = {}, last = {};
+    all.forEach(function (r) {
+      if (r.date < from) before[r.cur] = r.after;
+      last[r.cur] = r.after;
+    });
+    var owing = Object.keys(last).filter(function (cur) { return last[cur]; }).map(function (cur) { return side(last[cur], cur); });
+    var lists = [];
+    var where = function (r) { return [r.list, r.section].filter(Boolean).join(' › '); };
+    all.forEach(function (r) { var w = where(r); if (w && lists.indexOf(w) === -1) lists.push(w); });
+    return {
+      kind: 'log',
+      title: 'كشف حساب: ' + person.person,
+      // اسم القائمة والقسم يظهر مرة واحدة إن كان واحداً
+      where: lists.join('، '),
+      asOf: o.asOf || '',
+      from: from,
+      balanceText: owing.join('، و') || 'الحساب مسدد بالكامل',
+      opening: Object.keys(before).filter(function (cur) { return before[cur]; }).map(function (cur) { return side(before[cur], cur); }),
+      rows: shown.map(function (r) {
+        var parts = [LOG_TYPES[r.type]];
+        if (lists.length > 1 && where(r)) parts.push(where(r));
+        if (o.notes && r.note) parts.push(r.note);
+        return { date: r.date, type: parts.join(' — '), amount: r.amount, cur: r.cur, after: r.after };
+      })
+    };
+  }
+  // نص للواتساب أو الرسالة: العنوان والرصيد دائماً، ثم أحدث الحركات ما دام الطول يسمح
+  function logText(s, max) {
+    var head = [s.title, s.where, asOfText(s), 'الرصيد: ' + s.balanceText].filter(Boolean);
+    var rows = s.rows.map(function (r) {
+      return '\u2066' + r.date + '\u2069 ' + r.type + ': ' + L.formatAmount(r.amount) + (r.cur === 'JOD' ? '' : ' ' + L.CURRENCIES[r.cur]);
+    });
+    var shown = [], length = head.join('\n').length + 30;
+    for (var i = rows.length - 1; i >= 0 && length + rows[i].length + 1 <= max; i--) {
+      shown.unshift(rows[i]);
+      length += rows[i].length + 1;
+    }
+    var left = rows.length - shown.length;
+    if (left) shown.unshift('(وحركات أقدم: ' + left + ')');
+    return L.cut(head.concat(shown).join('\n'), max);
+  }
+
   function asOfText(s) { return s.asOf ? 'حتى تاريخ \u2066' + s.asOf + '\u2069' : ''; }
 
   function statementText(s) {
@@ -240,6 +296,23 @@
     };
     if (r.head) row([[r.head, W - M, W - 2 * M]], 'head');
     row([[r.title, W - M, W - 2 * M]], 'title');
+    if (r.kind === 'log') {
+      if (r.where) row([[r.where, W - M, W - 2 * M]]);
+      if (r.asOf) row([[asOfText(r), W - M, W - 2 * M]]);
+      row([[r.balanceText, W - M, W - 2 * M]], 'head');
+      if (r.from) row([['من تاريخ \u2066' + r.from + '\u2069' + (r.opening.length ? ' — رصيد سابق: ' + r.opening.join('، و') : ''), W - M, W - 2 * M]]);
+      var logCols = function (e) { return [[e[0], W - M, 170, e[4]], [e[1], 990, 440], [e[2], 530, 190, e[4]], [e[3], 310, 250]]; };
+      row(logCols(['التاريخ', 'البيان', 'المبلغ', 'الرصيد بعدها']), 'bold');
+      r.rows.forEach(function (e) {
+        var after = !e.after ? 'مسدد' : (e.after > 0 ? 'لك ' : 'عليك ') + money(Math.abs(e.after));
+        row(logCols([e.date, e.type + (e.cur === 'JOD' ? '' : ' (' + L.CURRENCIES[e.cur] + ')'), money(e.amount), after, true]).map(function (cell, i) {
+          return i === 3 ? cell.slice(0, 3) : cell;
+        }));
+      });
+      if (!r.rows.length) row([['لا حركات في هذه الفترة.', W - M, 600]]);
+      row([['المجموع: ' + r.balanceText, W - M, W - 2 * M]], 'bold');
+      return foot();
+    }
     if (r.kind === 'statement') {
       if (r.asOf) row([[asOfText(r), W - M, W - 2 * M]]);
       row([[r.balanceText, W - M, W - 2 * M]], 'head');
@@ -374,6 +447,8 @@
     wrap: wrap,
     statement: statement,
     statementText: statementText,
+    personStatement: personStatement,
+    logText: logText,
     xlsx: xlsx,
     pdf: function (pages) { return pdf(pages); },
     reportPdf: function (r) { return pdf(pdfPages(r)); },

@@ -672,9 +672,9 @@
   /* ---------- الفئات والمصاريف والدخل ---------- */
   var MAX_CATS = 300, MAX_MOVES = 50000;
   // القيم المحجوزة. أي نص آخر هو نوع كتبه المستخدم
-  var GROUPS = { project: 'المشاريع', merchant: 'التجار', general: 'مصاريف ودخل عام' };
+  var GROUPS = { project: 'القوائم', merchant: 'التجار', general: 'مصاريف ودخل عام' };
   var MAX_GROUP = 40;
-  var GROUP_WORDS = { project: ['مشروع', 'مشاريع', 'المشاريع'], merchant: ['تاجر', 'تجار', 'التجار'], general: ['عام', 'مصاريف ودخل عام'] };
+  var GROUP_WORDS = { project: ['قائمة', 'قوائم', 'القوائم', 'مشروع', 'مشاريع', 'المشاريع'], merchant: ['تاجر', 'تجار', 'التجار'], general: ['عام', 'مصاريف ودخل عام'] };
   function groupLabel(g) { return has(GROUPS, g) ? GROUPS[g] : g; }
   // ما يكتبه المستخدم ← قيمة محفوظة: «تاجر» = merchant، وغير المعروف يبقى نصه
   function groupValue(text) {
@@ -709,7 +709,7 @@
     if (c.name.length > MAX_PERSON) return 'الاسم طويل جداً';
     if (!has(GROUPS, c.group) && (!nameKey(c.group) || normalizeName(c.group) !== c.group || c.group.length > MAX_GROUP)) return 'نوع الفئة غير صحيح';
     if (c.budget !== undefined && !(Number.isInteger(c.budget) && c.budget > 0 && c.budget <= MAX_FILS)) return 'الميزانية غير صحيحة';
-    if (c.contract !== undefined && !(Number.isInteger(c.contract) && c.contract > 0 && c.contract <= MAX_FILS)) return 'قيمة العقد غير صحيحة';
+    if (c.contract !== undefined && !(Number.isInteger(c.contract) && c.contract > 0 && c.contract <= MAX_FILS)) return 'المبلغ المتوقع غير صحيح';
     if (c.flow !== undefined && !has(KINDS, c.flow)) return 'اختر مصروف أو دخل';
     if (c.color !== undefined && CAT_COLORS.indexOf(c.color) === -1) return 'اللون غير صحيح';
     return null;
@@ -747,7 +747,7 @@
     var f = input || {}, list = state.cats || [];
     var old = list.filter(function (c) { return c.id === f.id; })[0];
     if (!old && list.length >= MAX_CATS) return fail(state, 'وصلت للحد الأقصى من الفئات');
-    var money = {}, labels = { budget: 'الميزانية غير صحيحة', contract: 'قيمة العقد غير صحيحة' };
+    var money = {}, labels = { budget: 'الميزانية غير صحيحة', contract: 'المبلغ المتوقع غير صحيح' };
     for (var k in labels) {
       // حقل غير مرسل = يبقى كما هو؛ فارغ أو صفر = بدون
       if (f[k] === undefined) money[k] = old && old[k];

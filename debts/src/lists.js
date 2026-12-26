@@ -1,0 +1,783 @@
+/* واجهة القوائم: الأقسام والأشخاص وسجل كل شخص وإرسال كشفه (docs/design-lists.md). المنطق في ledger.js */
+window.Lists = function (c) {
+  'use strict';
+  var L = c.L, X = c.X, A = c.A, C = c.C, $ = c.$, el = c.el, num = c.num;
+
+  var listId = null;   // قائمة شاشة القسم
+  var secId = null;    // القسم المفتوح
+  var memId = null;    // سجل الشخص المفتوح
+  var more = false;    // «المزيد» في سجل الشخص
+
+  var MAX_SHOWN = 100, MAX_PHONE_CONTACTS = 5000;
+  var SMS_MAX = 300, TEXT_MAX = 2000;
+  var TYPES = { theirs: 'له عليّ', paid: 'دفعت له', mine: 'لي عليه', got: 'قبضت منه' };
+
+  function list(key) { return c.state()[key] || []; }
+  function byId(key, id) { return list(key).filter(function (x) { return x.id === id; })[0]; }
+  function cat(id) { return byId('cats', id); }
+  function button(cls, text, fn, label) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function empty(box, text) { box.append(el('p', 'empty', text)); }
+  function apply(res) {
+    if (!res.ok) return res.error;
+    var err = c.save(res.state);
+    if (!err) c.render();
+    return err;
+  }
+  function changed(state) { return apply({ ok: true, state: state }); }
+  function say(id, text, isError) {
+    $(id).textContent = text || '';
+    $(id).classList.toggle('error', !!isError);
+  }
+
+  // «باقي له 40.000» / «باقي لي عنده» / «مسدد»
+  function balanceNode(balance, cur) {
+    var node = el('span', 'bal ' + (balance > 0 ? 'owe-t' : balance < 0 ? 'owed-t' : 'zero-t'));
+    if (!balance) node.textContent = 'مسدد';
+    else {
+      node.append(balance > 0 ? 'باقي له ' : 'باقي لي عنده ', num(Math.abs(balance)));
+      if (cur && cur !== 'JOD') node.append(' ' + L.CURRENCIES[cur]);
+    }
+    return node;
+  }
+  function balancesNode(cur) {
+    var box = el('span', 'bals');
+    var keys = Object.keys(cur).filter(function (k) { return cur[k].balance; });
+    if (!keys.length) box.append(balanceNode(0));
+    keys.forEach(function (k) { box.append(balanceNode(cur[k].balance, k)); });
+    return box;
+  }
+  function personRow(m, fn) {
+    var row = button('person mem', '', fn);
+    row.dataset.member = m.id;
+    row.dataset.initial = Array.from(m.name)[0];
+    var stats = L.memberStats(c.state(), m.id);
+    var who = el('span', 'who');
+    who.append(el('bdi', 'name', m.name));
+    if (stats.cost) { var s = el('small', 'hint-in'); s.append('الكلفة ', num(stats.cost)); who.append(s); }
+    row.append(who, balancesNode(stats.cur));
+    return row;
+  }
+  function totalsLine(roll) {
+    var line = el('small', 'roll');
+    line.append('الكلفة ', num(roll.cost));
+    if (roll.owe) line.append(' · باقي للناس ', num(roll.owe, 'owe-t'));
+    if (roll.claim) line.append(' · باقي لي ', num(roll.claim, 'owed-t'));
+    Object.keys(roll.foreign).forEach(function (k) {
+      var f = roll.foreign[k];
+      if (f.owe) line.append(' · باقي للناس ', num(f.owe, 'owe-t'), ' ' + L.CURRENCIES[k]);
+      if (f.claim) line.append(' · باقي لي ', num(f.claim, 'owed-t'), ' ' + L.CURRENCIES[k]);
+    });
+    return line;
+  }
+  function peopleCount(n) { return n === 1 ? 'شخص واحد' : n === 2 ? 'شخصان' : n + (n <= 10 ? ' أشخاص' : ' شخصاً'); }
+
+  /* ---------- داخل صفحة القائمة ---------- */
+  function renderList(id) {
+    listId = id;
+    var state = c.state(), box = $('proj-people');
+    var sections = list('sections').filter(function (x) { return x.proj === id; });
+    var members = list('members').filter(function (x) { return x.proj === id; });
+    box.replaceChildren();
+    if (sections.length || members.length) {
+      var roll = L.listRoll(state, id);
+      var top = el('p', 'roll-top');
+      top.append(totalsLine(roll));
+      box.append(top);
+    }
+    sections.forEach(function (s) {
+      var r = L.sectionRoll(state, s.id);
+      var card = button('proj sec', '', function () { openSection(s.id); });
+      card.dataset.section = s.id;
+      var head = el('b');
+      head.append(el('bdi', 'name', s.name), el('span', 'count', peopleCount(r.people)));
+      card.append(head, totalsLine(r));
+      box.append(card);
+    });
+    var loose = members.filter(function (m) { return !m.sec; });
+    if (loose.length) {
+      var wrap = el('div', 'card people-card');
+      if (sections.length) wrap.append(el('small', 'cap', 'بلا قسم'));
+      loose.forEach(function (m) { wrap.append(personRow(m, function () { openMember(m.id); })); });
+      box.append(wrap);
+    }
+  }
+
+  /* ---------- صفحة القسم ---------- */
+  function openSection(id) {
+    var s = byId('sections', id);
+    if (!s) return;
+    secId = id;
+    listId = s.proj;
+    renderSection();
+    c.go('section');
+  }
+  function renderSection() {
+    if (!secId) return;
+    var s = byId('sections', secId);
+    if (!s) {
+      secId = null;
+      if (c.view() === 'section') back();
+      return;
+    }
+    listId = s.proj;
+    var state = c.state(), parent = cat(s.proj);
+    $('sec-back-text').textContent = parent ? parent.name : 'القائمة';
+    $('sec-title').textContent = s.name;
+    $('sec-roll').replaceChildren(totalsLine(L.sectionRoll(state, s.id)));
+    var box = $('sec-people');
+    box.replaceChildren();
+    var members = list('members').filter(function (m) { return m.sec === s.id; });
+    members.forEach(function (m) { box.append(personRow(m, function () { openMember(m.id); })); });
+    if (!members.length) empty(box, 'أضف أشخاصاً أو محلات لهذا القسم.');
+    var loose = list('moves').filter(function (m) { return !m.mem && m.sec === s.id; });
+    var moves = $('sec-moves');
+    moves.replaceChildren();
+    L.movesList(state).filter(function (m) { return !m.mem && m.sec === s.id; }).forEach(function (m) { moves.append(c.moveRow(m, s.proj)); });
+    $('sec-moves-box').hidden = !loose.length;
+  }
+  $('sec-back').addEventListener('click', function () { back(); });
+  $('sec-add-person').addEventListener('click', function () { openPerson(listId, secId); });
+  $('sec-add-expense').addEventListener('click', function () { c.add('expense', { cat: listId, sec: secId }); });
+  $('sec-rename').addEventListener('click', function () { openSecDialog(secId); });
+  $('sec-delete').addEventListener('click', function () {
+    var s = byId('sections', secId);
+    if (!s || !confirm('حذف القسم «' + s.name + '»؟ أشخاصه ومصاريفه تبقى في القائمة بلا قسم.')) return;
+    c.sync();
+    var gone = secId;
+    secId = null;
+    if (changed(L.removeSection(c.state(), gone))) secId = gone;
+    else c.openList(s.proj);
+  });
+
+  /* ---------- اسم القسم ---------- */
+  var secEdit = '';
+  function openSecDialog(id) {
+    var s = id && byId('sections', id);
+    secEdit = s ? s.id : '';
+    $('sd-title').textContent = s ? 'تغيير اسم القسم' : 'قسم جديد';
+    $('sd-name').value = s ? s.name : '';
+    say('sd-msg', '');
+    $('sec-dialog').showModal();
+    c.guard();
+    $('sd-name').focus();
+  }
+  $('list-add-section').addEventListener('click', function () { c.sync(); listId = c.currentList(); openSecDialog(); });
+  $('list-add-person').addEventListener('click', function () { openPerson(c.currentList(), ''); });
+  $('sd-cancel').addEventListener('click', function () { $('sec-dialog').close(); });
+  $('sec-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    c.sync();
+    var res = L.saveSection(c.state(), { id: secEdit || undefined, proj: listId, name: $('sd-name').value });
+    var err = apply(res);
+    if (err) { say('sd-msg', err, true); return; }
+    $('sec-dialog').close();
+  });
+
+  /* ---------- جهات الهاتف ---------- */
+  var cache = null;    // تبقى في الذاكرة فقط
+  var waiting = null;
+  var android = !!(A && A.readContacts && A.contactsGranted);
+  var webPicker = !A && !!(navigator.contacts && navigator.contacts.select);
+
+  // ما يأتي من الهاتف غير موثوق: أطوال وأنواع محدودة
+  function cleanContacts(raw) {
+    var out = [];
+    if (!Array.isArray(raw)) return out;
+    for (var i = 0; i < raw.length && out.length < MAX_PHONE_CONTACTS; i++) {
+      var x = raw[i] || {};
+      var name = typeof x.name === 'string' ? L.cut(L.normalizeName(x.name.replace(/[\u0000-\u001F\u007F]/g, ' ')), 100).trim() : '';
+      if (!L.nameKey(name)) continue;
+      var phones = [];
+      (Array.isArray(x.phones) ? x.phones : []).slice(0, 10).forEach(function (p) {
+        if (typeof p !== 'string' || p.length > 40) return;
+        var n = L.inputPhone(p);
+        if (n && phones.indexOf(n) === -1) phones.push(n);
+      });
+      out.push({ name: name, phones: phones, key: L.nameKey(name) });
+    }
+    return out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+  }
+  window.onContacts = function (json) {
+    var done = waiting;
+    waiting = null;
+    // وصلت والتطبيق مقفل: لا نعرض شيئاً
+    if (window.Lock && window.Lock.locked()) return;
+    var parsed = null;
+    try { parsed = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { parsed = null; }
+    cache = Array.isArray(parsed) ? cleanContacts(parsed) : null;
+    if (done) done(cache);
+  };
+  function loadContacts(done) {
+    waiting = done;
+    A.readContacts();
+  }
+  // منتقي جهة واحدة، لا يحتاج إذناً
+  function pickOne(msgId) {
+    if (!A || !A.pickContact) { say(msgId, 'اكتب الاسم والرقم يدوياً.'); return; }
+    window.onContactPicked = function (name, phone) {
+      if (window.Lock && window.Lock.locked()) return;
+      var one = cleanContacts([{ name: name, phones: [phone] }])[0];
+      if (!one) return;
+      $('pd-name').value = one.name;
+      $('pd-phone').value = one.phones[0] ? '+' + one.phones[0] : '';
+      if (!$('person-dialog').open) $('person-dialog').showModal();
+    };
+    A.pickContact();
+  }
+
+  var chosen = new Map(); // فهرس الجهة -> الرقم المختار
+  var shownContacts = [];
+  function openContacts(contacts) {
+    shownContacts = contacts;
+    chosen = new Map();
+    $('cl-filter').value = '';
+    say('cl-msg', '');
+    drawContacts();
+    $('contacts-dialog').showModal();
+    c.guard();
+  }
+  function drawContacts() {
+    var q = L.nameKey($('cl-filter').value);
+    var found = [];
+    shownContacts.forEach(function (x, i) {
+      if (!q || x.key.indexOf(q) !== -1 || x.phones.some(function (p) { return p.indexOf(q) !== -1; })) found.push(i);
+    });
+    $('cl-more').textContent = !shownContacts.length ? 'لم نجد جهات اتصال.' : !found.length ? 'لا نتائج.'
+      : found.length > MAX_SHOWN ? 'يظهر أول ' + MAX_SHOWN + ' من ' + found.length + '. استعمل البحث.' : '';
+    $('cl-list').replaceChildren.apply($('cl-list'), found.slice(0, MAX_SHOWN).map(function (i) {
+      var x = shownContacts[i], row = el('div', 'contact'), label = el('label', 'check'), box = el('input');
+      box.type = 'checkbox';
+      box.checked = chosen.has(i);
+      var text = el('span', 'who');
+      text.append(el('bdi', 'name', x.name));
+      if (x.phones.length < 2) {
+        var small = el('small');
+        small.append(x.phones[0] ? c.ltr('+' + x.phones[0]) : 'بدون رقم صالح');
+        text.append(small);
+      }
+      label.append(box, text);
+      row.append(label);
+      var select = null;
+      if (x.phones.length > 1) {
+        select = el('select');
+        select.setAttribute('aria-label', 'رقم ' + x.name);
+        x.phones.forEach(function (p) { select.append(new Option('\u2066+' + p + '\u2069', p)); });
+        if (chosen.get(i)) select.value = chosen.get(i);
+        select.addEventListener('change', function () { if (box.checked) chosen.set(i, select.value); });
+        row.append(select);
+      }
+      box.addEventListener('change', function () {
+        if (box.checked) chosen.set(i, select ? select.value : x.phones[0] || '');
+        else chosen.delete(i);
+        countChosen();
+      });
+      return row;
+    }));
+    countChosen();
+  }
+  function countChosen() {
+    $('cl-add').textContent = chosen.size ? 'أضف المحدد (' + chosen.size + ')' : 'أضف المحدد';
+    $('cl-add').disabled = !chosen.size;
+  }
+  $('cl-filter').addEventListener('input', drawContacts);
+  $('cl-cancel').addEventListener('click', function () { $('contacts-dialog').close(); });
+  $('cl-add').addEventListener('click', function () {
+    c.sync();
+    var state = c.state(), added = 0, skipped = '';
+    Array.from(chosen.keys()).forEach(function (i) {
+      var res = addPerson(state, target.proj, target.sec, shownContacts[i].name, chosen.get(i) ? '+' + chosen.get(i) : '');
+      if (res.ok) { state = res.state; added++; }
+      else if (res.error) skipped = res.error;
+    });
+    if (!added) { say('cl-msg', skipped || 'لم يُضف أحد.', true); return; }
+    var err = changed(state);
+    if (err) { say('cl-msg', err, true); return; }
+    $('contacts-dialog').close();
+    $('person-dialog').close();
+  });
+
+  $('pd-contacts').hidden = !(android || webPicker || (A && A.pickContact));
+  $('pd-contacts').addEventListener('click', function () {
+    say('pd-msg', '');
+    if (android) {
+      if (!A.contactsGranted() && !confirm('لاختيار الأشخاص من هاتفك سيطلب «صافي» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
+      loadContacts(function (contacts) {
+        if (contacts) openContacts(contacts);
+        else pickOne('pd-msg');
+      });
+    } else if (webPicker) {
+      navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (got) {
+        if (got.length) openContacts(cleanContacts(got.map(function (x) { return { name: (x.name || [])[0], phones: x.tel }; })));
+      }).catch(function () { say('pd-msg', 'تعذّر فتح جهات الاتصال. اكتب الاسم يدوياً.', true); });
+    } else pickOne('pd-msg');
+  });
+
+  /* ---------- إضافة شخص ---------- */
+  var target = { proj: '', sec: '' };
+  // يضيف الشخص ورقمه على نسخة من الحالة، ويسأل عند تضارب الأرقام
+  function addPerson(state, proj, sec, name, phone) {
+    var check = L.checkPerson(state, name, phone);
+    if (phone && !check.phone) return { ok: false, error: 'رقم غير صحيح (أردني: 07XXXXXXXX، غيره: + ثم رمز الدولة).' };
+    if (check.owner) {
+      if (confirm('هذا الرقم محفوظ باسم «' + check.owner + '»، استعمله؟ («إلغاء»: يُضاف «' + name + '» بدون رقم)')) name = check.owner;
+      phone = '';
+      check = L.checkPerson(state, name, '');
+    } else if (check.other) {
+      if (!confirm('«' + name + '» محفوظ له الرقم \u2066+' + check.other + '\u2069. هل هو نفس الشخص؟ («إلغاء»: اكتب اسماً يميّزه)')) {
+        return { ok: false, error: 'اكتب اسماً يميّزه، مثل اسم العائلة: «' + name + '».' };
+      }
+      if (!confirm('تغيير رقمه إلى \u2066+' + check.phone + '\u2069؟')) phone = '';
+    }
+    var res = L.addMember(state, { proj: proj, sec: sec, name: name });
+    if (!res.ok || !phone) return res;
+    var old = L.contactFor(res.state, name);
+    var linked = L.setContact(res.state, byName(res.state, res.id), phone, old ? old.app : 'wa');
+    return linked.ok ? { ok: true, state: linked.state, id: res.id } : linked;
+  }
+  function byName(state, id) { return (state.members || []).filter(function (x) { return x.id === id; })[0].name; }
+
+  function openPerson(proj, sec) {
+    c.sync();
+    target = { proj: proj, sec: sec || '' };
+    var s = sec && byId('sections', sec), p = cat(proj);
+    $('pd-where').textContent = [p && p.name, s && s.name].filter(Boolean).join(' › ');
+    $('pd-name').value = $('pd-phone').value = '';
+    $('pd-suggest').replaceChildren();
+    say('pd-msg', '');
+    $('person-dialog').showModal();
+    c.guard();
+    $('pd-name').focus();
+    // إن كان الإذن ممنوحاً من قبل نحمّل الجهات للإكمال، دون طلب جديد
+    if (android && !cache && A.contactsGranted()) loadContacts(suggest);
+    suggest();
+  }
+  function suggest() {
+    var key = L.nameKey($('pd-name').value), box = $('pd-suggest');
+    box.replaceChildren();
+    if (!key) return;
+    var found = [], seen = {};
+    L.people(c.state()).forEach(function (p) {
+      if (p.key.indexOf(key) === -1) return;
+      var contact = L.contactFor(c.state(), p.person);
+      seen[p.key] = true;
+      found.push({ name: p.person, phone: contact ? contact.phone : '', from: '' });
+    });
+    (cache || []).forEach(function (x) {
+      if (found.length > 20 || seen[x.key] || x.key.indexOf(key) === -1) return;
+      (x.phones.length ? x.phones : ['']).forEach(function (p) { found.push({ name: x.name, phone: p, from: 'الهاتف' }); });
+    });
+    found.slice(0, 5).forEach(function (x) {
+      var b = button('', '', function () {
+        $('pd-name').value = x.name;
+        $('pd-phone').value = x.phone ? '+' + x.phone : '';
+        box.replaceChildren();
+      });
+      b.append(el('bdi', '', x.name));
+      if (x.phone && x.from) b.append(' ', c.ltr('+' + x.phone));
+      box.append(b);
+    });
+  }
+  $('pd-name').addEventListener('input', suggest);
+  $('pd-cancel').addEventListener('click', function () { $('person-dialog').close(); });
+  $('person-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    c.sync();
+    var res = addPerson(c.state(), target.proj, target.sec, $('pd-name').value, $('pd-phone').value.trim());
+    var err = res.ok ? changed(res.state) : res.error;
+    if (err) { say('pd-msg', err, true); return; }
+    $('person-dialog').close();
+  });
+
+  /* ---------- سجل الشخص ---------- */
+  function openMember(id) {
+    if (!byId('members', id)) return;
+    memId = id;
+    more = false;
+    say('mb-msg', '');
+    renderMember();
+    c.go('member');
+  }
+  // الزران الظاهران حسب آخر حركة: اتجاه «لي» أو اتجاه «له»
+  function actions(records) {
+    var last = records[records.length - 1];
+    var mine = !!last && (last.type === 'mine' || last.type === 'got');
+    return mine ? [['mine', 'got'], ['theirs', 'paid']] : [['theirs', 'paid'], ['mine', 'got']];
+  }
+  function act(type) {
+    c.sync();
+    var m = byId('members', memId);
+    if (!m) return;
+    if (type === 'theirs' || type === 'mine') openDue(null, type === 'theirs' ? 'expense' : 'income');
+    else if (m.proj) c.add(type === 'paid' ? 'expense' : 'income', { cat: m.proj, mem: m.id });
+    else say('mb-msg', 'قائمة هذا الشخص محذوفة؛ الدفعة تُسجَّل من «حركة جديدة» كمصروف عادي.', true);
+  }
+  function renderMember() {
+    if (!memId) return;
+    var m = byId('members', memId);
+    if (!m) {
+      memId = null;
+      if (c.view() === 'member') back();
+      return;
+    }
+    var state = c.state(), stats = L.memberStats(state, m.id), records = L.memberRecords(state, m.id);
+    var parent = m.proj && cat(m.proj), section = m.sec && byId('sections', m.sec);
+    $('mb-back-text').textContent = section ? section.name : parent ? parent.name : 'الناس';
+    $('mb-title').textContent = m.name;
+    $('mb-where').textContent = parent ? [parent.name, section && section.name].filter(Boolean).join(' › ') : 'قائمة محذوفة';
+    $('mb-balance').replaceChildren(balancesNode(stats.cur));
+    var sumBox = $('mb-sums');
+    sumBox.replaceChildren();
+    Object.keys(stats.cur).forEach(function (cur) {
+      var t = stats.cur[cur], line = el('div', 'line');
+      var suffix = cur === 'JOD' ? '' : ' ' + L.CURRENCIES[cur];
+      ['theirs', 'paid', 'mine', 'got'].forEach(function (k) {
+        if (!t[k]) return;
+        var item = el('span', '', TYPES[k] + ' ');
+        item.append(num(t[k]), suffix);
+        line.append(item);
+      });
+      sumBox.append(line);
+    });
+    // الرقم الإجمالي للشخص حين يكون له أكثر من سجل
+    var person = L.people(state).filter(function (p) { return p.key === L.nameKey(m.name); })[0];
+    var total = $('mb-total');
+    total.replaceChildren();
+    if (person && (person.members.length > 1 || person.general)) {
+      var keys = Object.keys(person.net).filter(function (k) { return person.net[k]; });
+      total.append('مع كل قوائمه' + (person.general ? ' وديونه العامة' : '') + ': ');
+      if (!keys.length) total.append(balanceNode(0));
+      keys.forEach(function (k, i) { if (i) total.append(' · '); total.append(balanceNode(person.net[k], k)); });
+    }
+    var pairs = actions(records);
+    var fill = function (box, types, cls) {
+      box.replaceChildren.apply(box, types.map(function (t) {
+        var b = button(cls, TYPES[t], function () { act(t); });
+        b.dataset.act = t;
+        return b;
+      }));
+    };
+    fill($('mb-actions'), pairs[0], 'btn wide');
+    fill($('mb-other'), pairs[1], 'btn ghost wide');
+    $('mb-other-box').hidden = !more;
+    $('mb-more').setAttribute('aria-expanded', String(more));
+    var move = $('mb-section');
+    var sections = list('sections').filter(function (s) { return s.proj === m.proj; });
+    $('mb-section-row').hidden = !sections.length;
+    move.replaceChildren.apply(move, [new Option('بلا قسم', '')].concat(sections.map(function (s) { return new Option(s.name, s.id); })));
+    move.value = m.sec || '';
+
+    var contact = L.contactFor(state, m.name), sending = L.sendingFor(state, m.name);
+    var info = $('mb-phone');
+    info.replaceChildren();
+    if (contact) {
+      var channel = { wa: 'واتساب', wab: 'واتساب الأعمال', sms: 'رسالة نصية' }[sending.channel];
+      info.append(c.ltr('+' + contact.phone), ' · ' + channel + ' · ' + { pdf: 'PDF', png: 'صورة', txt: 'نص' }[sending.fmt]);
+    } else info.textContent = 'لم يُربط رقم جوال بعد.';
+
+    var log = $('mb-log');
+    log.replaceChildren();
+    var running = {};
+    var rows = records.map(function (r) {
+      running[r.cur] = (running[r.cur] || 0) + (r.type === 'theirs' || r.type === 'got' ? 1 : -1) * r.amount;
+      return { r: r, after: running[r.cur] };
+    });
+    rows.reverse().slice(0, 300).forEach(function (x) { log.append(logRow(x.r, x.after)); });
+    if (!rows.length) empty(log, 'لا حركات بعد. سجّل ما له أو ما دفعت له.');
+  }
+  function logRow(r, after) {
+    var row = el('div', 'move log'), info = el('div', 'info'), date = el('bdi', '', r.date), meta = el('small');
+    row.dataset.type = r.type;
+    date.dir = 'ltr';
+    meta.append(date);
+    if (r.note) meta.append(' · ', c.masked(L.cut(r.note, 80)));
+    info.append(el('span', 'name', TYPES[r.type]), meta);
+    var side = el('div', 'sum-side');
+    var sum = el('span', 'amt ' + (r.type === 'theirs' || r.type === 'mine' ? '' : r.type === 'paid' ? 'owe-t' : 'owed-t'));
+    sum.append(num(r.amount));
+    if (r.cur !== 'JOD') sum.append(' ' + L.CURRENCIES[r.cur]);
+    var then = el('small', 'running');
+    then.append(balanceNode(after, r.cur));
+    side.append(sum, then);
+    var acts = el('span', 'acts'), what = TYPES[r.type] + ' ' + r.date;
+    acts.append(button('edit', '✎', function () {
+      if (r.source === 'due') openDue(r.item.id);
+      else c.add(r.item.kind, { move: r.item });
+    }, 'تعديل ' + what), button('del owe-t', '✕', function () {
+      if (!confirm('حذف ' + what + '؟')) return;
+      c.sync();
+      changed(r.source === 'due' ? L.removeDue(c.state(), r.item.id) : L.removeMove(c.state(), r.item.id));
+    }, 'حذف ' + what));
+    row.append(info, side, acts);
+    return row;
+  }
+  $('mb-back').addEventListener('click', function () { back(); });
+  $('mb-more').addEventListener('click', function () { more = !more; renderMember(); });
+  $('mb-section').addEventListener('change', function () {
+    c.sync();
+    var err = apply(L.saveMember(c.state(), memId, $('mb-section').value));
+    say('mb-msg', err, !!err);
+    if (err) renderMember();
+  });
+  $('mb-rename').addEventListener('click', function () {
+    c.sync();
+    var m = byId('members', memId);
+    if (!m) return;
+    var to = prompt('الاسم الجديد (يتغير في كل القوائم والديون):', m.name);
+    if (to === null || L.normalizeName(to) === m.name) return;
+    var other = L.people(c.state()).filter(function (p) { return p.key === L.nameKey(to) && p.key !== L.nameKey(m.name); })[0];
+    if (other && !confirm('«' + other.person + '» موجود. دمج «' + m.name + '» معه في شخص واحد؟')) return;
+    var err = apply(L.renamePerson(c.state(), m.name, to));
+    say('mb-msg', err, !!err);
+  });
+  $('mb-remove').addEventListener('click', function () {
+    var m = byId('members', memId);
+    if (!m) return;
+    var dues = list('dues').filter(function (d) { return d.mem === m.id; }).length;
+    var moves = list('moves').filter(function (x) { return x.mem === m.id; }).length;
+    var text = 'حذف «' + m.name + '» من هنا؟';
+    if (dues) text += ' تُحذف مستحقاته (' + dues + ') نهائياً.';
+    if (moves) text += ' دفعاتك له (' + moves + ') تبقى في المصاريف والدخل بلا اسم شخص.';
+    if (!confirm(text)) return;
+    c.sync();
+    var gone = memId, proj = m.proj, sec = m.sec;
+    memId = null;
+    if (changed(L.removeMember(c.state(), gone))) memId = gone;
+    else if (sec) openSection(sec);
+    else if (proj) c.openList(proj);
+    else c.go('people');
+  });
+
+  function back() {
+    var view = c.view();
+    if (view === 'member') {
+      var m = byId('members', memId);
+      if (m && m.sec) openSection(m.sec);
+      else if (m && m.proj) c.openList(m.proj);
+      else if (!m && secId && byId('sections', secId)) openSection(secId);
+      else if (!m && listId && cat(listId)) c.openList(listId);
+      else c.go('people');
+    } else if (listId && cat(listId)) c.openList(listId);
+    else c.go('projects');
+  }
+
+  /* ---------- «له عليّ» و«لي عليه» ---------- */
+  var dueEdit = '', dueKind = 'expense', dueSnapshot = '';
+  function openDue(id, kind) {
+    var d = id && byId('dues', id);
+    if (id && !d) return;
+    dueEdit = d ? d.id : '';
+    dueKind = d ? d.kind : kind;
+    dueSnapshot = d ? JSON.stringify(d) : '';
+    var m = byId('members', memId);
+    $('due-title').textContent = (d ? 'تعديل: ' : '') + (dueKind === 'expense' ? 'له عليّ' : 'لي عليه') + ' — ' + m.name;
+    $('due-hint').textContent = dueKind === 'expense' ? 'استحق له ولم تدفع بعد. لا يُخصم من مالك.' : 'استحق لك ولم تقبض بعد. لا يُضاف لمالك.';
+    c.fillAmount($('due-amount'), d ? d.amount : 0);
+    $('due-date').value = d ? d.date : c.today();
+    $('due-cur').value = (d && d.cur) || 'JOD';
+    $('due-note').value = d ? d.note : '';
+    say('due-msg', '');
+    $('due-dialog').showModal();
+    c.guard();
+    $('due-amount').focus();
+  }
+  $('due-cancel').addEventListener('click', function () { $('due-dialog').close(); });
+  $('due-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    c.sync();
+    if (dueEdit && JSON.stringify(byId('dues', dueEdit) || null) !== dueSnapshot) {
+      say('due-msg', 'تغيّر السجل من جهاز أو نافذة ثانية. أغلق وافتحه من جديد.', true);
+      return;
+    }
+    var amount = c.isKept($('due-amount')) ? c.amountOf($('due-amount')) : $('due-amount').value;
+    var res = L.saveDue(c.state(), { id: dueEdit || undefined, mem: memId, kind: dueKind, amount: amount,
+      date: $('due-date').value, cur: $('due-cur').value, note: $('due-note').value });
+    if (res.ok && !c.confirmThousands(amount, $('due-cur').value)) return;
+    var err = apply(res);
+    if (err) { say('due-msg', err, true); return; }
+    $('due-dialog').close();
+  });
+
+  /* ---------- إرسال الكشف ---------- */
+  function radio(name) {
+    var on = $('send-form').querySelector('input[name=' + name + ']:checked');
+    return on ? on.value : '';
+  }
+  function check(name, value) {
+    Array.prototype.forEach.call($('send-form').querySelectorAll('input[name=' + name + ']'), function (r) { r.checked = r.value === value; });
+  }
+  function periodFrom(value) {
+    var today = c.today(), y = +today.slice(0, 4), m = +today.slice(5, 7);
+    if (value === 'month') return today.slice(0, 7) + '-01';
+    if (value !== 'quarter') return '';
+    m -= 2;
+    if (m < 1) { m += 12; y--; }
+    return y + '-' + (m < 10 ? '0' : '') + m + '-01';
+  }
+  function options() {
+    var m = byId('members', memId);
+    var all = $('send-scope').value === 'all' || !m.proj;
+    return { asOf: c.today(), notes: $('send-notes').checked, proj: all ? '' : m.proj, general: all, from: periodFrom($('send-period').value) };
+  }
+  function statement() {
+    var m = byId('members', memId);
+    return X.personStatement(c.state(), L.nameKey(m.name), options());
+  }
+  function defaults() {
+    $('send-scope').value = 'list';
+    $('send-period').value = 'all';
+    $('send-notes').checked = false;
+  }
+  function refreshSend() {
+    var sms = radio('channel') === 'sms';
+    Array.prototype.forEach.call($('send-form').querySelectorAll('input[name=fmt]'), function (r) {
+      r.disabled = sms && r.value !== 'txt';
+    });
+    if (sms) check('fmt', 'txt');
+    $('send-sms-hint').hidden = !sms;
+    var s = statement();
+    var text = s ? X.logText(s, sms ? SMS_MAX : TEXT_MAX) : 'لا حركات في هذا النطاق.';
+    $('send-preview').textContent = c.masked(text);
+    $('send-length').textContent = sms ? 'طول الرسالة ' + text.length + ' حرفاً (نحو ' + Math.ceil(text.length / 67) + ' رسائل).' : '';
+  }
+  function openSend() {
+    c.sync();
+    var m = byId('members', memId);
+    if (!m) return;
+    var sending = L.sendingFor(c.state(), m.name);
+    $('send-title').replaceChildren('إرسال كشف — ', el('bdi', '', m.name));
+    $('send-phone').value = sending ? '+' + sending.phone : '';
+    check('channel', sending ? sending.channel : 'wa');
+    check('fmt', sending ? sending.fmt : 'pdf');
+    defaults();
+    $('send-scope').options[0].disabled = !m.proj;
+    if (!m.proj) $('send-scope').value = 'all';
+    say('send-msg', '');
+    refreshSend();
+    $('send-dialog').showModal();
+    c.guard();
+  }
+  // يحفظ الرقم والقناة والصيغة إن كتب رقماً
+  function remember(name) {
+    var raw = $('send-phone').value.trim();
+    if (!raw) {
+      if (L.contactFor(c.state(), name)) return 'خانة الرقم فارغة. أعد كتابة الرقم.';
+      return radio('channel') === 'sms' ? 'اكتب رقم الجوال للرسالة النصية.' : '';
+    }
+    var old = L.contactFor(c.state(), name), phone = L.inputPhone(raw);
+    var channel = radio('channel'), app = channel === 'sms' ? (old ? old.app : 'wa') : channel;
+    var res = L.setContact(c.state(), name, raw, app);
+    if (!res.ok) return res.error;
+    var check = L.checkPerson(c.state(), name, raw);
+    if (check.owner && (!old || old.phone !== phone) && !confirm('الرقم \u2066+' + phone + '\u2069 مربوط بـ«' + check.owner + '». تربطه بـ«' + name + '» أيضاً؟')) return 'لم يتغير الرقم.';
+    if (old && old.phone !== phone && !confirm('«' + name + '» مربوط بالرقم \u2066+' + old.phone + '\u2069. تغييره إلى \u2066+' + phone + '\u2069؟')) return 'لم يتغير الرقم.';
+    res = L.setSending(res.state, name, channel, radio('fmt'));
+    if (!res.ok) return res.error;
+    if (L.sameData(c.state(), res.state)) return '';
+    return apply(res);
+  }
+  // يرسل بالقناة والصيغة الحاليتين؛ لا شيء يُرسل دون ضغطة المستخدم في واتساب أو الرسائل
+  function send(msgId, channel, fmt) {
+    var m = byId('members', memId), s = statement();
+    if (!m || !s) { say(msgId, 'لا حركات في هذا النطاق.', true); return; }
+    var contact = L.contactFor(c.state(), m.name), phone = contact ? contact.phone : '';
+    if (channel === 'sms') {
+      if (!phone) { say(msgId, 'اربط رقم الجوال أولاً.', true); return; }
+      var body = X.logText(s, SMS_MAX);
+      if (A && A.sendSms) A.sendSms(phone, body);
+      else follow('sms:+' + phone + '?body=' + encodeURIComponent(body), '_self');
+      say(msgId, 'راجع الرسالة واضغط إرسال في تطبيق الرسائل.');
+      return;
+    }
+    if (fmt === 'txt') {
+      var text = X.logText(s, TEXT_MAX);
+      if (A && A.openChat && phone) A.openChat(phone, channel, text);
+      else {
+        var web = C.canTargetApp(navigator.userAgent);
+        follow(phone ? C.chatUrl(phone, channel, text, web) : 'https://wa.me/?text=' + encodeURIComponent(text), web && phone ? '_self' : '_blank');
+      }
+      say(msgId, 'تأكد أن المحادثة لـ«' + m.name + '» ثم اضغط إرسال.');
+      return;
+    }
+    var data = (fmt === 'png' ? X.png : X.reportPdf)(c.decorate(s));
+    if (!data) { say(msgId, 'الكشف أطول من أن يكون صورة. اختر PDF.', true); return; }
+    c.sendFile(c.statementName(m.name, fmt), fmt === 'png' ? 'image/png' : 'application/pdf', data, phone, channel, m.name,
+      function (text, isError) { say(msgId, text, isError); });
+  }
+  function follow(url, target) {
+    var a = el('a');
+    a.href = url;
+    a.target = target;
+    a.rel = 'noopener';
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+  $('mb-send').addEventListener('click', function () {
+    c.sync();
+    var m = byId('members', memId), sending = m && L.sendingFor(c.state(), m.name);
+    var saved = m && (L.contactFor(c.state(), m.name) || {}).fmt;
+    // أول مرة: يختار القناة والصيغة
+    if (!sending || !saved) { openSend(); return; }
+    defaults();
+    if (!m.proj) $('send-scope').value = 'all';
+    send('mb-msg', sending.channel, sending.fmt);
+  });
+  $('mb-change').addEventListener('click', openSend);
+  $('send-form').addEventListener('change', refreshSend);
+  $('send-cancel').addEventListener('click', function () { $('send-dialog').close(); });
+  $('send-save').addEventListener('click', function () {
+    c.sync();
+    var m = byId('members', memId);
+    if (!m) return;
+    var err = remember(m.name);
+    say('send-msg', err || 'حُفظ.', !!err);
+    if (!err) renderMember();
+  });
+  $('send-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    c.sync();
+    var m = byId('members', memId);
+    if (!m) return;
+    var channel = radio('channel'), fmt = radio('fmt');
+    var err = remember(m.name);
+    if (err) { say('send-msg', err, true); return; }
+    send('send-msg', channel, fmt);
+  });
+
+  /* ---------- صفحة الناس ---------- */
+  // روابط سجلات الشخص في القوائم تحت صفّه
+  function memberLinks(person) {
+    var box = el('div', 'links');
+    person.members.forEach(function (m) {
+      var parent = m.proj && cat(m.proj), section = m.sec && byId('sections', m.sec);
+      var b = button('memlink', '', function () { openMember(m.id); });
+      b.append(el('bdi', '', parent ? [parent.name, section && section.name].filter(Boolean).join(' › ') : 'قائمة محذوفة'),
+        balancesNode(L.memberStats(c.state(), m.id).cur));
+      box.append(b);
+    });
+    return box;
+  }
+
+  return {
+    renderList: renderList,
+    openSection: openSection,
+    openMember: openMember,
+    memberLinks: memberLinks,
+    back: back,
+    refill: function () { c.refill($('due-amount')); },
+    render: function () {
+      renderSection();
+      renderMember();
+      if ($('send-dialog').open) {
+        if (byId('members', memId)) refreshSend();
+        else $('send-dialog').close();
+      }
+    }
+  };
+};

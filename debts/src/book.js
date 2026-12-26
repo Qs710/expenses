@@ -72,14 +72,17 @@ window.Book = function (c) {
     var meta = el('small');
     meta.append(date);
     var title = catName(m.cat), note = m.note ? c.masked(L.cut(m.note, 80)) : '';
+    var who = m.mem ? memberName(m.mem) : '';
     if (inCat) {
       var sub = m.cat !== inCat && catById(m.cat);
       var extra = m.proj && m.proj === m.cat ? '' : m.proj && m.proj !== inCat && catById(m.proj);
-      title = sub ? sub.name : note || L.KINDS[m.kind];
-      if (sub && note) meta.append(' · ', note);
+      title = who || (sub ? sub.name : note || L.KINDS[m.kind]);
+      if (sub && who) meta.append(' · ', sub.name);
+      if ((sub || who) && note) meta.append(' · ', note);
       if (extra) meta.append(' · ', extra.name);
     } else {
       if (m.proj && catById(m.proj)) meta.append(' · ', catById(m.proj).name);
+      if (who) meta.append(' · ', who);
       if (note) meta.append(' · ', note);
     }
     info.append(el('bdi', 'name', title), meta);
@@ -113,7 +116,7 @@ window.Book = function (c) {
     return Object.keys(L.GROUPS).concat(own);
   }
   // اسم النوع كما يكتبه المستخدم
-  function typeName(g) { return g === 'project' ? 'مشروع' : g === 'merchant' ? 'تاجر' : g === 'general' ? 'عام' : g; }
+  function typeName(g) { return g === 'project' ? 'قائمة' : g === 'merchant' ? 'تاجر' : g === 'general' ? 'عام' : g; }
 
   function fillCats(select, chosen) {
     var options = [new Option('بدون فئة', '')];
@@ -165,7 +168,9 @@ window.Book = function (c) {
 
   /* ---------- شاشة الإضافة ---------- */
   var type = '';     // نوع الفئة الجديدة المختار
-  var proj = '';     // المشروع المختار
+  var proj = '';     // القائمة المختارة
+  var secSel = '';   // القسم المختار داخلها
+  var memSel = '';   // الشخص المختار
   var picked = '';   // الفئة التي جاء منها النص المكتوب
   var side = '';     // الزر المقترح في تبويب الدين
   var sms = null;    // رسالة البنك التي تُضاف يدوياً
@@ -231,7 +236,7 @@ window.Book = function (c) {
   }
   function renderProjs() {
     var box = $('mv-projs');
-    function pick(id) { proj = id; closeNew(); renderProjs(); }
+    function pick(id) { if (proj !== id) secSel = memSel = ''; proj = id; closeNew(); renderProjs(); }
     box.replaceChildren(chip('بدون', !proj, function () { pick(''); }));
     var list = projects();
     // ربط قديم بفئة تغيّر نوعها: يبقى ظاهراً حتى يفكه المستخدم
@@ -240,11 +245,35 @@ window.Book = function (c) {
     list.forEach(function (x) {
       box.append(chip(x.name, proj === x.id, function () { pick(x.id); }));
     });
-    var add = button('dash', '+ مشروع', 'مشروع جديد', function () {
+    var add = button('dash', '+ قائمة', 'قائمة جديدة', function () {
       $('mv-new-box').hidden = false;
       $('mv-new').focus();
     });
     box.append(add);
+    renderWho();
+  }
+  // أقسام القائمة المختارة وأشخاصها، كلها اختيارية
+  function renderWho() {
+    var sections = (c.state().sections || []).filter(function (x) { return x.proj === proj; });
+    var all = (c.state().members || []).filter(function (x) { return x.proj === proj; });
+    var mem = all.filter(function (x) { return x.id === memSel; })[0];
+    if (!mem) memSel = '';
+    else secSel = mem.sec || '';
+    if (!sections.some(function (x) { return x.id === secSel; })) secSel = '';
+    var members = all.filter(function (x) { return !secSel || x.sec === secSel; });
+    $('mv-who').hidden = !proj || (!sections.length && !all.length);
+    $('mv-secs-box').hidden = !sections.length;
+    $('mv-mems-box').hidden = !members.length;
+    $('mv-secs').replaceChildren.apply($('mv-secs'), sections.map(function (x) {
+      return chip(x.name, secSel === x.id, function () { secSel = secSel === x.id ? '' : x.id; memSel = ''; renderWho(); });
+    }));
+    $('mv-mems').replaceChildren.apply($('mv-mems'), members.map(function (x) {
+      return chip(x.name, memSel === x.id, function () {
+        if (memSel === x.id) memSel = '';
+        else { memSel = x.id; secSel = x.sec || ''; }
+        renderWho();
+      });
+    }));
   }
   function closeNew() {
     $('mv-new').value = '';
@@ -314,6 +343,8 @@ window.Book = function (c) {
     var chosen = move ? move.cat : o.cat || '';
     picked = chosen;
     proj = move ? projectOf(move) : isProject(chosen) ? chosen : '';
+    secSel = move ? move.sec || '' : o.sec || '';
+    memSel = move ? move.mem || '' : o.mem || '';
     var x = catById(chosen);
     $('mv-cat').value = x && x.group !== 'project' ? x.name : '';
     $('mv-type').value = '';
@@ -348,7 +379,7 @@ window.Book = function (c) {
     }
     // الفئة المكتوبة: الموجودة بنفس الاسم، وإلا تُنشأ مع الحركة في حفظ واحد
     var state = c.state(), link = proj;
-    // اسم مشروع جديد كُتب ولم يُضغط «إضافة»: يُنشأ أو يُختار مع الحفظ
+    // اسم قائمة جديدة كُتب ولم يُضغط «إضافة»: يُنشأ أو يُختار مع الحفظ
     var fresh = $('mv-new-box').hidden ? '' : L.normalizeName($('mv-new').value);
     if (fresh) {
       var known = findProject(fresh);
@@ -369,12 +400,13 @@ window.Book = function (c) {
     }
     // من الحالة الجديدة: قد تكون الفئة المكتوبة أُنشئت الآن بنوع «مشروع»
     var asProject = (state.cats || []).some(function (x) { return x.id === catId && x.group === 'project'; });
-    if (asProject && link && link !== catId) { error.textContent = '«' + name + '» اسم مشروع. اكتب فئة أخرى أو اختر نفس المشروع.'; return; }
+    if (asProject && link && link !== catId) { error.textContent = '«' + name + '» اسم قائمة. اكتب فئة أخرى أو اختر نفس القائمة.'; return; }
     // بدون فئة: المشروع هو الفئة، كما في الإصدارات السابقة
     // ربط قديم بفئة لم تعد مشروعاً لا يصير هو الفئة
     if (!catId && link && (state.cats || []).some(function (x) { return x.id === link && x.group === 'project'; })) catId = link;
     var amount = c.isKept($('mv-amount')) ? c.amountOf($('mv-amount')) : amountValue();
     var input = { id: editing ? editing.id : preset || undefined, kind: kind, amount: amount, cat: catId, proj: link,
+      mem: link === proj ? memSel : '', sec: link === proj && !memSel ? secSel : '',
       note: $('mv-note').value, date: $('mv-date').value, cur: $('mv-cur').value };
     var res = L.saveMove(state, input);
     if (res.ok && !c.confirmThousands(input.amount, input.cur)) return;
@@ -408,6 +440,10 @@ window.Book = function (c) {
     });
   }
   onEnter('mv-cat', settle);
+  function memberName(id) {
+    var x = (c.state().members || []).filter(function (y) { return y.id === id; })[0];
+    return x ? x.name : '';
+  }
   onEnter('mv-type', settle);
   onEnter('mv-new', function () { $('mv-new-add').click(); });
   $('mv-close').addEventListener('click', function () { $('move-dialog').close(); });
@@ -655,7 +691,7 @@ window.Book = function (c) {
     var box = $('proj-list');
     box.replaceChildren();
     var list = projects();
-    if (!list.length) empty(box, 'لا مشاريع بعد. أضف أول مشروع لتعرف مقبوضه ومصروفه وربحه.');
+    if (!list.length) empty(box, 'لا قوائم بعد. أضف أول قائمة لترتّب مصاريفها وأشخاصها.');
     list.forEach(function (x) {
       var p = L.projectStats(c.state(), x.id);
       var row = button('proj', '', '', function () { openCat(x.id); });
@@ -666,7 +702,8 @@ window.Book = function (c) {
       top.append(title, profit);
       spent.append('صرفت ', num(p.spent));
       if (p.budget) spent.append(' من ', num(p.budget));
-      cash.textContent = p.cash < 0 ? 'عجز نقدي' : 'ربح نقدي';
+      if (p.owe) spent.append(' · باقي للناس ', num(p.owe, 'owe-t'));
+      cash.textContent = 'الصافي النقدي';
       info.append(spent, cash);
       row.append(top);
       if (p.budget) row.append(meter(p.spent, p.budget));
@@ -704,10 +741,10 @@ window.Book = function (c) {
     $('cat-type').textContent = project ? '' : flowLabel(x) + (x.group === 'general' ? '' : ' · النوع: ' + typeName(x.group));
     $('cat-edit').hidden = project;
     $('cat-edit-box').hidden = !project;
-    $('cat-back-text').textContent = project ? 'كل المشاريع' : 'كل الفئات';
+    $('cat-back-text').textContent = project ? 'كل القوائم' : 'كل الفئات';
     $('cat-income-label').textContent = project ? 'المقبوض' : 'دخل';
     $('cat-expense-label').textContent = project ? 'المصروف' : 'صرفت';
-    $('cat-net-label').textContent = project ? 'الربح النقدي' : 'الصافي';
+    $('cat-net-label').textContent = project ? 'الصافي النقدي' : 'الصافي';
     amount($('cat-expense'), t.expense);
     amount($('cat-income'), t.income);
     amount($('cat-net'), t.income - t.expense);
@@ -743,9 +780,11 @@ window.Book = function (c) {
       types.append(row);
     });
 
-    $('cat-add-expense').textContent = project ? 'صرف على المشروع' : 'مصروف';
-    $('cat-add-income').textContent = project ? 'قبض دفعة' : 'دخل';
+    $('cat-add-expense').textContent = 'مصروف';
+    $('cat-add-income').textContent = project ? 'قبض' : 'دخل';
 
+    $('list-people').hidden = !project;
+    if (project) c.renderList(x.id);
     var person = personFor(x.name);
     $('cat-person').hidden = !person;
     if (person) $('cat-person').textContent = '⇄ حوالاته ورصيده (' + person.count + ')';
@@ -754,7 +793,7 @@ window.Book = function (c) {
     moves.replaceChildren();
     moves.classList.toggle('timeline', project);
     list.slice(0, 300).forEach(function (m) { moves.append(moveRow(m, true, x.id)); });
-    if (!list.length) empty(moves, project ? 'لا دفعات على هذا المشروع بعد.' : 'لا حركات على هذه الفئة بعد.');
+    if (!list.length) empty(moves, project ? 'لا حركات على هذه القائمة بعد.' : 'لا حركات على هذه الفئة بعد.');
     if (fill) {
       choose('e-color', L.catColor(x));
       $('e-name').value = x.name;
@@ -797,7 +836,7 @@ window.Book = function (c) {
   });
   function removeShown() {
     var project = isProject(cat), back = parent();
-    if (!confirm(project ? 'حذف المشروع «' + catName(cat) + '»؟ حركاته تبقى ويُفك ربطها به.'
+    if (!confirm(project ? 'حذف القائمة «' + catName(cat) + '»؟ حركاتها تبقى ويُفك ربطها بها، وسجلات أشخاصها تبقى في صفحة «الناس».'
       : 'حذف الفئة «' + catName(cat) + '»؟ حركاتها تبقى بدون فئة.')) return;
     c.sync();
     var gone = cat;
@@ -1128,6 +1167,8 @@ window.Book = function (c) {
   return {
     add: add,
     parent: parent,
+    openCat: openCat,
+    listRow: function (m, id) { return moveRow(m, true, id); },
     current: function () { return cat; },
     amountValue: amountValue,
     refill: function () { c.refill($('e-budget')); c.refill($('e-contract')); },
