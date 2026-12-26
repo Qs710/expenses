@@ -2456,11 +2456,16 @@
   }
   function renderSync() {
     var cfg = syncConfig();
-    $('sync-on').hidden = !cfg;
-    $('sync-off').hidden = !!cfg;
+    var drive = !!cfg && cfg.url === 'drive', canDrive = !!(A && A.drivePick);
+    $('drive-on').hidden = !drive;
+    $('drive-off').hidden = !canDrive || !!cfg;
+    $('drive-email').textContent = drive ? cfg.email : '';
+    $('sync-on').hidden = !cfg || drive;
+    // على أندرويد الطريقة الوحيدة للربط هي حساب جوجل
+    $('sync-off').hidden = !!cfg || canDrive;
     // المزامنة أزيلت من الواجهة؛ تبقى ظاهرة فقط لجهاز مربوط أصلاً حتى يقدر يفك الربط
-    document.querySelector('#menu [data-go="sync"]').hidden = document.querySelector('[data-jump="sync"]').hidden = !cfg;
-    $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
+    document.querySelector('#menu [data-go="sync"]').hidden = document.querySelector('[data-jump="sync"]').hidden = !cfg && !canDrive;
+    $('sync-code').value = cfg && !drive ? cfg.url + '#' + cfg.secret : '';
     var copy = null;
     try { copy = localStorage.getItem(BEFORE_SYNC); } catch (e) { /* لا تخزين */ }
     $('sync-precopy').hidden = !copy;
@@ -2737,6 +2742,40 @@
       syncStatus(e && e.shown || 'تعذّر الربط. يلزم إنترنت ورابط سكربت منشور (Anyone). لم يتغير شيء.', true);
     }).then(function () { button.disabled = false; });
   });
+  /* ---------- حساب جوجل (أندرويد) ---------- */
+  var tokenWaits = {}, tokenSeq = 0;
+  S.setTokens(function (email, refresh) {
+    return new Promise(function (resolve, reject) {
+      if (!A || !A.driveToken) return reject({ shown: 'مزامنة Drive تعمل من تطبيق أندرويد فقط.' });
+      var id = ++tokenSeq;
+      tokenWaits[id] = { resolve: resolve, reject: reject };
+      A.driveToken(id, email, refresh);
+    });
+  });
+  window.onDriveToken = function (id, token, error) {
+    var wait = tokenWaits[id];
+    if (!wait) return;
+    delete tokenWaits[id];
+    if (token) return wait.resolve(token);
+    wait.reject({ shown: /UNREGISTERED|INVALID_(CLIENT|AUDIENCE)|invalid_client|DEVELOPER/i.test(error)
+      ? 'التطبيق لسا مش مسجّل عند جوجل (Google Cloud)، فجوجل رفض الربط.'
+      : 'ما قدرنا ناخذ إذن Drive من الحساب' + (error ? ' (' + String(error).slice(0, 80) + ')' : '') + '.' });
+  };
+  window.onDriveAccount = function (email) {
+    email = String(email || '').trim();
+    if (!email || blocked) return;
+    var old = syncConfig();
+    if (old && old.url === 'drive' && old.secret === S.driveCfg(email).secret) return;
+    syncStatus('جارٍ المزامنة…');
+    connect(S.driveCfg(email), false).catch(function (e) {
+      syncStatus(e && e.shown || 'تعذّر الربط. يلزم إنترنت. لم يتغير شيء.', true);
+    });
+  };
+  $('drive-pick').addEventListener('click', function () { A.drivePick(); });
+  $('drive-change').addEventListener('click', function () { A.drivePick(); });
+  $('drive-now').addEventListener('click', runSync);
+  $('drive-disconnect').addEventListener('click', function () { $('sync-disconnect').click(); });
+
   $('sync-precopy').addEventListener('click', function () {
     seal(localStorage.getItem(BEFORE_SYNC)).then(function (text) {
       exportFile('debts-before-sync-' + today() + '.json', text, 'application/json');
@@ -2751,8 +2790,8 @@
     else if (document.execCommand('copy')) done();
   });
   $('sync-disconnect').addEventListener('click', function () {
-    if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive. احفظ الرمز أولاً إذا بدك ترجع.')) return;
     var cfg = syncConfig();
+    if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive.' + (cfg.url === 'drive' ? '' : ' احفظ الرمز أولاً إذا بدك ترجع.'))) return;
     // نُبقي آخر نسخة مشتركة (مع بصمة الرمز) حتى لا تضيع تعديلات عند إعادة الربط
     S.tag(cfg.secret).then(function (tag) {
       var saved = readBase(tag);

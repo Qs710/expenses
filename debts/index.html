@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-qSJVtrAgT294XVadqMHSdBjfXEzuRopk/KrwOMtSc3o=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-tX1lovWN4ECH3mCEGunSvpUBhB9jKfHcbmra75AXrag=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-iOROn2LdK1dm1UD6ryg7cKvBagd9PutZ+vXlvUmJOgA='; style-src 'sha256-Sno9Cht30srlHql4X1zqu/hgSzc9SI6La6697vVa/I8='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-qSJVtrAgT294XVadqMHSdBjfXEzuRopk/KrwOMtSc3o=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-tX1lovWN4ECH3mCEGunSvpUBhB9jKfHcbmra75AXrag=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-jZRbrccNOtYzCBEBGdg2O2liQ6SqgwdPIRRlBOWAYfU='; style-src 'sha256-Sno9Cht30srlHql4X1zqu/hgSzc9SI6La6697vVa/I8='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -998,6 +998,18 @@ details.set[open]>summary::after{transform:rotate(-90deg)}
     <h2>المزامنة مع جوجل</h2>
     <p id="sync-status" class="msg" role="status"></p>
     <p id="sync-last" class="hint"></p>
+    <div id="drive-off" hidden>
+      <p class="hint">اختر حساب جوجل، وبيتزامن سجلك تلقائياً بين أجهزة أندرويد اللي عليها نفس الحساب. البيانات بمجلد خاص بالتطبيق على درايفك.</p>
+      <button type="button" id="drive-pick" class="btn wide-block">اختيار حساب جوجل</button>
+    </div>
+    <div id="drive-on" hidden>
+      <p>الحساب: <bdi id="drive-email" dir="ltr"></bdi></p>
+      <div class="row wrap">
+        <button type="button" id="drive-now" class="btn">مزامنة الآن</button>
+        <button type="button" id="drive-change" class="btn ghost">تغيير الحساب</button>
+        <button type="button" id="drive-disconnect" class="btn ghost">فصل</button>
+      </div>
+    </div>
     <div id="sync-off">
       <p class="hint">بدون تسجيل دخول. أول جهاز: الصق رابط Web app من Apps Script. باقي الأجهزة: الصق «رمز المزامنة». لا تلصق رمزاً من شخص آخر.</p>
       <div class="row">
@@ -3309,7 +3321,76 @@ details.set[open]>summary::after{transform:rotate(-90deg)}
     return digest('base:' + secret).then(function (h) { return toB64(new Uint8Array(h)); });
   }
 
+  /* ---------- Google Drive: مجلد التطبيق الخاص (appDataFolder) ---------- */
+  // كل رفع ملف جديد safi-<رقم>. إن رفع جهازان نفس الرقم يفوز الأقدم إنشاءً ويعيد الآخر الدمج، فلا يضيع رفع.
+  var tokens = null; // (email, refresh) => Promise<token>
+  var DRIVE = 'https://www.googleapis.com/drive/v3/files';
+  var NAME_RE = /^safi-(\d+)$/;
+  var KEEP = 10;
+  function setTokens(fn) { tokens = fn; }
+  function driveCfg(email) { return { url: 'drive', email: email, secret: 'drive:' + email.toLowerCase() }; }
+
+  function request(cfg, url, options, again) {
+    var abort = new AbortController();
+    var timer = setTimeout(function () { abort.abort(); }, 30000);
+    return tokens(cfg.email, !!again).then(function (token) {
+      var headers = Object.assign({ Authorization: 'Bearer ' + token }, options.headers || {});
+      return fetch(url, Object.assign({}, options, { headers: headers, credentials: 'omit', signal: abort.signal }));
+    }).then(function (r) {
+      if (r.status === 401 && !again) return request(cfg, url, options, true);
+      if (!r.ok) throw new Error('drive ' + r.status);
+      return r;
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function listFiles(cfg, page, all) {
+    var url = DRIVE + '?spaces=appDataFolder&pageSize=100&fields=nextPageToken,files(id,name,createdTime)' + (page ? '&pageToken=' + encodeURIComponent(page) : '');
+    return request(cfg, url, {}).then(function (r) { return r.json(); }).then(function (j) {
+      all = (all || []).concat((j.files || []).filter(function (f) { return NAME_RE.test(f.name); }).map(function (f) {
+        return { id: f.id, rev: +NAME_RE.exec(f.name)[1], at: f.createdTime };
+      }));
+      return j.nextPageToken ? listFiles(cfg, j.nextPageToken, all) : all;
+    });
+  }
+  // الأحدث رقماً، وبين المتساويين الأقدم إنشاءً
+  function newest(files) {
+    return files.slice().sort(function (a, b) {
+      return b.rev - a.rev || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) || (a.id < b.id ? -1 : 1);
+    })[0];
+  }
+  function upload(cfg, name, data) {
+    var edge = 'safi' + newSecret();
+    var body = '--' + edge + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+      JSON.stringify({ name: name, parents: ['appDataFolder'] }) +
+      '\r\n--' + edge + '\r\nContent-Type: text/plain\r\n\r\n' + data + '\r\n--' + edge + '--';
+    return request(cfg, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+      method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + edge }, body: body
+    }).then(function (r) { return r.json(); });
+  }
+  function remove(cfg, id) { return request(cfg, DRIVE + '/' + id, { method: 'DELETE' }).catch(function () { /* يبقى ملف زائد */ }); }
+
+  function driveCall(cfg, body) {
+    var store = cfg.email.toLowerCase();
+    return listFiles(cfg).then(function (files) {
+      var top = newest(files), rev = top ? top.rev : 0;
+      if (body.action === 'get') {
+        if (!top) return { rev: 0, store: store };
+        return request(cfg, DRIVE + '/' + top.id + '?alt=media', {}).then(function (r) { return r.text(); })
+          .then(function (data) { return { rev: rev, store: store, data: data }; });
+      }
+      if (body.rev !== rev) return { error: 'conflict' };
+      return upload(cfg, 'safi-' + (rev + 1), body.data).then(function (made) {
+        return listFiles(cfg).then(function (after) {
+          var winner = newest(after.filter(function (f) { return f.rev === rev + 1; }));
+          if (winner && winner.id !== made.id) return remove(cfg, made.id).then(function () { return { error: 'conflict' }; });
+          return Promise.all(after.filter(function (f) { return f.rev <= rev + 1 - KEEP; }).map(function (f) { return remove(cfg, f.id); }))
+            .then(function () { return { rev: rev + 1, store: store }; });
+        });
+      });
+    });
+  }
+
   function call(cfg, body) {
+    if (cfg.url === 'drive') return driveCall(cfg, body);
     var abort = new AbortController();
     var timer = setTimeout(function () { abort.abort(); }, 30000);
     return digest('id:' + cfg.secret).then(function (h) {
@@ -3324,7 +3405,7 @@ details.set[open]>summary::after{transform:rotate(-90deg)}
     }).finally(function () { clearTimeout(timer); });
   }
 
-  root.Sync = { parseCode: parseCode, encrypt: encrypt, decrypt: decrypt, call: call, tag: tag };
+  root.Sync = { setTokens: setTokens, driveCfg: driveCfg, parseCode: parseCode, encrypt: encrypt, decrypt: decrypt, call: call, tag: tag };
 })(window);
 </script>
 <script>/* التصدير: Excel و PDF وصورة، بدون مكتبات. report/xlsx/pdf نقية، draw تحتاج المتصفح. */
@@ -8870,11 +8951,16 @@ window.Lists = function (c) {
   }
   function renderSync() {
     var cfg = syncConfig();
-    $('sync-on').hidden = !cfg;
-    $('sync-off').hidden = !!cfg;
+    var drive = !!cfg && cfg.url === 'drive', canDrive = !!(A && A.drivePick);
+    $('drive-on').hidden = !drive;
+    $('drive-off').hidden = !canDrive || !!cfg;
+    $('drive-email').textContent = drive ? cfg.email : '';
+    $('sync-on').hidden = !cfg || drive;
+    // على أندرويد الطريقة الوحيدة للربط هي حساب جوجل
+    $('sync-off').hidden = !!cfg || canDrive;
     // المزامنة أزيلت من الواجهة؛ تبقى ظاهرة فقط لجهاز مربوط أصلاً حتى يقدر يفك الربط
-    document.querySelector('#menu [data-go="sync"]').hidden = document.querySelector('[data-jump="sync"]').hidden = !cfg;
-    $('sync-code').value = cfg ? cfg.url + '#' + cfg.secret : '';
+    document.querySelector('#menu [data-go="sync"]').hidden = document.querySelector('[data-jump="sync"]').hidden = !cfg && !canDrive;
+    $('sync-code').value = cfg && !drive ? cfg.url + '#' + cfg.secret : '';
     var copy = null;
     try { copy = localStorage.getItem(BEFORE_SYNC); } catch (e) { /* لا تخزين */ }
     $('sync-precopy').hidden = !copy;
@@ -9151,6 +9237,40 @@ window.Lists = function (c) {
       syncStatus(e && e.shown || 'تعذّر الربط. يلزم إنترنت ورابط سكربت منشور (Anyone). لم يتغير شيء.', true);
     }).then(function () { button.disabled = false; });
   });
+  /* ---------- حساب جوجل (أندرويد) ---------- */
+  var tokenWaits = {}, tokenSeq = 0;
+  S.setTokens(function (email, refresh) {
+    return new Promise(function (resolve, reject) {
+      if (!A || !A.driveToken) return reject({ shown: 'مزامنة Drive تعمل من تطبيق أندرويد فقط.' });
+      var id = ++tokenSeq;
+      tokenWaits[id] = { resolve: resolve, reject: reject };
+      A.driveToken(id, email, refresh);
+    });
+  });
+  window.onDriveToken = function (id, token, error) {
+    var wait = tokenWaits[id];
+    if (!wait) return;
+    delete tokenWaits[id];
+    if (token) return wait.resolve(token);
+    wait.reject({ shown: /UNREGISTERED|INVALID_(CLIENT|AUDIENCE)|invalid_client|DEVELOPER/i.test(error)
+      ? 'التطبيق لسا مش مسجّل عند جوجل (Google Cloud)، فجوجل رفض الربط.'
+      : 'ما قدرنا ناخذ إذن Drive من الحساب' + (error ? ' (' + String(error).slice(0, 80) + ')' : '') + '.' });
+  };
+  window.onDriveAccount = function (email) {
+    email = String(email || '').trim();
+    if (!email || blocked) return;
+    var old = syncConfig();
+    if (old && old.url === 'drive' && old.secret === S.driveCfg(email).secret) return;
+    syncStatus('جارٍ المزامنة…');
+    connect(S.driveCfg(email), false).catch(function (e) {
+      syncStatus(e && e.shown || 'تعذّر الربط. يلزم إنترنت. لم يتغير شيء.', true);
+    });
+  };
+  $('drive-pick').addEventListener('click', function () { A.drivePick(); });
+  $('drive-change').addEventListener('click', function () { A.drivePick(); });
+  $('drive-now').addEventListener('click', runSync);
+  $('drive-disconnect').addEventListener('click', function () { $('sync-disconnect').click(); });
+
   $('sync-precopy').addEventListener('click', function () {
     seal(localStorage.getItem(BEFORE_SYNC)).then(function (text) {
       exportFile('debts-before-sync-' + today() + '.json', text, 'application/json');
@@ -9165,8 +9285,8 @@ window.Lists = function (c) {
     else if (document.execCommand('copy')) done();
   });
   $('sync-disconnect').addEventListener('click', function () {
-    if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive. احفظ الرمز أولاً إذا بدك ترجع.')) return;
     var cfg = syncConfig();
+    if (!confirm('فصل المزامنة عن هذا الجهاز؟ بياناتك تبقى هنا وعلى Drive.' + (cfg.url === 'drive' ? '' : ' احفظ الرمز أولاً إذا بدك ترجع.'))) return;
     // نُبقي آخر نسخة مشتركة (مع بصمة الرمز) حتى لا تضيع تعديلات عند إعادة الربط
     S.tag(cfg.secret).then(function (tag) {
       var saved = readBase(tag);

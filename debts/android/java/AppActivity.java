@@ -49,7 +49,7 @@ import java.util.concurrent.Executors;
 public class AppActivity extends Activity {
     // أصل وهمي ثابت: يبقى التخزين نفسه بين التحديثات، ولا يخرج أي طلب له إلى الشبكة
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4, REQ_SMS = 5, REQ_CONTACTS = 6;
+    private static final int REQ_FILE = 1, REQ_CONTACT = 2, REQ_SAVE = 3, REQ_AUTO = 4, REQ_SMS = 5, REQ_CONTACTS = 6, REQ_ACCOUNT = 7;
     private static final int MAX_CONTACTS = 5000, MAX_PHONES = 10, MAX_TEXT = 4000, MAX_FILE = 30 * 1024 * 1024;
     private String shortcut; // مصروف/دخل من ودجت أو اختصار، ينتظر تحميل الصفحة
     private int smsDays = 31;
@@ -423,6 +423,31 @@ public class AppActivity extends Activity {
         });
     }
 
+    private static final String DRIVE_SCOPE = "oauth2:https://www.googleapis.com/auth/drive.appdata";
+
+    private void askDriveToken(final int id, final String email, final boolean refresh) {
+        final android.accounts.AccountManager manager = android.accounts.AccountManager.get(this);
+        final android.accounts.Account account = new android.accounts.Account(email, "com.google");
+        manager.getAuthToken(account, DRIVE_SCOPE, null, this, new android.accounts.AccountManagerCallback<android.os.Bundle>() {
+            @Override public void run(android.accounts.AccountManagerFuture<android.os.Bundle> future) {
+                String token = null, error = "";
+                try {
+                    token = future.getResult().getString(android.accounts.AccountManager.KEY_AUTHTOKEN);
+                } catch (Exception e) {
+                    error = String.valueOf(e.getMessage());
+                }
+                // رمز منتهٍ: نبطله ونطلب غيره مرة واحدة
+                if (refresh && token != null) {
+                    manager.invalidateAuthToken("com.google", token);
+                    askDriveToken(id, email, false);
+                    return;
+                }
+                web.evaluateJavascript("window.onDriveToken && window.onDriveToken(" + id + ","
+                    + (token == null ? "null" : JSONObject.quote(token)) + "," + JSONObject.quote(error) + ")", null);
+            }
+        }, null);
+    }
+
     @Override protected void onActivityResult(int req, int code, Intent data) {
         Uri uri = code == RESULT_OK && data != null ? data.getData() : null;
         if (req == REQ_FILE && fileCallback != null) {
@@ -436,6 +461,9 @@ public class AppActivity extends Activity {
                         + JSONObject.quote(String.valueOf(c.getString(0))) + "," + JSONObject.quote(String.valueOf(c.getString(1))) + ")", null);
                 }
             }
+        } else if (req == REQ_ACCOUNT) {
+            String name = code == RESULT_OK && data != null ? data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME) : null;
+            if (name != null) web.evaluateJavascript("window.onDriveAccount && window.onDriveAccount(" + JSONObject.quote(name) + ")", null);
         } else if (req == REQ_AUTO) {
             if (uri != null) keepAutoBackup(uri);
             web.evaluateJavascript("window.onAutoBackupPicked && window.onAutoBackupPicked()", null);
@@ -659,6 +687,18 @@ public class AppActivity extends Activity {
             getSharedPreferences("widget", MODE_PRIVATE).edit().putString("value", value).putString("sub", sub)
                 .putString("month", BalanceWidget.month()).apply();
             BalanceWidget.refresh(AppActivity.this);
+        }
+
+        // حساب جوجل للمزامنة: شاشة اختيار الحساب من النظام، ثم رمز وصول لمجلد التطبيق في Drive فقط
+        @JavascriptInterface public void drivePick() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(
+                    null, null, new String[] { "com.google" }, null, null, null, null), REQ_ACCOUNT);
+            } });
+        }
+
+        @JavascriptInterface public void driveToken(final int id, final String email, final boolean refresh) {
+            runOnUiThread(new Runnable() { @Override public void run() { askDriveToken(id, email, refresh); } });
         }
 
         @JavascriptInterface public void installUpdate() {
