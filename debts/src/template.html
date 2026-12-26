@@ -411,15 +411,36 @@
     </label>
     <label>اعتبار الحساب متأخراً بعد (يوم) <input type="number" id="pref-late" min="1" max="3650" inputmode="numeric"></label>
     <label class="check" id="pref-secure-row" hidden><input type="checkbox" id="pref-secure"> شاشة خاصة: إخفاء التطبيق من «الأخيرة» ومنع لقطات الشاشة</label>
-    <div id="disguise-row" hidden>
-      <label>التخفي: اسم التطبيق وأيقونته على الهاتف
-        <select id="pref-disguise"><option value="safi">صافي (الأصلي)</option><option value="calc">آلة حاسبة</option><option value="files">الملفات</option><option value="photos">الصور</option><option value="messages">الرسائل</option><option value="notes">الملاحظات</option></select>
-      </label>
-      <p class="hint">يغيّر الأيقونة والاسم في الشاشة الرئيسية فقط. الاسم الحقيقي يبقى في إعدادات الهاتف ← التطبيقات. للحماية فعّل «قفل التطبيق».</p>
+    <div id="custom-row" hidden>
+      <button type="button" id="custom-open" class="btn ghost">تخصيص الأيقونة والاسم</button>
+      <p class="hint">أظهر التطبيق على الهاتف بأيقونة واسم من اختيارك.</p>
     </div>
     <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
     <label>سطر أعلى ملف PDF والصورة <input type="text" id="pref-head" maxlength="120" placeholder="مثال: اسمك أو اسم المحل"></label>
     <label>سطر أسفل الملف <input type="text" id="pref-foot" maxlength="120" placeholder="مثال: رقم هاتفك"></label>
+  </section>
+
+  <section class="card" data-view="custom" hidden>
+    <h2>تخصيص</h2>
+    <figure id="custom-stage"><div id="custom-preview"></div><figcaption id="custom-preview-name" aria-live="polite"></figcaption></figure>
+    <div id="custom-colors" role="group" aria-label="لون الأيقونة"></div>
+    <div id="custom-icons" role="group" aria-label="شكل الأيقونة"></div>
+    <label>الاسم <input type="text" id="custom-name" maxlength="20" autocomplete="off"></label>
+    <p id="custom-drawer" class="hint" hidden></p>
+    <div class="custom-actions"><button type="button" id="custom-cancel" class="btn ghost">إلغاء</button><button type="button" id="custom-apply" class="btn">تطبيق</button></div>
+    <button type="button" id="custom-pin" class="btn ghost wide" hidden>أضف اختصاراً بالاسم إلى الشاشة الرئيسية</button>
+    <button type="button" id="custom-reset" class="btn ghost wide">إعادة الضبط (أيقونة واسم صافي)</button>
+    <details>
+      <summary>إخفاء التطبيق</summary>
+      <ol>
+        <li>أضف زر «فتح سريع» إلى الإعدادات السريعة (الشريط المنسدل من أعلى الشاشة).
+          <button type="button" id="custom-tile" class="btn ghost" hidden>أضف الزر الآن</button>
+          <span id="custom-tile-how" class="hint">اسحب شريط الإعدادات السريعة، اختر «تعديل»، ثم اسحب «فتح سريع» إلى الأزرار.</span></li>
+        <li>أخفِ الأيقونة من إعدادات الشاشة الرئيسية في هاتفك (سامسونج: إعدادات الشاشة الرئيسية ← إخفاء التطبيقات).</li>
+        <li>افتح التطبيق من الزر.</li>
+      </ol>
+      <p class="hint">التطبيق لا يستطيع إخفاء أيقونته بنفسه، ويبقى ظاهراً باسمه الحقيقي في إعدادات الهاتف ← التطبيقات، وقد يظهر هذا الاسم أيضاً عند ترتيب أزرار الإعدادات السريعة.</p>
+    </details>
   </section>
 
   <section class="card" data-view="lock" hidden>
@@ -631,6 +652,7 @@
 <script>/*CONTACTS*/</script>
 <script>/*LOCK*/</script>
 <script>/*BOOK*/</script>
+<script>/*CUSTOM*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

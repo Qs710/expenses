@@ -15,13 +15,14 @@ const exporter = inline('export.js', 'script');
 const contacts = inline('contacts.js', 'script');
 const lock = inline('lock.js', 'script');
 const book = inline('book.js', 'script');
+const custom = inline('custom.js', 'script');
 // رقم الإصدار من version.json: يُنشر مع الموقع ويقارن به زر «البحث عن تحديثات»
 const version = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
 const app = inline('app.js', 'script').replace('__VERSION_CODE__', String(Number(version.code)));
 
 const parts = {
   '/*STYLE_HASH*/': hash(style),
-  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(sync) + ' ' + hash(exporter) + ' ' + hash(contacts) + ' ' + hash(lock) + ' ' + hash(book) + ' ' + hash(app),
+  '/*SCRIPT_HASHES*/': hash(ledger) + ' ' + hash(sync) + ' ' + hash(exporter) + ' ' + hash(contacts) + ' ' + hash(lock) + ' ' + hash(book) + ' ' + hash(custom) + ' ' + hash(app),
   '/*STYLE*/': style,
   '/*LEDGER*/': ledger,
   '/*SYNC*/': sync,
@@ -29,12 +30,13 @@ const parts = {
   '/*CONTACTS*/': contacts,
   '/*LOCK*/': lock,
   '/*BOOK*/': book,
+  '/*CUSTOM*/': custom,
   '/*APP*/': app
 };
 let html = read('template.html');
 for (const key of Object.keys(parts)) {
   if (!html.includes(key)) throw new Error('missing placeholder ' + key);
 }
-html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|SYNC|EXPORT|CONTACTS|LOCK|BOOK|APP)\*\//g, m => parts[m]);
+html = html.replace(/\/\*(STYLE_HASH|SCRIPT_HASHES|STYLE|LEDGER|SYNC|EXPORT|CONTACTS|LOCK|BOOK|CUSTOM|APP)\*\//g, m => parts[m]);
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('index.html', Buffer.byteLength(html), 'bytes');

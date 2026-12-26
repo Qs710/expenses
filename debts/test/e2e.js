@@ -1015,26 +1015,59 @@ test('optional widgets are off until turned on, and the screens fit 360px', asyn
   assert.ok(save.y + save.height <= 740, 'save button below the screen');
 });
 
-test('disguise: hidden on the web; on Android it asks before switching name and icon', async (page) => {
+test('customize screen: hidden on the web; on Android picks icon, color and name, and asks first', async (page) => {
   await page.click('#menu-btn');
   await page.click('#menu [data-go="settings"]');
-  assert.strictEqual(await page.locator('#disguise-row').isVisible(), false);
+  assert.strictEqual(await page.locator('#custom-row').isVisible(), false);
   await page.addInitScript(() => {
-    window.set = [];
-    window.AndroidApp = { getDisguise: () => 'safi', setDisguise: (k) => window.set.push(k) };
+    window.calls = [];
+    window.state = { icon: 'safi', color: 'blue', name: '' };
+    window.AndroidApp = {
+      getDisguise: () => JSON.stringify(window.state),
+      setDisguise: (icon, color, name) => { window.state = { icon, color, name }; window.calls.push([icon, color, name]); },
+      pinShortcut: () => window.calls.push('pin'), canAddTile: () => true, addTile: () => window.calls.push('tile')
+    };
   });
+  await page.setViewportSize({ width: 360, height: 740 });
   await page.reload();
-  await page.click('#menu-btn');
-  await page.click('#menu [data-go="settings"]');
+  const openScreen = async () => {
+    await page.click('#menu-btn');
+    await page.click('#menu [data-go="settings"]');
+    await page.click('#custom-open');
+  };
+  await openScreen();
+  assert.strictEqual(await page.locator('#custom-colors button').count(), 12);
+  assert.ok(await page.locator('#custom-icons button').count() >= 21);
+  assert.strictEqual(await page.locator('#custom-name').isDisabled(), true);
+  assert.strictEqual(await page.locator('#custom-colors button').first().isDisabled(), true);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 360);
+  await page.getByRole('button', { name: 'الزهور', exact: true }).click();
+  await page.getByRole('button', { name: 'اللون وردي' }).click();
+  assert.strictEqual(await text(page, '#custom-preview-name'), 'الزهور');
+  assert.match(await text(page, '#custom-drawer'), /قائمة التطبيقات تعرض «الزهور»/);
+  await page.fill('#custom-name', 'حديقتي');
+  assert.strictEqual(await text(page, '#custom-preview-name'), 'حديقتي');
   page.confirmAnswer = false;
-  await page.selectOption('#pref-disguise', 'calc');
-  assert.strictEqual(await page.inputValue('#pref-disguise'), 'safi');
-  assert.deepStrictEqual(await page.evaluate(() => window.set), []);
-  assert.match(page.dialogs[0].message, /التطبيقات[\s\S]*قفل التطبيق/);
+  await page.click('#custom-apply');
+  assert.deepStrictEqual(await page.evaluate(() => window.calls), []);
+  assert.match(page.dialogs[0].message, /التطبيقات[\s\S]*اختصار باسم «حديقتي»[\s\S]*قفل التطبيق/);
   page.confirmAnswer = true;
-  await page.selectOption('#pref-disguise', 'notes');
-  assert.deepStrictEqual(await page.evaluate(() => window.set), ['notes']);
-  assert.strictEqual(await page.locator('#pref-disguise option').count(), 6);
+  await page.click('#custom-apply');
+  assert.deepStrictEqual(await page.evaluate(() => window.calls), [['flower', 'pink', 'حديقتي']]);
+  await page.click('#custom-pin');
+  // إلغاء يرجع للإعدادات بلا تغيير، وزر الرجوع كذلك
+  await page.getByRole('button', { name: 'النجوم' }).click();
+  await page.click('#custom-cancel');
+  assert.strictEqual(await page.locator('#custom-open').isVisible(), true);
+  await page.click('#custom-open');
+  assert.strictEqual(await text(page, '#custom-preview-name'), 'حديقتي');
+  await page.locator('details:has(#custom-tile) summary').click();
+  await page.click('#custom-tile');
+  await page.click('#custom-reset');
+  assert.deepStrictEqual((await page.evaluate(() => window.calls)).slice(1), ['pin', 'tile', ['safi', 'blue', '']]);
+  assert.strictEqual(await page.locator('#custom-pin').isVisible(), false);
+  await page.evaluate(() => window.appBack());
+  assert.strictEqual(await page.locator('#custom-open').isVisible(), true);
 });
 
 // ---------- runner ----------

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- مولَّد من android/gen-disguise.js: لا تعدّله يدوياً -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M5 3h9l5 5v13H5zM8 11h8v1.6H8zM8 14.500h8v1.600H8zM8 18h5v1.500H8z" android:fillColor="#ffffff" android:fillType="evenOdd" />
+</vector>

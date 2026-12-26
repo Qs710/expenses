@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- مولَّد من android/gen-disguise.js: لا تعدّله يدوياً -->
+<resources>
+    <color name="c_red">#c0392b</color>
+    <color name="c_orange">#d35400</color>
+    <color name="c_amber">#a86f12</color>
+    <color name="c_green">#2e7d32</color>
+    <color name="c_teal">#00796b</color>
+    <color name="c_sky">#0277a8</color>
+    <color name="c_blue">#1e5bb8</color>
+    <color name="c_navy">#243b6b</color>
+    <color name="c_purple">#6a3ea1</color>
+    <color name="c_pink">#b0306f</color>
+    <color name="c_brown">#795548</color>
+    <color name="c_slate">#455a64</color>
+    <string name="dn_folder">مجلدي</string>
+    <string name="dn_briefcase">الأعمال</string>
+    <string name="dn_document">المستندات</string>
+    <string name="dn_chat">الرسائل</string>
+    <string name="dn_photo">الصور</string>
+    <string name="dn_flower">الزهور</string>
+    <string name="dn_bicycle">الدراجة</string>
+    <string name="dn_dog">أليفي</string>
+    <string name="dn_heart">المفضلة</string>
+    <string name="dn_star">النجوم</string>
+    <string name="dn_cloud">السحابة</string>
+    <string name="dn_car">السيارة</string>
+    <string name="dn_palette">الرسم</string>
+    <string name="dn_key">المفاتيح</string>
+    <string name="dn_basket">المشتريات</string>
+    <string name="dn_cup">القهوة</string>
+    <string name="dn_buildings">المدينة</string>
+    <string name="dn_glasses">القراءة</string>
+    <string name="dn_wallet">المحفظة</string>
+    <string name="dn_letter">أبجد</string>
+    <string name="dn_calculator">آلة حاسبة</string>
+    <string name="dn_notes">الملاحظات</string>
+</resources>
