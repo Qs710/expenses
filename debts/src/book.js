@@ -299,6 +299,7 @@ window.Book = function (c) {
   function preview() {
     var f = L.parseAmount(amountValue());
     $('q-preview').textContent = f ? '= ' + L.formatAmount(f) + ' ' + L.CURRENCIES[$('mv-cur').value] : '';
+    $('q-words').textContent = f ? c.words(f, $('mv-cur').value) : '';
     $('mv-unit').textContent = { JOD: 'د.أ', USD: '$', SAR: 'ر.س' }[$('mv-cur').value];
   }
 

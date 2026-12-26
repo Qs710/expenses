@@ -94,12 +94,25 @@
       on: Array.isArray(p.on) ? p.on : [], // ودجتس مخفية افتراضياً أظهرها المستخدم
       smsSeen: Array.isArray(p.smsSeen) ? p.smsSeen : [],
       smsFrom: Array.isArray(p.smsFrom) ? p.smsFrom : null,
-      color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
+      color: ['green', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'blue',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
       late: p.late > 0 && p.late <= 3650 ? Math.round(p.late) : 30,
       head: typeof p.head === 'string' ? p.head.slice(0, 120) : '',
-      foot: typeof p.foot === 'string' ? p.foot.slice(0, 120) : ''
+      foot: typeof p.foot === 'string' ? p.foot.slice(0, 120) : '',
+      address: typeof p.address === 'string' ? p.address.slice(0, 120) : '',
+      phone: typeof p.phone === 'string' ? p.phone.slice(0, 40) : '',
+      logo: typeof p.logo === 'string' && p.logo.indexOf('data:image/') === 0 && p.logo.length < 200000 ? p.logo : '',
+      confirm: typeof p.confirm === 'string' ? p.confirm.slice(0, 1000) : '',
+      showData: p.showData !== false,
+      showDate: p.showDate === true,
+      asc: p.asc !== false,
+      notice: p.notice !== false,
+      biz: p.biz === true,
+      transfer: p.transfer !== false,
+      totals: p.totals !== false,
+      time: p.time !== false,
+      words: p.words !== false
     };
   }
   function setPref(name, value) {
@@ -224,7 +237,7 @@
     if (balance === 0) {
       span.textContent = 'مسدد';
     } else {
-      span.append(balance > 0 ? 'عليّ له ' : 'إلي عنده ', num(Math.abs(balance)));
+      span.append(el('span', 'w', balance > 0 ? 'عليّ له ' : 'إلي عنده '), num(Math.abs(balance)));
     }
     if (cur && cur !== 'JOD') span.append(' ' + L.CURRENCIES[cur]);
     return span;
@@ -342,7 +355,9 @@
       var jod = L.currenciesOf(p).filter(function (x) { return x[0] === 'JOD'; })[0];
       var bal = jod ? jod[1].balance : 0;
       if (acc && ((acc.capIn && bal > acc.capIn) || (acc.capOut && -bal > acc.capOut))) who.append(el('span', 'late', 'تجاوز السقف'));
-      row.append(who, balancesNode(p));
+      var badge = el('span', 'badge', String(p.count));
+      badge.setAttribute('aria-hidden', 'true');
+      row.append(who, badge, balancesNode(p));
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
       var wa = el('button', 'wa' + (contact ? ' linked' : ''));
@@ -367,7 +382,12 @@
       wrap.dataset.key = p.key;
       wrap.dataset.group = acc && acc.group ? L.nameKey(acc.group) : '';
       wrap.dataset.side = L.currenciesOf(p).map(function (x) { return x[1].balance < 0 ? 'owed' : x[1].balance > 0 ? 'iowe' : ''; }).join(' ');
-      wrap.append(row, wa, plus, pay);
+      var arrow = el('button', 'arrow ' + (bal > 0 ? 'owe-t' : bal < 0 ? 'owed-t' : 'zero-t'), bal > 0 ? '▲' : bal < 0 ? '▼' : '●');
+      arrow.type = 'button';
+      arrow.setAttribute('aria-label', 'خيارات ' + p.person);
+      arrow.setAttribute('aria-expanded', 'false');
+      arrow.addEventListener('click', function () { arrow.setAttribute('aria-expanded', String(wrap.classList.toggle('open'))); });
+      wrap.append(row, wa, plus, pay, arrow);
       var linked = inLists.get(p.key);
       if (linked) {
         var net = netNode(linked);
@@ -607,7 +627,7 @@
 
   /* ---------- إشعار بآخر مبلغ ---------- */
   function renderAfterSend(p) {
-    $('after-send').hidden = !(afterSend && afterSend.key === p.key && L.contactFor(state, p.person));
+    $('after-send').hidden = !(prefs().notice && afterSend && afterSend.key === p.key && L.contactFor(state, p.person));
   }
   // من منظور المستلم: «عليك» ما حوّلته له
   function noticeText(p) {
@@ -1179,6 +1199,7 @@
   /* ---------- شاشة الحساب ---------- */
   // وقت الإضافة محفوظ في معرّف الحركة
   function entryTime(e) {
+    if (!prefs().time) return '';
     var ms = /^[0-9a-z]{8}-/.test(e.id) ? parseInt(e.id.split('-')[0], 36) : 0;
     if (!(ms > 1.6e12 && ms < 4e12)) return '';
     var d = new Date(ms);
@@ -1189,7 +1210,9 @@
     var foot = $('acc-foot');
     foot.replaceChildren();
     foot.hidden = !p;
+    $('acc-bar').hidden = !p;
     if (!p) return;
+    $('acc-bar-sum').replaceChildren(balancesNode(p));
     L.currenciesOf(p).forEach(function (pair) {
       var line = el('span', '');
       line.append(el('span', 'owed-t', 'عليه: '), num(pair[1].out, 'owed-t'), ' · ', el('span', 'owe-t', 'له: '), num(pair[1].in, 'owe-t'),
@@ -1210,7 +1233,7 @@
     var text = X.statementText(statement);
     setLink('acc-call', c && 'tel:+' + c.phone);
     setLink('acc-sms', c && 'sms:+' + c.phone + '?body=' + encodeURIComponent(text.replace(/\p{Surrogate}/gu, '')));
-    var url = c && C.chatUrl(c.phone, c.app, text.replace(/\p{Surrogate}/gu, '') + '\nالرجاء المصادقة على صحة الرصيد بالرد على هذه الرسالة.', android);
+    var url = c && C.chatUrl(c.phone, c.app, confirmText(statement).replace(/\p{Surrogate}/gu, ''), android);
     setLink('acc-confirm', url);
     $('acc-confirm').target = android ? '_self' : '_blank';
     var owing = L.currenciesOf(p).some(function (x) { return x[1].balance; });
@@ -1340,7 +1363,7 @@
     if (debtPicked) {
       var old = L.contactFor(state, fields.person);
       if (confirmLink(fields.person, debtPicked.phone, old, debtPicked)) {
-        var linked = L.setContact(next, fields.person, '+' + debtPicked.phone, old ? old.app : 'wa');
+        var linked = L.setContact(next, fields.person, '+' + debtPicked.phone, old ? old.app : defaultApp());
         if (linked.ok) next = linked.state;
       }
     }
@@ -1439,6 +1462,8 @@
     if (p.theme === 'auto') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', p.theme);
     root.classList.toggle('hide-amounts', p.hide);
+    root.classList.toggle('no-transfer', !p.transfer);
+    root.classList.toggle('no-totals', !p.totals);
     $('eye').setAttribute('aria-pressed', String(p.hide));
     $('eye').replaceChildren(icon(p.hide ? 'eye-off' : 'eye'));
     $('pref-theme').value = p.theme;
@@ -1477,11 +1502,95 @@
     b.addEventListener('click', function () { document.querySelector('#menu [data-go="' + b.dataset.tab + '"]').click(); });
   });
   // رأس وتذييل المستخدم على ملفات PDF والصور
+  var logoImage = null;
+  function loadLogo() {
+    var src = prefs().logo;
+    logoImage = null;
+    $('logo-preview').hidden = $('logo-remove').hidden = !src;
+    if (!src) return;
+    $('logo-preview').src = src;
+    var img = new Image();
+    img.onload = function () { logoImage = img; };
+    img.src = src;
+  }
   function decorate(data) {
     var p = prefs();
-    if (data) { data.head = p.head; data.foot = p.foot; }
+    if (!data) return data;
+    data.head = p.showData ? [p.head, p.address, p.phone].filter(Boolean).join(' — ') : '';
+    data.logo = p.showData ? logoImage : null;
+    data.foot = [p.foot, p.showDate ? 'تاريخ الطباعة ' + today() : ''].filter(Boolean).join(' — ');
+    if (!p.asc && data.kind === 'statement') data.entries.reverse();
     return data;
   }
+  function defaultApp() { return prefs().biz ? 'wab' : 'wa'; }
+
+  /* ---------- صفحة الإعدادات ---------- */
+  var CHECKS = ['showData', 'showDate', 'asc', 'notice', 'biz', 'transfer', 'totals', 'time', 'words'];
+  function fillSettings() {
+    var p = prefs();
+    CHECKS.forEach(function (k) { $('set-' + k).checked = p[k]; });
+    $('set-alpha').checked = p.sort === 'name';
+    $('pref-address').value = p.address;
+    $('pref-phone').value = p.phone;
+    $('pref-confirm').value = p.confirm || CONFIRM_DEFAULT;
+    loadLogo();
+    renderCurrencies();
+  }
+  function renderCurrencies() {
+    var people = L.personBalances(state);
+    $('cur-list').replaceChildren.apply($('cur-list'), Object.keys(L.CURRENCIES).map(function (cur) {
+      var n = people.filter(function (p) { return L.currenciesOf(p).some(function (x) { return x[0] === cur; }); }).length;
+      var row = el('div', 'cur-row');
+      row.append(el('span', '', L.CURRENCIES[cur]), el('span', '', String(n)));
+      return row;
+    }));
+  }
+  var CONFIRM_DEFAULT = '{الكشف}\nالرجاء المصادقة على صحة الرصيد بالرد على هذه الرسالة.';
+  function confirmText(statement) {
+    var p = prefs(), values = { 'الكشف': X.statementText(statement), 'الاسم': statement.title.replace('كشف حساب: ', ''),
+      'الرصيد': statement.balanceText, 'التاريخ': today(), 'اسمي': p.head, 'تلفوني': p.phone };
+    return (p.confirm || CONFIRM_DEFAULT).replace(/\{([^{}]+)\}/g, function (all, k) { return Object.prototype.hasOwnProperty.call(values, k) ? values[k] : all; });
+  }
+  CHECKS.forEach(function (k) {
+    $('set-' + k).addEventListener('change', function () { setPref(k, $('set-' + k).checked); applyPrefs(); render(); });
+  });
+  $('set-alpha').addEventListener('change', function () { setPref('sort', $('set-alpha').checked ? 'name' : 'amount'); renderPeople(); });
+  ['address', 'phone'].forEach(function (k) {
+    $('pref-' + k).addEventListener('change', function () { setPref(k, $('pref-' + k).value.trim()); });
+  });
+  $('pref-confirm').addEventListener('change', function () {
+    var text = $('pref-confirm').value.trim();
+    setPref('confirm', text === CONFIRM_DEFAULT ? '' : text);
+    render();
+  });
+  $('confirm-reset').addEventListener('click', function () { setPref('confirm', ''); $('pref-confirm').value = CONFIRM_DEFAULT; render(); });
+  // الشعار يُصغَّر ويُحفظ على هذا الجهاز فقط
+  $('logo-file').addEventListener('change', function () {
+    var file = $('logo-file').files[0];
+    $('logo-file').value = '';
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 240 / Math.max(img.width, img.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        setPref('logo', canvas.toDataURL('image/png'));
+        loadLogo();
+      };
+      img.onerror = function () { $('logo-msg').textContent = 'الملف ليس صورة مقروءة.'; };
+      $('logo-msg').textContent = '';
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  $('logo-remove').addEventListener('click', function () { setPref('logo', ''); loadLogo(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-jump]'), function (b) {
+    b.addEventListener('click', function () { document.querySelector('#menu [data-go="' + b.dataset.jump + '"]').click(); });
+  });
 
   $('quick-open').addEventListener('click', function () { openQuick(); });
   $('acc-add').addEventListener('click', function () { var p = selectedPerson(); if (p) openQuick(p.person); });
@@ -1973,7 +2082,7 @@
     var raw = $('f-phone').value.trim();
     if (!raw) return { state: next };
     var old = L.contactFor(next, person);
-    var res = L.setContact(next, person, raw, old ? old.app : 'wa');
+    var res = L.setContact(next, person, raw, old ? old.app : defaultApp());
     if (!res.ok) return { error: res.error };
     var phone = L.contactFor(res.state, person).phone;
     if (old && old.phone === phone) return { state: next };
@@ -2163,7 +2272,7 @@
     var c = L.contactFor(state, p.person);
     $('wa-phone').value = c ? '+' + c.phone : '';
     waPicked = null;
-    $('wa-app').value = c ? c.app : 'wa';
+    $('wa-app').value = c ? c.app : defaultApp();
     $('wa-notes').checked = false;
     waMsg('wa-msg', '');
     waMsg('wa-send-msg', '');
@@ -2213,7 +2322,7 @@
     var say = function (text) { $('acc-msg').textContent = text; $('acc-msg').classList.add('error'); };
     if (!digits) { openWa(p.key); waMsg('wa-msg', 'جهة الاتصال بدون رقم صالح لواتساب. اكتب الرقم.', true); return; }
     if (!confirmLink(p.person, digits, null, { name: name, phone: digits })) return;
-    var res = L.setContact(state, p.person, '+' + digits, 'wa');
+    var res = L.setContact(state, p.person, '+' + digits, defaultApp());
     var err = res.ok ? save(res.state) : res.error;
     if (err) { say(err); return; }
     render();
@@ -2705,6 +2814,7 @@
     }
     view = name;
     if (name === 'custom') custom.open();
+    if (name === 'settings') fillSettings();
     if (name !== 'home') guard();
     views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
     if (name === 'home' && state) $('due-box').hidden = !upcoming().length;
@@ -2768,6 +2878,7 @@
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
+    words: function (fils, cur) { return prefs().words && !prefs().hide ? L.amountWords(fils, cur) : ''; },
     debtReset: function () { debtPicked = null; groupTyped = false; fillGroups(); $('q-group').value = ''; $('mv-error').textContent = ''; showDebtLink(); },
     debtLink: showDebtLink,
     renderList: function (id) { lists.renderList(id); },

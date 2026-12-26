@@ -318,6 +318,27 @@ test('library: add an empty book, open it, debt goes inside, delete it', async (
   assert.match(await page.textContent('#shelves .cover'), /دفتر الديون/);
 });
 
+test('settings: profile, confirmation template and options apply', async (page) => {
+  await setMonth(page, MONTH);
+  await page.fill('#f-phone', '0791234567');
+  await add(page, { person: 'سامي', amount: '25' });
+  await page.locator('#menu [data-go="settings"]').evaluate((b) => b.click());
+  await page.click('text=البيانات الشخصية');
+  await page.fill('#pref-phone', '0780000000');
+  await page.fill('#pref-confirm', 'السيد {الاسم}، رصيدك: {الرصيد}. {تلفوني}');
+  await page.locator('#pref-confirm').blur();
+  await page.click('text=خيارات أخرى');
+  await page.uncheck('#set-transfer');
+  await page.locator('#menu [data-go="people"]').evaluate((b) => b.click());
+  await page.click('#people [data-person="سامي"]');
+  const href = decodeURIComponent(await page.getAttribute('#acc-confirm', 'href'));
+  assert.match(href, /السيد سامي، رصيدك: لك عندي 25\.000 دينار\. 0780000000/);
+  assert.strictEqual(await page.locator('#acc-transfer').isVisible(), false);
+  await page.click('#acc-add');
+  await page.fill('#mv-amount', '5');
+  assert.strictEqual(await page.textContent('#q-words'), 'خمسة دنانير');
+});
+
 test('after recording a debt for a linked person, one tap sends the notice', async (page) => {
   await page.addInitScript(() => {
     window.calls = [];
@@ -589,6 +610,8 @@ test('CSP blocks outbound connections', async (page) => {
 
 // ---------- contacts + WhatsApp ----------
 const waBtn = (page, name) => page.locator('#people .person-row').filter({ has: page.locator(`[data-person="${name}"]`) }).locator('button.wa');
+// «ذكّره» و«سجّل قبض» يظهران بعد الضغط على سهم السطر
+const openRows = (page) => page.locator('#people .person-row .arrow[aria-expanded="false"]').evaluateAll((all) => all.forEach((b) => b.click()));
 const contactsOf = async (page) => Object.values((await stored(page)).contacts || {});
 const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const vcf = (body) => ({ name: 'c.vcf', mimeType: 'text/vcard', buffer: Buffer.from(body, 'utf8') });
@@ -634,6 +657,7 @@ test('form: phone is validated, linked, and included in backup/import', async (p
 
 test('WhatsApp dialog: link, app choice, wa.me link with balance, unlink', async (page) => {
   await privacyWorld(page);
+  await openRows(page);
   await waBtn(page, 'أحمد').click();
   assert.strictEqual(await page.getAttribute('#wa-chat', 'href'), null);
   await page.fill('#wa-phone', '0751234567');
@@ -658,6 +682,7 @@ test('WhatsApp dialog: link, app choice, wa.me link with balance, unlink', async
 
 test('statement files hold only that person; no share API -> download and open chat', async (page) => {
   await privacyWorld(page);
+  await openRows(page);
   await waBtn(page, 'أحمد').click();
   await page.fill('#wa-phone', '0791234567');
   await page.click('#wa-save');
@@ -680,6 +705,7 @@ test('statement files hold only that person; no share API -> download and open c
 
 test('share API is used with the file; cancel does not download', async (page) => {
   await privacyWorld(page);
+  await openRows(page);
   await waBtn(page, 'أحمد').click();
   await page.evaluate(() => {
     window.shared = [];
@@ -711,6 +737,7 @@ test('.vcf import: chooser, hostile names stay text, name/phone filled', async (
   await page.click('#f-submit');
   assert.strictEqual((await contactsOf(page))[0].phone, '962782222222');
   // من نافذة واتساب: يعبئ الرقم فقط ولا يربط قبل التأكيد
+  await openRows(page);
   await waBtn(page, 'أبو سامي').click();
   await page.setInputFiles('#wa-vcf', vcf(card('شخص', '0793333333')));
   await page.waitForFunction(() => document.querySelector('#wa-phone').value === '+962793333333');
@@ -750,6 +777,7 @@ test('contact picker API (Android) and intent link for WhatsApp Business', async
   await page.click('#f-pick');
   await page.waitForFunction(() => document.querySelector('#f-phone').value === '+962795556666');
   await add(page, { person: 'ليلى', amount: '9' });
+  await openRows(page);
   await waBtn(page, 'ليلى').click();
   await page.selectOption('#wa-app', 'wab');
   const href = await page.getAttribute('#wa-chat', 'href');
@@ -763,6 +791,7 @@ test('without the picker API the button is hidden; dialog fits 320px', async (pa
   await page.fill('#f-phone', '0791234567');
   await add(page, { person: 'ا'.repeat(80), amount: '1000000000' });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 321);
+  await openRows(page);
   await page.locator('button.wa').click();
   const over = await page.locator('#wa-dialog').evaluate((d) => d.scrollWidth - d.clientWidth);
   assert.ok(over <= 1, `dialog overflows by ${over}px`);
@@ -788,8 +817,10 @@ test('«ذكّره» sends on WhatsApp at once; without a number it asks the pho
   await add(page, { person: 'سامي', amount: '10' });
   await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
   await page.locator('#tabs [data-tab="people"]').click();
+  await openRows(page);
   await page.locator('#people button.wa').click();
   await page.evaluate(() => window.onContactPicked('سامي', '0781234567'));
+  await openRows(page);
   await page.locator('#people button.wa').click();
   const calls = await page.evaluate(() => window.calls.filter((c) => c[0] !== 'setSecure' && c[0] !== 'setColor'));
   assert.deepStrictEqual(calls.map((c) => c[0]), ['pickContact', 'openChat', 'openChat']);
@@ -1086,6 +1117,7 @@ test('people page: totals, filters, collect / pay buttons open the debt screen',
   await page.locator('#people-filter [data-f="iowe"]').click();
   assert.strictEqual(await page.locator('#people .person-row:visible').count(), 1);
   await page.locator('#people-filter [data-f="all"]').click();
+  await openRows(page);
   await page.getByRole('button', { name: 'سجّل قبض سامر' }).click();
   assert.strictEqual(await page.inputValue('#q-person'), 'سامر');
   assert.match(await page.getAttribute('#q-in', 'class'), /suggested/);

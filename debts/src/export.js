@@ -318,6 +318,7 @@
       if (r.foot) row([[r.foot, W - M, W - 2 * M]]);
       return out;
     };
+    if (r.logo) out.push({ cells: [], style: '', logo: r.logo });
     if (r.head) row([[r.head, W - M, W - 2 * M]], 'head');
     row([[r.title, W - M, W - 2 * M]], 'title');
     if (r.kind === 'log') {
@@ -398,6 +399,7 @@
     var g = document.createElement('canvas').getContext('2d');
     var measure = function (s) { return g.measureText(s).width; };
     rows.forEach(function (row) {
+      if (row.logo) { row.wrapped = []; row.step = LINE; row.height = 150; return; }
       g.font = fontOf(row);
       // الأرقام لا تُقسم أبداً؛ تُضغط عند الرسم إن لزم
       row.wrapped = row.cells.map(function (c) { return c[3] ? [String(c[0])] : wrap(c[0], c[2], measure); });
@@ -418,6 +420,10 @@
     g.textBaseline = 'middle';
     var y = M;
     rows.forEach(function (row) {
+      if (row.logo) {
+        var k = Math.min(130 / row.logo.height, 300 / row.logo.width);
+        g.drawImage(row.logo, (W - row.logo.width * k) / 2, y, row.logo.width * k, row.logo.height * k);
+      }
       var first = y + (isBig(row) ? ROW * 2 : ROW) - ROW / 2;
       g.font = fontOf(row);
       g.fillStyle = isBig(row) ? '#0d3b32' : '#1f2a37';

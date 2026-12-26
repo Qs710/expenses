@@ -120,6 +120,12 @@
 
   <section class="page" data-view="people" hidden>
     <div class="head"><h2>الناس والديون</h2><button type="button" id="quick-open" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> دين جديد</button></div>
+    <div class="chips groups" id="group-chips" role="group" aria-label="الدفاتر"></div>
+    <button type="button" id="group-edit" class="link" hidden>تعديل الدفتر</button>
+    <input type="search" id="acc-search" placeholder="ابحث عن شخص" aria-label="بحث عن حساب" hidden>
+    <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
+    <div id="people"></div>
+    <p id="people-bar" class="people-bar" hidden></p>
     <div class="two owes">
       <div class="stat owed"><div><span>لي عندهم</span><strong id="sum-owed">0.000</strong></div></div>
       <div class="stat owe"><div><span>عليّ لهم</span><strong id="sum-iowe">0.000</strong></div></div>
@@ -129,12 +135,6 @@
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
     </div>
-    <div class="chips groups" id="group-chips" role="group" aria-label="الدفاتر"></div>
-    <button type="button" id="group-edit" class="link" hidden>تعديل الدفتر</button>
-    <input type="search" id="acc-search" placeholder="ابحث عن شخص" aria-label="بحث عن حساب" hidden>
-    <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
-    <div id="people"></div>
-    <p id="people-bar" class="people-bar" hidden></p>
     <p id="first-hint" class="empty" hidden>اضغط «دين جديد» لتسجّل أول مبلغ.</p>
     <p id="acc-totals" class="acc-totals"></p>
   </section>
@@ -356,11 +356,6 @@
         <span>أرسل له إشعاراً بآخر مبلغ:</span>
         <div class="row"><button type="button" id="after-wa" class="btn">واتساب</button><button type="button" id="after-sms" class="btn ghost">رسالة نصية</button></div>
       </div>
-      <button type="button" id="acc-add" class="btn wide-block">إضافة مبلغ</button>
-      <div class="row acc-main">
-        <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف</button>
-        <a id="acc-call" class="btn ghost" rel="noopener noreferrer">اتصال</a>
-      </div>
       <details id="acc-more">
         <summary>خيارات أكثر</summary>
         <div class="row wrap">
@@ -368,13 +363,19 @@
           <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
           <button type="button" id="acc-opts" class="btn ghost">الدفتر والسقف</button>
           <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
-          <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
         </div>
       </details>
       <p id="acc-msg" class="msg" role="status"></p>
     </div>
     <div id="entries"></div>
     <p id="acc-foot" class="acc-totals" hidden></p>
+    <div id="acc-bar" class="acc-bar" hidden>
+      <button type="button" id="acc-add" class="round" aria-label="إضافة مبلغ">+</button>
+      <button type="button" id="acc-transfer" class="round" aria-label="تحويل لحساب">⇄</button>
+      <span id="acc-bar-sum" class="bar-sum"></span>
+      <button type="button" id="acc-wa" class="round wa-round" aria-label="واتساب وكشف"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg></button>
+      <a id="acc-call" class="round" aria-label="اتصال" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg></a>
+    </div>
   </section>
 
   <section class="card" data-view="reports" hidden>
@@ -456,6 +457,39 @@
 
   <section class="card" data-view="settings" hidden>
     <h2>الإعدادات</h2>
+    <details class="set"><summary>البيانات الشخصية</summary>
+      <label>الاسم أو اسم المحل <input type="text" id="pref-head" maxlength="120" placeholder="يظهر أعلى الكشف"></label>
+      <label>العنوان <input type="text" id="pref-address" maxlength="120"></label>
+      <label>رقم التلفون <input type="text" id="pref-phone" maxlength="40" inputmode="tel"></label>
+      <label>الشعار <input type="file" id="logo-file" accept="image/*"></label>
+      <img id="logo-preview" alt="الشعار" hidden><button type="button" id="logo-remove" class="link" hidden>إزالة الشعار</button>
+      <p id="logo-msg" class="msg error" role="alert"></p>
+      <label>نموذج المصادقة على الحساب <textarea id="pref-confirm" rows="4" maxlength="1000"></textarea></label>
+      <p class="hint">الرموز: {الكشف} {الاسم} {الرصيد} {التاريخ} {اسمي} {تلفوني}. يُرسل من «مصادقة بواتساب» في صفحة الحساب.</p>
+      <button type="button" id="confirm-reset" class="link">إعادة النموذج الافتراضي</button>
+    </details>
+    <details class="set"><summary>خيارات الطباعة</summary>
+      <label class="check"><input type="checkbox" id="set-showData"> إظهار بياناتي وشعاري أعلى الكشف</label>
+      <label class="check"><input type="checkbox" id="set-showDate"> إظهار تاريخ الطباعة أسفله</label>
+      <label class="check"><input type="checkbox" id="set-asc"> الترتيب من الأقدم للأحدث</label>
+      <label>ملاحظة أسفل الكشف <input type="text" id="pref-foot" maxlength="120"></label>
+    </details>
+    <details class="set"><summary>خيارات الأمان</summary><button type="button" class="btn ghost" data-jump="lock">قفل التطبيق</button></details>
+    <details class="set"><summary>الدفاتر (التصنيفات)</summary><button type="button" class="btn ghost" data-jump="library">افتح المكتبة</button></details>
+    <details class="set"><summary>العملات</summary><div class="cur-row head-row"><span>العملة</span><span>عدد الحسابات</span></div><div id="cur-list"></div></details>
+    <details class="set"><summary>خيارات حفظ البيانات</summary><div class="row wrap"><button type="button" class="btn ghost" data-jump="backup">النسخ الاحتياطي</button><button type="button" class="btn ghost" data-jump="sync">المزامنة مع جوجل</button></div></details>
+    <details class="set"><summary>خيارات الإشعارات</summary>
+      <label class="check"><input type="checkbox" id="set-notice"> اعرض الإرسال (واتساب / رسالة) بعد إضافة مبلغ</label>
+    </details>
+    <details class="set"><summary>خيارات أخرى</summary>
+      <label class="check"><input type="checkbox" id="set-biz"> استخدم واتساب الأعمال للأرقام الجديدة</label>
+      <label class="check"><input type="checkbox" id="set-transfer"> زر التحويل بين الحسابات</label>
+      <label class="check"><input type="checkbox" id="set-totals"> إجمالي العمليات أسفل الحساب</label>
+      <label class="check"><input type="checkbox" id="set-time"> وقت العملية في كشف الحساب</label>
+      <label class="check"><input type="checkbox" id="set-words"> المبلغ كتابةً عند الإضافة</label>
+      <label class="check"><input type="checkbox" id="set-alpha"> ترتيب الأسماء أبجدياً</label>
+    </details>
+    <details class="set" open><summary>المظهر والتطبيق</summary>
     <details id="widgets-box">
       <summary>ودجتس الرئيسية (اختر ورتّب)</summary>
       <div id="widgets"></div>
@@ -472,8 +506,7 @@
       <p class="hint">أظهر التطبيق على الهاتف بأيقونة واسم من اختيارك.</p>
     </div>
     <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
-    <label>سطر أعلى ملف PDF والصورة <input type="text" id="pref-head" maxlength="120" placeholder="مثال: اسمك أو اسم المحل"></label>
-    <label>سطر أسفل الملف <input type="text" id="pref-foot" maxlength="120" placeholder="مثال: رقم هاتفك"></label>
+    </details>
   </section>
 
   <section class="card" data-view="custom" hidden>
@@ -632,6 +665,7 @@
   <div class="add-body">
     <div class="amount"><input type="text" id="mv-amount" inputmode="none" dir="ltr" autocomplete="off" maxlength="60" placeholder="0.000" aria-label="المبلغ"><em id="mv-unit">د.أ</em></div>
     <p id="q-preview" class="preview" aria-live="polite"></p>
+    <p id="q-words" class="hint words"></p>
     <div id="add-debt">
       <label>اسم الشخص <input type="text" id="q-person" list="people-list" autocomplete="off" maxlength="100"></label>
       <button type="button" id="q-pick" class="btn" hidden>من جهات الهاتف</button>

@@ -542,6 +542,40 @@
     });
   }
 
+  /* ---------- المبلغ كتابةً ---------- */
+  var ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+  var TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  var HUNDREDS = ['', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة', 'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة'];
+  function under1000(n) {
+    var parts = [], h = Math.floor(n / 100), r = n % 100;
+    if (h) parts.push(HUNDREDS[h]);
+    if (r >= 20) parts.push((r % 10 ? ONES[r % 10] + ' و' : '') + TENS[Math.floor(r / 10)]);
+    else if (r) parts.push(ONES[r]);
+    return parts.join(' و');
+  }
+  // [مفرد، مثنى، جمع (3-10)، تمييز منصوب (11-99)]
+  function counted(n, forms) {
+    var r = n % 100;
+    if (n === 1) return forms[0];
+    if (n === 2) return forms[1];
+    var word = r >= 3 && r <= 10 ? forms[2] : r >= 11 ? forms[3] : forms[0];
+    return under1000(n) + ' ' + word;
+  }
+  var MONEY_WORDS = { JOD: ['دينار', 'ديناران', 'دنانير', 'ديناراً'], USD: ['دولار', 'دولاران', 'دولارات', 'دولاراً'], SAR: ['ريال', 'ريالان', 'ريالات', 'ريالاً'] };
+  function amountWords(fils, cur) {
+    if (!Number.isInteger(fils) || fils <= 0) return '';
+    var whole = Math.floor(fils / 1000), part = fils % 1000, forms = MONEY_WORDS[cur || 'JOD'], out = [];
+    var millions = Math.floor(whole / 1e6), thousands = Math.floor(whole / 1000) % 1000, rest = whole % 1000;
+    if (millions >= 1000) return '';
+    if (millions) out.push(counted(millions, ['مليون', 'مليونان', 'ملايين', 'مليوناً']));
+    if (thousands) out.push(counted(thousands, ['ألف', 'ألفان', 'آلاف', 'ألفاً']));
+    if (rest) out.push(counted(rest, forms));
+    var text = out.join(' و');
+    if (whole && !rest) text += ' ' + forms[0];
+    var cents = (cur || 'JOD') === 'JOD' ? part + ' فلس' : part / 1000 + ' ' + forms[0];
+    return [text, part ? cents : ''].filter(Boolean).join(' و');
+  }
+
   /* ---------- دمج جهازين ---------- */
   // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
   // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
@@ -1663,6 +1697,7 @@
   return {
     accountFor: accountFor,
     setAccount: setAccount,
+    amountWords: amountWords,
     groupNames: groupNames,
     addGroup: addGroup,
     renameGroup: renameGroup,

@@ -374,3 +374,9 @@ test('books: an empty book is saved, renamed, merged and removed', () => {
   assert.deepStrictEqual(L.groupNames(L.renameGroup(s, 'أجور عمال', 'عمال').state), ['عمال']);
   assert.strictEqual(L.renameGroup(s, 'أجور عمال', '').state.groups, undefined);
 });
+
+test('amount in words', () => {
+  const cases = [[1000, 'دينار'], [2000, 'ديناران'], [5000, 'خمسة دنانير'], [25000, 'خمسة وعشرون ديناراً'], [100000, 'مئة دينار'],
+    [1250500, 'ألف ومئتان وخمسون ديناراً و500 فلس'], [3000000, 'ثلاثة آلاف دينار'], [500, '500 فلس'], [0, '']];
+  for (const [fils, words] of cases) assert.strictEqual(L.amountWords(fils), words, String(fils));
+});

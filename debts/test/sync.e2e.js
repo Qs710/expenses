@@ -131,7 +131,8 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
   assert.deepEqual(await people(a), ['وحيد']);
 
   // رقم واتساب ينتقل بين الأجهزة، وفك الربط ينتقل أيضاً
-  await a.click('#people button.wa');
+  await a.locator('#people .arrow[aria-expanded="false"]').evaluateAll((all) => all.forEach((x) => x.click()));
+    await a.click('#people button.wa');
   await a.fill('#wa-phone', '0791234567');
   await a.click('#wa-save');
   await a.click('#wa-close');
@@ -140,7 +141,8 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
   const phones = (p) => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('debts-ledger-v1')).contacts || {}).map((x) => x.phone));
   assert.deepEqual(await phones(b), ['962791234567']);
   assert.ok(!google.files.f1.includes('962791234567'), 'phone not encrypted in cloud');
-  await b.click('#people button.wa');
+  await b.locator('#people .arrow[aria-expanded="false"]').evaluateAll((all) => all.forEach((x) => x.click()));
+    await b.click('#people button.wa');
   await b.click('#wa-unlink');
   await b.click('#wa-close');
   await synced(b);
@@ -214,6 +216,7 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     await fresh();
     const other = await device();
     await add(other, 'أحمد', '1');
+    await other.locator('#people .arrow[aria-expanded="false"]').evaluateAll((all) => all.forEach((x) => x.click()));
     await other.click('#people button.wa');
     await other.fill('#wa-phone', '0799999999');
     await other.click('#wa-save');
@@ -236,6 +239,7 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     assert.equal(await me.inputValue('#sync-code'), '');
     // رقم مختلف لنفس الاسم يظهر أيضاً، و«نسخة السحابة» تستبدل وتحتفظ بنسخة
     await add(me, 'أحمد', '5');
+    await me.locator('#people .arrow[aria-expanded="false"]').evaluateAll((all) => all.forEach((x) => x.click()));
     await me.click('#people [data-person="أحمد"] + button.wa');
     await me.fill('#wa-phone', '0781111111');
     await me.click('#wa-save');
