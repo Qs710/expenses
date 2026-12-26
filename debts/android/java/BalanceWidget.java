@@ -20,8 +20,11 @@ public class BalanceWidget extends AppWidgetProvider {
         // أرقام شهر سابق لا تُعرض على أنها هذا الشهر
         boolean current = month().equals(p.getString("month", ""));
         String value = current ? p.getString("value", "") : "";
-        v.setTextViewText(R.id.w_value, value.isEmpty() ? "افتح التطبيق" : value);
-        v.setTextViewText(R.id.w_sub, current ? p.getString("sub", "") : "");
+        // أثناء التخفي: لا عنوان ولا مبالغ
+        boolean hidden = Disguise.on(c);
+        v.setTextViewText(R.id.w_title, hidden ? "اضغط للفتح" : "المتبقي هذا الشهر");
+        v.setTextViewText(R.id.w_value, hidden ? "••••" : value.isEmpty() ? "افتح التطبيق" : value);
+        v.setTextViewText(R.id.w_sub, !hidden && current ? p.getString("sub", "") : "");
         v.setOnClickPendingIntent(R.id.w_root, QuickWidget.open(c, null, 0));
         m.updateAppWidget(ids, v);
     }

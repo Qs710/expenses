@@ -143,7 +143,7 @@ test('hamburger menu: side follows device language, one section at a time, back 
   assert.strictEqual(await page.locator('#export-json').isVisible(), true);
   assert.strictEqual(await page.locator('#entry-form').isVisible(), false);
   assert.strictEqual(await page.evaluate(() => window.appBack()), true);
-  assert.strictEqual(await page.locator('#quick-open').isVisible(), true);
+  assert.strictEqual(await page.locator('#sum-remaining').isVisible(), true);
   assert.strictEqual(await page.evaluate(() => window.appBack()), false);
   for (const [lang, side] of [['ar-JO', 'right'], ['en-US', 'left']]) {
     const ctx = await page.context().browser().newContext({ locale: lang, viewport: { width: 390, height: 800 } });
@@ -895,6 +895,146 @@ test('search shows results in pages', async (page) => {
   assert.strictEqual(await page.locator('#entries .entry').count(), 100);
   await page.click('#entries .more');
   assert.strictEqual(await page.locator('#entries .entry').count(), 200);
+});
+
+// ---------- صافي ----------
+const key = async (page, keys) => { for (const k of keys) await page.locator(`#keypad [data-k="${k}"]`).click(); };
+
+test('add screen: keypad, a typed category and type, a new project, then the project page', async (page) => {
+  await page.locator('#tab-add').click();
+  assert.strictEqual(await page.locator('#move-dialog').isVisible(), true);
+  await key(page, ['1', '4', '6', 'del', '5']);
+  assert.strictEqual(await page.inputValue('#mv-amount'), '145');
+  assert.strictEqual(await page.locator('#mv-sugg button').count(), 0, 'ready-made categories offered');
+  await page.locator('#mv-cat').fill('دهان');
+  assert.match(await text(page, '#mv-sugg'), /إنشاء «دهان»/);
+  await page.locator('#mv-types button', { hasText: 'اكتب نوع' }).click();
+  await page.locator('#mv-type').fill('مواد');
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-new').fill('مدرسة الزرقاء');
+  await page.locator('#mv-new-add').click();
+  await page.locator('#mv-save').click();
+  assert.strictEqual(await page.locator('#move-dialog').isVisible(), false);
+  let s = await stored(page);
+  assert.strictEqual(s.version, 5);
+  const [project, paint] = [s.cats.find((c) => c.group === 'project'), s.cats.find((c) => c.name === 'دهان')];
+  assert.strictEqual(paint.group, 'مواد');
+  assert.deepStrictEqual([s.moves[0].amount, s.moves[0].cat, s.moves[0].proj], [145000, paint.id, project.id]);
+
+  await page.locator('#tabs [data-tab="projects"]').click();
+  await page.locator('#proj-list .proj', { hasText: 'مدرسة' }).click();
+  await expectAmount(page, '#cat-expense', '145.000');
+  assert.match(await text(page, '#proj-types'), /مواد/);
+  await page.locator('details:has(#e-save) summary').click();
+  await page.fill('#e-contract', '1000');
+  await page.fill('#e-budget', '150');
+  await page.click('#e-save');
+  await expectAmount(page, '#proj-expected', '850.000');
+  assert.match(await text(page, '#cat-budget-text'), /قاربت الميزانية/);
+  // قبض دفعة: بدون فئة، فالمشروع هو الفئة
+  await page.locator('#cat-add-income').click();
+  await key(page, ['5', '0', '0']);
+  await page.locator('#mv-save').click();
+  await expectAmount(page, '#cat-income', '500.000');
+  await expectAmount(page, '#cat-net', '355.000');
+  s = await stored(page);
+  assert.deepStrictEqual([s.moves[1].cat, s.moves[1].proj], [project.id, undefined]);
+  assert.strictEqual(await page.locator('#cat-moves .move').count(), 2);
+  // حذف المشروع لا يحذف الحركات
+  await page.click('#e-delete');
+  s = await stored(page);
+  assert.strictEqual(s.moves.length, 2);
+  assert.ok(s.moves.every((m) => m.proj === undefined));
+  assert.strictEqual(await page.locator('#proj-list').isVisible(), true);
+});
+
+test('editing an old move on a project keeps the old data format', async (page) => {
+  await load(page, { version: 4, salaryFrom: {}, salaries: {}, entries: [],
+    cats: [{ id: 'p1', name: 'بيت', group: 'project' }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 5000, date: `${MONTH}-03`, note: 'قديم', cat: 'p1' }] });
+  await page.locator('#w-recent .move').click();
+  assert.strictEqual(await page.inputValue('#mv-cat'), '');
+  assert.strictEqual(await page.locator('#mv-projs [aria-pressed="true"]').textContent(), 'بيت');
+  await page.locator('#mv-save').click();
+  const s = await stored(page);
+  assert.strictEqual(s.version, 4);
+  assert.strictEqual(s.moves[0].cat, 'p1');
+});
+
+test('people page: totals, filters, collect / pay buttons open the debt screen', async (page) => {
+  await load(page, { version: 1, salaryFrom: {}, salaries: {}, entries: [
+    { id: 'a', type: 'out', person: 'سامر', amount: 300000, date: `${MONTH}-01`, note: '' },
+    { id: 'b', type: 'in', person: 'محل', amount: 100000, date: `${MONTH}-02`, note: '' }] });
+  await page.locator('#tabs [data-tab="people"]').click();
+  await expectAmount(page, '#sum-owed', '300.000');
+  await expectAmount(page, '#sum-iowe', '100.000');
+  await page.locator('#people-filter [data-f="iowe"]').click();
+  assert.strictEqual(await page.locator('#people .person-row:visible').count(), 1);
+  await page.locator('#people-filter [data-f="all"]').click();
+  await page.getByRole('button', { name: 'سجّل قبض سامر' }).click();
+  assert.strictEqual(await page.inputValue('#q-person'), 'سامر');
+  assert.match(await page.getAttribute('#q-in', 'class'), /suggested/);
+  await page.locator('#q-calc-toggle').click();
+  await key(page, ['5', '0']);
+  await page.locator('[data-op="+"]').click();
+  await key(page, ['5', '0']);
+  await page.locator('#q-in').click();
+  const s = await stored(page);
+  assert.deepStrictEqual([s.entries[2].type, s.entries[2].person, s.entries[2].amount], ['in', 'سامر', 100000]);
+  assert.strictEqual(s.version, 1);
+  assert.strictEqual(await page.locator('#entries').isVisible(), true);
+});
+
+test('available to spend holds back the recurring payments of the month', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+  await load(page, { version: 3, salaryFrom: { '2026-01': 1000000 }, salaries: {}, entries: [],
+    recurring: [{ id: 'r', type: 'out', person: 'أجار', amount: 200000, freq: 'month', start: '2026-12-28', next: '2026-12-28', note: '' }] });
+  await setMonth(page, '2026-12');
+  await expectAmount(page, '#sum-remaining', '800.000');
+  assert.match(await text(page, '#main-hint'), /محجوز للمتكررة 200\.000/);
+  assert.match(await text(page, '#hero-day'), /72\.727/);
+  assert.match(await text(page, '#due-list'), /أجار/);
+});
+
+test('optional widgets are off until turned on, and the screens fit 360px', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  assert.strictEqual(await page.locator('[data-widget="quick"]').isVisible(), false);
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="settings"]');
+  await page.locator('#widgets-box summary').click();
+  await page.getByRole('checkbox', { name: 'أزرار الإضافة السريعة' }).check();
+  await page.locator('#tabs [data-tab="home"]').click();
+  assert.strictEqual(await page.locator('[data-widget="quick"]').isVisible(), true);
+  for (const tab of ['home', 'projects', 'people', 'reports']) {
+    await page.locator(`#tabs [data-tab="${tab}"]`).click();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 360, tab);
+  }
+  await page.locator('#tab-add').click();
+  assert.strictEqual(await page.locator('#move-dialog').evaluate((d) => d.scrollWidth <= d.clientWidth), true);
+  const save = await page.locator('#mv-save').boundingBox();
+  assert.ok(save.y + save.height <= 740, 'save button below the screen');
+});
+
+test('disguise: hidden on the web; on Android it asks before switching name and icon', async (page) => {
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="settings"]');
+  assert.strictEqual(await page.locator('#disguise-row').isVisible(), false);
+  await page.addInitScript(() => {
+    window.set = [];
+    window.AndroidApp = { getDisguise: () => 'safi', setDisguise: (k) => window.set.push(k) };
+  });
+  await page.reload();
+  await page.click('#menu-btn');
+  await page.click('#menu [data-go="settings"]');
+  page.confirmAnswer = false;
+  await page.selectOption('#pref-disguise', 'calc');
+  assert.strictEqual(await page.inputValue('#pref-disguise'), 'safi');
+  assert.deepStrictEqual(await page.evaluate(() => window.set), []);
+  assert.match(page.dialogs[0].message, /التطبيقات[\s\S]*قفل التطبيق/);
+  page.confirmAnswer = true;
+  await page.selectOption('#pref-disguise', 'notes');
+  assert.deepStrictEqual(await page.evaluate(() => window.set), ['notes']);
+  assert.strictEqual(await page.locator('#pref-disguise option').count(), 6);
 });
 
 // ---------- runner ----------

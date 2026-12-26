@@ -361,6 +361,43 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     await x.waitForFunction(() => document.querySelector('#sync-status').textContent.match(/أكبر من (الحد|مساحة)/), null, { timeout: 20000 });
   }
 
+  // صافي: نوع مكتوب وعقد وربط بمشروع تنتقل بين جهازين، وحذف المشروع يفك الربط عند الآخر
+  {
+    const [x, y] = await pair();
+    const data = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('debts-ledger-v1')));
+    const change = async (p, fn) => {
+      await p.evaluate(fn);
+      await p.reload();
+      await synced(p);
+    };
+    await change(x, () => {
+      const L = window.Ledger;
+      let s = JSON.parse(localStorage.getItem('debts-ledger-v1'));
+      s.version = 1;
+      const project = L.saveCat(s, { name: 'مدرسة', group: 'project', contract: '900' });
+      const iron = L.saveCat(project.state, { name: 'حديد', group: 'مواد' });
+      s = L.saveMove(iron.state, { kind: 'expense', amount: '5', date: '2026-12-01', cat: iron.id, proj: project.id }).state;
+      localStorage.setItem('debts-ledger-v1', L.serialize(s));
+    });
+    await synced(y);
+    let got = await data(y);
+    assert.equal(got.version, 5);
+    assert.deepEqual(got.cats.map((c) => c.group), ['project', 'مواد']);
+    assert.equal(got.cats[0].contract, 900000);
+    assert.equal(got.moves[0].proj, got.cats[0].id);
+    await change(y, () => {
+      const L = window.Ledger;
+      const s = JSON.parse(localStorage.getItem('debts-ledger-v1'));
+      s.version = 1;
+      localStorage.setItem('debts-ledger-v1', L.serialize(L.removeCat(s, s.cats[0].id)));
+    });
+    await synced(x);
+    got = await data(x);
+    assert.deepEqual(got.cats.map((c) => c.name), ['حديد']);
+    assert.equal(got.moves.length, 1);
+    assert.equal(got.moves[0].proj, undefined);
+  }
+
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('sync e2e passed');

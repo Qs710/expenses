@@ -8,6 +8,15 @@
 
   function curSuffix(cur) { return cur && cur !== 'JOD' ? ' (' + L.CURRENCIES[cur] + ')' : ''; }
 
+  // اسم الفئة، ومعه المشروع إن كانت الحركة مربوطة بمشروع
+  function catText(state, m) {
+    var name = function (id) {
+      var c = (state.cats || []).filter(function (x) { return x.id === id; })[0];
+      return c ? c.name : '';
+    };
+    return [name(m.cat) || 'بدون فئة', m.proj && name(m.proj)].filter(Boolean).join(' · ');
+  }
+
   // month = null يعني كل الحركات. الأرصدة دائماً من كل الأشهر.
   function report(state, month) {
     var entries = state.entries.filter(function (e) { return !month || e.date.slice(0, 7) === month; })
@@ -27,7 +36,7 @@
       summary.push(['اللي عليّ (' + L.CURRENCIES[cur] + ')', t.iOwe], ['اللي إلي (' + L.CURRENCIES[cur] + ')', t.owedToMe]);
     });
     return {
-      title: 'سجل الديون — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
+      title: 'صافي — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
       summary: summary,
       people: [].concat.apply([], L.personBalances(state).map(function (p) {
         return L.currenciesOf(p).map(function (pair) {
@@ -36,8 +45,7 @@
         });
       })),
       moves: L.movesList(state, month).reverse().map(function (m) {
-        var cat = (state.cats || []).filter(function (x) { return x.id === m.cat; })[0];
-        return { date: m.date, type: L.KINDS[m.kind] + curSuffix(m.cur), cat: cat ? cat.name : 'بدون فئة', amount: m.amount, note: m.note };
+        return { date: m.date, type: L.KINDS[m.kind] + curSuffix(m.cur), cat: catText(state, m), amount: m.amount, note: m.note };
       }),
       entries: entries.map(function (e) {
         return { date: e.date, type: (e.type === 'in' ? 'استلمت' : 'حوّلت') + curSuffix(e.cur), person: e.person, amount: e.amount, note: e.note };
@@ -315,7 +323,7 @@
     rows.forEach(function (row) {
       var first = y + (isBig(row) ? ROW * 2 : ROW) - ROW / 2;
       g.font = fontOf(row);
-      g.fillStyle = isBig(row) ? '#0f766e' : '#1f2a37';
+      g.fillStyle = isBig(row) ? '#0d3b32' : '#1f2a37';
       row.cells.forEach(function (c, i) {
         // الأرقام من اليسار لليمين حتى تبقى إشارة السالب في مكانها
         g.textAlign = 'right';
@@ -362,7 +370,7 @@
   }
 
   return {
-    report: report,
+    catText: catText, report: report,
     wrap: wrap,
     statement: statement,
     statementText: statementText,

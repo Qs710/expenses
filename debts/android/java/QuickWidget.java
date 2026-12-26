@@ -15,8 +15,17 @@ public class QuickWidget extends AppWidgetProvider {
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_quick);
+        boolean hidden = Disguise.on(c);
+        v.setTextViewText(R.id.w_expense, hidden ? "−" : "− مصروف");
+        v.setTextViewText(R.id.w_income, hidden ? "+" : "+ دخل");
         v.setOnClickPendingIntent(R.id.w_expense, open(c, "EXPENSE", 1));
         v.setOnClickPendingIntent(R.id.w_income, open(c, "INCOME", 2));
         m.updateAppWidget(ids, v);
+    }
+
+    static void refresh(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new android.content.ComponentName(c, QuickWidget.class));
+        if (ids.length > 0) new QuickWidget().onUpdate(c, m, ids);
     }
 }

@@ -2,9 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="horizontal" android:padding="4dp" android:layoutDirection="rtl" android:background="@drawable/widget_bg">
         <TextView android:id="@+id/w_expense" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_margin="4dp" android:gravity="center" android:minHeight="40dp" android:text="➖ مصروف"
-            android:textColor="#0f766e" android:textStyle="bold" android:textSize="15sp" android:background="#ffffff" />
+            android:layout_margin="4dp" android:gravity="center" android:minHeight="40dp" android:text="−"
+            android:textColor="#ffffff" android:textStyle="bold" android:textSize="15sp" android:background="@drawable/widget_btn" />
         <TextView android:id="@+id/w_income" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:layout_margin="4dp" android:gravity="center" android:minHeight="40dp" android:text="➕ دخل"
-            android:textColor="#0f766e" android:textStyle="bold" android:textSize="15sp" android:background="#ffffff" />
+            android:layout_margin="4dp" android:gravity="center" android:minHeight="40dp" android:text="+"
+            android:textColor="#ffffff" android:textStyle="bold" android:textSize="15sp" android:background="@drawable/widget_btn" />
 </LinearLayout>

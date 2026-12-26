@@ -5,39 +5,42 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src /*SCRIPT_HASHES*/; style-src /*STYLE_HASH*/; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="apple-mobile-web-app-title" content="الديون">
+<meta name="apple-mobile-web-app-title" content="صافي">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0f766e">
-<title>سجل الديون</title>
+<meta name="theme-color" content="#0d3b32">
+<title>صافي</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>/*STYLE*/</style>
 </head>
 <body>
+<svg class="sprite" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
 <header>
-  <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false">☰</button>
-  <h1>سجل الديون</h1>
-  <button type="button" id="eye" aria-label="إخفاء المبالغ">👁</button>
+  <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <h1><span class="logo"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg></span>صافي</h1>
+  <button type="button" id="eye" aria-label="إخفاء المبالغ"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
   <label class="month"><span class="sr">الشهر</span> <input type="month" id="month"></label>
 </header>
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
-  <button type="button" data-go="home">🏠 الرئيسية</button>
-  <button type="button" data-go="money">💳 المصاريف والدخل</button>
-  <button type="button" data-go="cats">🗂 الفئات والمشاريع</button>
-  <button type="button" data-go="bank">📩 رسائل البنك</button>
-  <button type="button" data-go="form">📝 إضافة مع رقم واتساب</button>
-  <button type="button" data-go="entries">📋 الحوالات</button>
-  <button type="button" data-go="reports">📊 الإحصائيات</button>
-  <button type="button" data-go="recurring">🔁 المتكررة</button>
-  <button type="button" data-go="salary">💵 الراتب</button>
-  <button type="button" data-go="export">📤 تصدير تقرير</button>
+  <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">الرئيسية</span></button>
+  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المشاريع</span></button>
+  <button type="button" data-go="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="mt">الناس والديون</span></button>
+  <button type="button" data-go="reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="mt">التقارير</span></button>
+  <button type="button" data-go="money"><svg class="i" aria-hidden="true"><use href="#i-cash"/></svg><span class="mt">المصاريف والدخل</span></button>
+  <button type="button" data-go="cats"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="mt">الفئات</span></button>
+  <button type="button" data-go="bank"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg><span class="mt">رسائل البنك</span></button>
+  <button type="button" data-go="form"><svg class="i" aria-hidden="true"><use href="#i-form"/></svg><span class="mt">إضافة مع رقم واتساب</span></button>
+  <button type="button" data-go="entries"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span class="mt">الحوالات</span></button>
+  <button type="button" data-go="recurring"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg><span class="mt">المتكررة</span></button>
+  <button type="button" data-go="salary"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><span class="mt">الراتب</span></button>
+  <button type="button" data-go="export"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg><span class="mt">تصدير تقرير</span></button>
   <hr>
-  <button type="button" data-go="sync">🔄 المزامنة مع جوجل<span class="warn" hidden> ⚠</span></button>
-  <button type="button" data-go="backup">💾 النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></button>
-  <button type="button" data-go="settings">⚙️ الإعدادات</button>
-  <button type="button" data-go="lock">🔒 قفل التطبيق</button>
-  <button type="button" data-go="about">ℹ️ حول التطبيق</button>
+  <button type="button" data-go="sync"><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg><span class="mt">المزامنة مع جوجل<span class="warn" hidden> ⚠</span></span></button>
+  <button type="button" data-go="backup"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span class="mt">النسخ الاحتياطي<span id="auto-warn" hidden> ⚠</span></span></button>
+  <button type="button" data-go="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="mt">الإعدادات</span></button>
+  <button type="button" data-go="lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="mt">قفل التطبيق</span></button>
+  <button type="button" data-go="about"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="mt">حول التطبيق</span></button>
 </nav>
 <main>
   <button type="button" id="sync-flag" hidden>⚠ تعذّرت المزامنة — اضغط للتفاصيل</button>
@@ -50,13 +53,93 @@
     <button type="button" id="alert-fresh" class="btn ghost" hidden>ابدأ من جديد</button>
   </div>
 
-  <section class="summary" data-view="home" data-widget="summary" aria-label="ملخص الشهر">
-    <div class="stat main"><select id="main-stat" aria-label="اختر الرقم الكبير"><option value="remaining">المتبقي معي هذا الشهر</option><option value="owed">إلي عند الناس</option><option value="iowe">عليّ للناس</option><option value="net">صافي ديوني (إلي − عليّ)</option></select><strong id="sum-remaining">0.000</strong><small id="main-hint"></small></div>
-    <div class="stat tap" id="salary-card" role="button" tabindex="0"><span>الراتب ✎</span><strong id="sum-salary">0.000</strong></div>
-    <div class="stat"><span>استلمت</span><strong id="sum-in">0.000</strong></div>
-    <div class="stat"><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
-    <div class="stat owe"><span>عليّ للناس</span><strong id="sum-iowe">0.000</strong></div>
-    <div class="stat owed"><span>إلي عند الناس</span><strong id="sum-owed">0.000</strong></div>
+  <section class="summary hero" data-view="home" data-widget="summary" aria-label="ملخص الشهر">
+    <select id="main-stat" aria-label="اختر الرقم الكبير"><option value="remaining">المتاح للصرف هذا الشهر</option><option value="owed">لي عند الناس</option><option value="iowe">عليّ للناس</option><option value="net">صافي ديوني (لي − عليّ)</option></select>
+    <p class="big"><strong id="sum-remaining">0.000</strong><em>د.أ</em></p>
+    <small id="main-hint"></small>
+    <div id="hero-pace">
+      <progress id="hero-bar" max="30" value="0" aria-label="ما مضى من الشهر"></progress>
+      <p><span id="hero-days"></span><span id="hero-day"></span></p>
+    </div>
+  </section>
+
+  <section class="card banner" data-view="home" data-widget="bank">
+    <button type="button" id="h-bank-banner"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg><span><b id="bank-title">رسائل البنك</b><small id="bank-sub">راجع حركات البنك وسجّلها بلمسة</small></span><i>مراجعة</i></button>
+  </section>
+
+  <section class="plain" data-view="home" data-widget="wallet" aria-label="دخل الشهر ومصروفه">
+    <div class="two">
+      <div class="stat"><span class="dot-ic in"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span><div><span>دخل الشهر</span><strong id="w-income"></strong></div></div>
+      <div class="stat"><span class="dot-ic out"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></span><div><span>مصروف الشهر</span><strong id="w-expense"></strong></div></div>
+    </div>
+    <div class="mini">
+      <div class="tap" id="salary-card" role="button" tabindex="0"><span>الراتب ✎</span><strong id="sum-salary">0.000</strong></div>
+      <div><span>استلمت</span><strong id="sum-in">0.000</strong></div>
+      <div><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
+      <div><span>الفرق</span><strong id="w-net"></strong></div>
+    </div>
+  </section>
+
+  <section class="card" id="due-box" data-view="home" data-widget="due" hidden>
+    <div class="head"><h2>قريباً</h2><button type="button" id="due-all" class="link">كل المتكررة</button></div>
+    <div id="due-list"></div>
+    <p id="due-msg" class="msg" role="status"></p>
+  </section>
+
+  <section class="card" data-view="home" data-widget="recent">
+    <div class="head"><h2>آخر الحركات</h2><button type="button" id="w-all" class="link">عرض الكل</button></div>
+    <div id="w-recent"></div>
+  </section>
+
+  <section class="card" data-view="home" data-widget="quick">
+    <div class="quick">
+      <button type="button" id="h-expense" class="tile"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg><span>مصروف</span></button>
+      <button type="button" id="h-income" class="tile"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>دخل</span></button>
+      <button type="button" id="h-transfer" class="tile"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>دين</span></button>
+      <button type="button" id="h-bank" class="tile"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg><span>رسائل البنك</span></button>
+    </div>
+  </section>
+
+  <section class="card" data-view="home" data-widget="accounts">
+    <div class="head"><h2>حسابات الناس</h2><button type="button" id="w-people-all" class="link">عرض الكل</button></div>
+    <div id="w-people"></div>
+  </section>
+
+  <section class="card" data-view="home" data-widget="cats">
+    <h2>أكثر الفئات صرفاً هذا الشهر</h2>
+    <div id="w-cats"></div>
+  </section>
+
+  <section class="page" data-view="people" hidden>
+    <div class="head"><h2>الناس والديون</h2><button type="button" id="quick-open" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> دين جديد</button></div>
+    <div class="two owes">
+      <div class="stat owed"><div><span>لي عندهم</span><strong id="sum-owed">0.000</strong></div></div>
+      <div class="stat owe"><div><span>عليّ لهم</span><strong id="sum-iowe">0.000</strong></div></div>
+    </div>
+    <p class="net">الصافي: <strong id="sum-net"></strong> دينار</p>
+    <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
+      <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
+    </div>
+    <input type="search" id="acc-search" placeholder="ابحث عن شخص" aria-label="بحث عن حساب" hidden>
+    <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
+    <div id="people"></div>
+    <p id="first-hint" class="empty" hidden>اضغط «دين جديد» لتسجّل أول مبلغ.</p>
+    <p id="acc-totals" class="acc-totals"></p>
+  </section>
+
+  <section class="page" data-view="projects" hidden>
+    <div class="head"><h2>المشاريع</h2></div>
+    <div id="proj-list"></div>
+    <details id="proj-new" class="card">
+      <summary>مشروع جديد</summary>
+      <form id="proj-form" novalidate>
+        <label>اسم المشروع <input type="text" id="p-name" maxlength="100" autocomplete="off" placeholder="مثال: مشروع مدرسة الزرقاء"></label>
+        <label>قيمة العقد بالدينار (اختياري) <input type="text" id="p-contract" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+        <label>ميزانية المصروف (اختياري) <input type="text" id="p-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+        <button type="submit" class="btn wide-block">إضافة المشروع</button>
+        <p id="p-msg" class="msg" role="status"></p>
+      </form>
+    </details>
   </section>
 
   <section class="card" data-view="salary" hidden>
@@ -70,101 +153,73 @@
     <p id="salary-msg" class="msg" role="status"></p>
   </section>
 
-  <section class="card" data-view="home" data-widget="quick">
-    <div class="quick">
-      <button type="button" id="h-expense" class="tile">➖<span>مصروف</span></button>
-      <button type="button" id="h-income" class="tile">➕<span>دخل</span></button>
-      <button type="button" id="h-transfer" class="tile">⇄<span>حوالة</span></button>
-      <button type="button" id="h-bank" class="tile">📩<span>رسائل البنك</span></button>
-    </div>
-  </section>
-
-  <section class="card" data-view="home" data-widget="wallet">
-    <h2>دخلي ومصاريفي (بدون الديون)</h2>
-    <div class="trio">
-      <div><span>الدخل</span><strong id="w-income" class="owed-t"></strong></div>
-      <div><span>المصاريف</span><strong id="w-expense" class="owe-t"></strong></div>
-      <div><span>الفرق</span><strong id="w-net"></strong></div>
-    </div>
-    <p class="hint">الدخل يشمل الراتب. بالدينار.</p>
-  </section>
-
-  <section class="card" id="due-box" data-view="home" data-widget="due" hidden>
-    <h2>🔔 مستحقة الآن</h2>
-    <div id="due-list"></div>
-    <p id="due-msg" class="msg" role="status"></p>
-  </section>
-
-  <section class="card" data-view="home" data-widget="accounts">
-    <h2>الحسابات</h2>
-    <input type="search" id="acc-search" placeholder="🔍 ابحث عن حساب" aria-label="بحث عن حساب" hidden>
-    <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
-    <div id="people"></div>
-    <p id="first-hint" class="empty" hidden>اضغط «➕ إضافة» لتسجّل أول مبلغ.</p>
-    <button type="button" id="quick-open" class="btn fab">➕ إضافة</button>
-    <p id="acc-totals" class="acc-totals"></p>
-  </section>
-
-  <section class="card" data-view="home" data-widget="cats">
-    <h2>أكثر الفئات صرفاً هذا الشهر</h2>
-    <div id="w-cats"></div>
-  </section>
-
-  <section class="card" data-view="home" data-widget="recent">
-    <h2>آخر المصاريف والدخل</h2>
-    <div id="w-recent"></div>
-    <button type="button" id="w-all" class="link">كل المصاريف والدخل ←</button>
-  </section>
-
   <section class="card" data-view="money" hidden>
     <h2>المصاريف والدخل</h2>
     <div class="row">
-      <button type="button" id="m-expense" class="btn wide">➖ مصروف</button>
-      <button type="button" id="m-income" class="btn wide">➕ دخل</button>
+      <button type="button" id="m-expense" class="btn wide">− مصروف</button>
+      <button type="button" id="m-income" class="btn wide">+ دخل</button>
     </div>
     <p id="m-totals" class="acc-totals"></p>
-    <input type="search" id="m-search" placeholder="🔍 بحث بالفئة أو الملاحظة" aria-label="بحث في المصاريف">
+    <input type="search" id="m-search" placeholder="بحث بالفئة أو الملاحظة" aria-label="بحث في المصاريف">
     <div id="m-list"></div>
-    <button type="button" id="m-xlsx" class="btn ghost wide-block">📊 تصدير الشهر إلى إكسل</button>
+    <button type="button" id="m-xlsx" class="btn ghost wide-block">تصدير الشهر إلى إكسل</button>
   </section>
 
   <section class="card" data-view="cats" hidden>
-    <h2>الفئات والمشاريع</h2>
-    <p class="hint">لكل مشروع أو تاجر صفحته: مصاريفه ودخله وميزانيته.</p>
+    <h2>الفئات</h2>
+    <p class="hint">لكل فئة صفحتها: مصاريفها ودخلها وميزانيتها. النوع تكتبه أنت.</p>
     <div id="cat-list"></div>
     <h3>فئة جديدة</h3>
     <form id="cat-form" novalidate>
-      <label>الاسم <input type="text" id="c-name" maxlength="100" autocomplete="off" placeholder="مثال: مشروع مدرسة الزرقاء"></label>
-      <label>النوع <select id="c-group"><option value="project">مشروع</option><option value="merchant">تاجر</option><option value="general">عام (بيت، سيارة…)</option></select></label>
+      <label>الاسم <input type="text" id="c-name" maxlength="100" autocomplete="off" placeholder="اسم الفئة"></label>
+      <label>النوع <input type="text" id="c-group" list="type-list" maxlength="40" autocomplete="off" placeholder="مثال: مواد، أجور"></label>
       <label>الميزانية بالدينار (اختياري) <input type="text" id="c-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
       <button type="submit" class="btn wide-block">إضافة الفئة</button>
       <p id="c-msg" class="msg" role="status"></p>
     </form>
+    <datalist id="type-list"></datalist>
   </section>
 
-  <section class="card" data-view="cat" hidden>
-    <button type="button" id="cat-back" class="link">→ كل الفئات</button>
+  <section class="page" data-view="cat" hidden>
+    <div class="head"><button type="button" id="cat-back" class="link"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span id="cat-back-text">كل الفئات</span></button></div>
     <h2 id="cat-title"></h2>
-    <div class="trio">
-      <div><span>صرفت</span><strong id="cat-expense" class="owe-t"></strong></div>
-      <div><span>دخل</span><strong id="cat-income" class="owed-t"></strong></div>
-      <div><span>الصافي</span><strong id="cat-net"></strong></div>
+    <p id="cat-type" class="hint"></p>
+    <div class="trio card">
+      <div><span id="cat-income-label">دخل</span><strong id="cat-income" class="owed-t"></strong></div>
+      <div><span id="cat-expense-label">صرفت</span><strong id="cat-expense" class="owe-t"></strong></div>
+      <div><span id="cat-net-label">الصافي</span><strong id="cat-net"></strong></div>
+    </div>
+    <div id="proj-contract" class="card" hidden>
+      <div class="line"><span>قيمة العقد</span><strong id="proj-value"></strong></div>
+      <div class="line"><span>الربح المتوقع</span><strong id="proj-expected"></strong></div>
+      <p class="hint">العقد − الأكبر من (الميزانية، المصروف)</p>
     </div>
     <p id="cat-foreign" class="hint"></p>
-    <p id="cat-budget-text" class="hint"></p>
-    <progress id="cat-budget" max="100" value="0"></progress>
-    <div class="row">
-      <button type="button" id="cat-add-expense" class="btn wide">➖ مصروف</button>
-      <button type="button" id="cat-add-income" class="btn wide">➕ دخل</button>
+    <div id="cat-budget-box" class="card">
+      <h3>الميزانية</h3>
+      <progress id="cat-budget" max="100" value="0" aria-label="المصروف من الميزانية"></progress>
+      <p id="cat-budget-text" class="hint"></p>
+    </div>
+    <div id="proj-types-box" class="card" hidden>
+      <h3>وين راحت المصاري</h3>
+      <div id="proj-types"></div>
+    </div>
+    <div class="row cat-actions">
+      <button type="button" id="cat-add-expense" class="btn wide">مصروف</button>
+      <button type="button" id="cat-add-income" class="btn ghost wide">دخل</button>
     </div>
     <button type="button" id="cat-person" class="btn ghost wide-block" hidden></button>
-    <div id="cat-moves"></div>
-    <details>
-      <summary>تعديل الفئة</summary>
+    <div class="card">
+      <h3>الحركات</h3>
+      <div id="cat-moves"></div>
+    </div>
+    <details class="card">
+      <summary id="cat-edit-title">تعديل الفئة</summary>
       <label>الاسم <input type="text" id="e-name" maxlength="100" autocomplete="off"></label>
-      <label>النوع <select id="e-group"><option value="project">مشروع</option><option value="merchant">تاجر</option><option value="general">عام</option></select></label>
+      <label>النوع <input type="text" id="e-group" list="type-list" maxlength="40" autocomplete="off"></label>
+      <label id="e-contract-row">قيمة العقد (اختياري) <input type="text" id="e-contract" inputmode="decimal" maxlength="20" autocomplete="off"></label>
       <label>الميزانية <input type="text" id="e-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
-      <div class="row wrap"><button type="button" id="e-save" class="btn">حفظ</button><button type="button" id="e-delete" class="btn ghost">حذف الفئة</button></div>
+      <div class="row wrap"><button type="button" id="e-save" class="btn">حفظ</button><button type="button" id="e-delete" class="btn ghost">حذف</button></div>
       <p id="e-msg" class="msg" role="status"></p>
     </details>
   </section>
@@ -176,7 +231,7 @@
       <label>من آخر
         <select id="sms-days"><option value="7">أسبوع</option><option value="31" selected>شهر</option><option value="93">3 أشهر</option><option value="366">سنة</option></select>
       </label>
-      <button type="button" id="sms-read" class="btn wide-block">📩 قراءة رسائل البنك من الهاتف</button>
+      <button type="button" id="sms-read" class="btn wide-block">قراءة رسائل البنك من الهاتف</button>
     </div>
     <details>
       <summary>أو الصق رسالة</summary>
@@ -244,12 +299,12 @@
     <h2 id="entries-title">حركات الشهر</h2>
     <input type="search" id="filter" placeholder="بحث بالاسم أو الملاحظة" aria-label="بحث">
     <div id="person-view" class="person-view" hidden>
-      <button type="button" id="person-clear" class="link">→ رجوع للحسابات</button>
+      <button type="button" id="person-clear" class="link">→ رجوع للناس</button>
       <div id="person-summary"></div>
-      <button type="button" id="acc-add" class="btn wide-block">➕ إضافة مبلغ</button>
+      <button type="button" id="acc-add" class="btn wide-block">إضافة مبلغ</button>
       <div class="row acc-main">
         <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف</button>
-        <a id="acc-call" class="btn ghost" rel="noopener noreferrer">📞 اتصال</a>
+        <a id="acc-call" class="btn ghost" rel="noopener noreferrer">اتصال</a>
       </div>
       <details id="acc-more">
         <summary>خيارات أكثر</summary>
@@ -274,6 +329,7 @@
     <h2>التقرير الشهري</h2>
     <p class="hint">مجموع ما استلمته وما حوّلته كل شهر، ولكل عملة وحدها.</p>
     <div id="reports"></div>
+    <button type="button" id="rep-export" class="btn ghost wide-block">تصدير تقرير (PDF / إكسل / صورة)</button>
   </section>
 
   <section class="card" data-view="sync" hidden>
@@ -348,13 +404,19 @@
       <summary>ودجتس الرئيسية (اختر ورتّب)</summary>
       <div id="widgets"></div>
     </details>
-    <p id="android-widgets" class="hint" hidden>ودجت على شاشة الهاتف: اضغط مطولاً على الشاشة، ثم «الأدوات» (Widgets)، ثم «سجل الديون».</p>
+    <p id="android-widgets" class="hint" hidden>ودجت على شاشة الهاتف: اضغط مطولاً على الشاشة، ثم «الأدوات» (Widgets)، ثم «صافي».</p>
     <fieldset id="colors"><legend>لون التطبيق</legend><label><input type="radio" name="pref-color" value="green"><i class="c-green"></i>أخضر</label><label><input type="radio" name="pref-color" value="blue"><i class="c-blue"></i>أزرق</label><label><input type="radio" name="pref-color" value="purple"><i class="c-purple"></i>بنفسجي</label><label><input type="radio" name="pref-color" value="gold"><i class="c-gold"></i>ذهبي</label><label><input type="radio" name="pref-color" value="slate"><i class="c-slate"></i>رمادي</label></fieldset>
     <label>المظهر
       <select id="pref-theme"><option value="auto">حسب الهاتف</option><option value="light">فاتح</option><option value="dark">غامق</option></select>
     </label>
     <label>اعتبار الحساب متأخراً بعد (يوم) <input type="number" id="pref-late" min="1" max="3650" inputmode="numeric"></label>
     <label class="check" id="pref-secure-row" hidden><input type="checkbox" id="pref-secure"> شاشة خاصة: إخفاء التطبيق من «الأخيرة» ومنع لقطات الشاشة</label>
+    <div id="disguise-row" hidden>
+      <label>التخفي: اسم التطبيق وأيقونته على الهاتف
+        <select id="pref-disguise"><option value="safi">صافي (الأصلي)</option><option value="calc">آلة حاسبة</option><option value="files">الملفات</option><option value="photos">الصور</option><option value="messages">الرسائل</option><option value="notes">الملاحظات</option></select>
+      </label>
+      <p class="hint">يغيّر الأيقونة والاسم في الشاشة الرئيسية فقط. الاسم الحقيقي يبقى في إعدادات الهاتف ← التطبيقات. للحماية فعّل «قفل التطبيق».</p>
+    </div>
     <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
     <label>سطر أعلى ملف PDF والصورة <input type="text" id="pref-head" maxlength="120" placeholder="مثال: اسمك أو اسم المحل"></label>
     <label>سطر أسفل الملف <input type="text" id="pref-foot" maxlength="120" placeholder="مثال: رقم هاتفك"></label>
@@ -383,11 +445,11 @@
 
   <section class="card" data-view="about" hidden>
     <h2>حول التطبيق</h2>
-    <p>سجل الديون</p>
+    <p>صافي — سجل الديون والمصاريف</p>
     <p>رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
     <div class="row wrap">
       <button type="button" id="update-check" class="btn">البحث عن تحديثات</button>
-      <button type="button" id="update-install" class="btn" hidden>⬇ تحديث الآن</button>
+      <button type="button" id="update-install" class="btn" hidden>تحديث الآن</button>
       <a id="update-get" class="btn ghost" hidden rel="noopener noreferrer">تنزيل التحديث</a>
     </div>
     <p id="update-msg" class="msg" role="status"></p>
@@ -426,23 +488,60 @@
   </section>
 </main>
 <nav id="tabs" aria-label="التنقل السريع">
-  <button type="button" data-tab="home" aria-current="page">🏠<span>الرئيسية</span></button>
-  <button type="button" data-tab="money">💳<span>المصاريف</span></button>
-  <button type="button" data-tab="cats">🗂<span>الفئات</span></button>
-  <button type="button" data-tab="entries">⇄<span>الحوالات</span></button>
-  <button type="button" data-tab="reports">📊<span>الإحصائيات</span></button>
-  <button type="button" data-tab="settings">⚙️<span>الإعدادات</span></button>
+  <button type="button" data-tab="home" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
+  <button type="button" data-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>المشاريع</span></button>
+  <button type="button" id="tab-add" aria-label="إضافة"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <button type="button" data-tab="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>الناس</span></button>
+  <button type="button" data-tab="reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>التقارير</span></button>
 </nav>
 <dialog id="move-dialog" aria-labelledby="move-title">
-  <div class="dlg-head"><h2 id="move-title"></h2><button type="button" id="mv-close" class="x" aria-label="إغلاق">✕</button></div>
-  <label>المبلغ <input type="text" id="mv-amount" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="مثال: 12.500"></label>
-  <label>الفئة <select id="mv-cat"></select></label>
-  <div id="mv-new-box" class="row" hidden><input type="text" id="mv-new" maxlength="100" autocomplete="off" placeholder="اسم المشروع أو الفئة" aria-label="اسم الفئة الجديدة"><button type="button" id="mv-new-add" class="btn">إضافة</button></div>
-  <label>التفاصيل <input type="text" id="mv-note" autocomplete="off" maxlength="500"></label>
-  <label>التاريخ <input type="date" id="mv-date"></label>
-  <label>العملة <select id="mv-cur"><option value="JOD">دينار أردني</option><option value="USD">دولار</option><option value="SAR">ريال سعودي</option></select></label>
-  <p id="mv-error" class="msg error" role="alert"></p>
-  <button type="button" id="mv-save" class="btn wide-block">حفظ</button>
+  <div class="add-head">
+    <button type="button" id="mv-close" class="x" aria-label="إغلاق"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="move-title" class="sr"></h2>
+    <div class="seg" id="add-kind" role="group" aria-label="نوع الحركة">
+      <button type="button" data-kind="expense">مصروف</button><button type="button" data-kind="income">دخل</button><button type="button" data-kind="debt">دين</button>
+    </div>
+  </div>
+  <div class="add-body">
+    <div class="amount"><input type="text" id="mv-amount" inputmode="none" dir="ltr" autocomplete="off" maxlength="60" placeholder="0.000" aria-label="المبلغ"><em id="mv-unit">د.أ</em></div>
+    <p id="q-preview" class="preview" aria-live="polite"></p>
+    <div id="add-debt">
+      <label>اسم الشخص <input type="text" id="q-person" list="people-list" autocomplete="off" maxlength="100"></label>
+      <p id="q-balance" class="preview"></p>
+    </div>
+    <div id="add-move">
+      <label>الفئة · اكتبها بكلماتك <input type="text" id="mv-cat" autocomplete="off" maxlength="100"></label>
+      <div id="mv-sugg" class="sugg"></div>
+      <div id="mv-type-box">
+        <span class="cap">نوعها</span>
+        <div id="mv-types" class="chips"></div>
+        <input type="text" id="mv-type" maxlength="40" autocomplete="off" placeholder="اكتب نوع الفئة" aria-label="نوع الفئة" hidden>
+      </div>
+      <span class="cap">المشروع (اختياري)</span>
+      <div id="mv-projs" class="chips"></div>
+      <div id="mv-new-box" class="row" hidden><input type="text" id="mv-new" maxlength="100" autocomplete="off" placeholder="اسم المشروع" aria-label="اسم المشروع الجديد"><button type="button" id="mv-new-add" class="btn">إضافة</button></div>
+    </div>
+    <div class="opts">
+      <label><span class="sr">التاريخ</span><input type="date" id="mv-date"></label>
+      <label><span class="sr">العملة</span><select id="mv-cur"><option value="JOD">دينار أردني</option><option value="USD">دولار</option><option value="SAR">ريال سعودي</option></select></label>
+    </div>
+    <label><span class="sr">ملاحظة</span><input type="text" id="mv-note" autocomplete="off" maxlength="500" placeholder="ملاحظة (اختياري)"></label>
+    <p id="mv-error" class="msg error" role="alert"></p>
+  </div>
+  <div class="add-foot">
+    <div id="q-calc" class="calc" aria-label="حاسبة" dir="ltr" hidden>
+      <button type="button" data-op="+">+</button><button type="button" data-op="−">−</button><button type="button" data-op="×">×</button><button type="button" data-op="÷">÷</button><button type="button" id="q-equals">=</button>
+    </div>
+    <div id="keypad" dir="ltr">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="مسح"><svg class="i" aria-hidden="true"><use href="#i-del"/></svg></button>
+    </div>
+    <div class="row">
+      <button type="button" id="q-calc-toggle" class="btn ghost" aria-expanded="false" aria-label="حاسبة"><svg class="i" aria-hidden="true"><use href="#i-calc"/></svg></button>
+      <button type="button" id="mv-save" class="btn wide">حفظ</button>
+      <button type="button" id="q-out" class="btn wide">عليه <span class="down">▼</span><small>حوّلت له</small></button>
+      <button type="button" id="q-in" class="btn wide">له <span class="up">▲</span><small>استلمت منه</small></button>
+    </div>
+  </div>
 </dialog>
 <dialog id="pass-dialog" aria-labelledby="pass-title">
   <h2 id="pass-title">النسخة مشفّرة</h2>
@@ -473,30 +572,6 @@
   <button type="button" id="lock-bio" class="btn ghost wide-block">استعمل البصمة</button>
   <button type="button" id="lock-cancel" class="btn ghost wide-block">إلغاء</button>
   <p id="lock-forgot" class="hint">نسيت الرمز؟ لا يمكن استرجاعه. امسح بيانات التطبيق من إعدادات الهاتف ثم استرجع نسخة احتياطية أو اربط المزامنة برمزها.</p>
-</dialog>
-<dialog id="quick-dialog" aria-labelledby="quick-title">
-  <div class="dlg-head"><h2 id="quick-title">إضافة مبلغ</h2><button type="button" id="q-close" class="x" aria-label="إغلاق">✕</button></div>
-  <label>اسم الحساب <input type="text" id="q-person" list="people-list" autocomplete="off" maxlength="100"></label>
-  <label>المبلغ <input type="text" id="q-amount" inputmode="decimal" autocomplete="off" maxlength="60" placeholder="مثال: 25.500"></label>
-  <button type="button" id="q-calc-toggle" class="link" aria-expanded="false">🧮 حاسبة</button>
-  <div id="q-calc" class="row calc" aria-label="حاسبة" hidden>
-    <button type="button" data-op="+">+</button><button type="button" data-op="−">−</button>
-    <button type="button" data-op="×">×</button><button type="button" data-op="÷">÷</button>
-    <button type="button" id="q-equals">=</button>
-  </div>
-  <p id="q-preview" class="preview" aria-live="polite"></p>
-  <label>التفاصيل <input type="text" id="q-note" autocomplete="off" maxlength="500"></label>
-  <label>التاريخ <input type="date" id="q-date"></label>
-  <fieldset class="curs"><legend class="sr">العملة</legend>
-    <label><input type="radio" name="q-cur" value="JOD" checked> دينار أردني</label>
-    <label><input type="radio" name="q-cur" value="USD"> دولار</label>
-    <label><input type="radio" name="q-cur" value="SAR"> سعودي</label>
-  </fieldset>
-  <p id="q-error" class="msg error" role="alert"></p>
-  <div class="row">
-    <button type="button" id="q-out" class="btn wide">عليه <span class="down">▼</span><small>حوّلت له</small></button>
-    <button type="button" id="q-in" class="btn wide">له <span class="up">▲</span><small>استلمت منه</small></button>
-  </div>
 </dialog>
 <dialog id="link-dialog" aria-labelledby="link-title">
   <h2 id="link-title">ربط المزامنة</h2>

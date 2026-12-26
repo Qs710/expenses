@@ -60,6 +60,17 @@
     b.dir = 'ltr';
     return b;
   }
+  function svg(tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  // أيقونة من الرموز المعرَّفة في القالب
+  function icon(name) {
+    var s = svg('svg', { class: 'i', 'aria-hidden': 'true' });
+    s.append(svg('use', { href: '#i-' + name }));
+    return s;
+  }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function today(plusDays) {
     var d = new Date();
@@ -80,6 +91,7 @@
       autoUpdate: p.autoUpdate !== false,
       order: Array.isArray(p.order) ? p.order : [],
       off: Array.isArray(p.off) ? p.off : [],
+      on: Array.isArray(p.on) ? p.on : [], // ودجتس مخفية افتراضياً أظهرها المستخدم
       smsSeen: Array.isArray(p.smsSeen) ? p.smsSeen : [],
       smsFrom: Array.isArray(p.smsFrom) ? p.smsFrom : null,
       color: ['blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'green',
@@ -217,20 +229,35 @@
     var t = L.totals(state);
     var values = {
       'sum-salary': m.salary, 'sum-in': m.in, 'sum-out': m.out,
-      'sum-iowe': t.iOwe, 'sum-owed': t.owedToMe
+      'sum-iowe': t.iOwe, 'sum-owed': t.owedToMe, 'sum-net': t.owedToMe - t.iOwe
     };
     var choice = mainStat();
-    var main = { remaining: m.remaining, owed: t.owedToMe, iowe: t.iOwe, net: t.owedToMe - t.iOwe }[choice];
+    // المتاح للصرف = متبقي الشهر ناقص المتكررة المستحقة للدفع حتى آخره
+    var now = today(), held = L.reserved(state, month, now), free = m.remaining - held;
+    var main = { remaining: free, owed: t.owedToMe, iowe: t.iOwe, net: t.owedToMe - t.iOwe }[choice];
     values['sum-remaining'] = main;
     $('main-stat').value = choice;
-    $('main-hint').textContent = choice === 'remaining' ? (state.moves ? 'دينار · الراتب + الدخل + المستلم − المصاريف − المحوَّل، لهذا الشهر' : 'دينار · الراتب + المستلم − المحوَّل، لهذا الشهر')
-      : 'دينار · من كل الأشهر' + (choice === 'net' ? ' · السالب يعني عليّ أكثر' : '');
+    var hint = $('main-hint');
+    if (choice !== 'remaining') hint.replaceChildren('دينار · من كل الأشهر' + (choice === 'net' ? ' · السالب يعني عليّ أكثر' : ''));
+    else if (held) hint.replaceChildren('متبقي الشهر ', num(m.remaining), ' · محجوز للمتكررة ', num(held));
+    else hint.replaceChildren(state.moves ? 'الراتب + الدخل + المستلم − المصاريف − المحوَّل' : 'الراتب + المستلم − المحوَّل، لهذا الشهر');
     Object.keys(values).forEach(function (id) {
       $(id).replaceChildren(num(values[id]));
     });
     $('sum-remaining').classList.toggle('neg', main < 0);
+    var current = now.slice(0, 7) === month;
+    $('hero-pace').hidden = !current || choice !== 'remaining';
+    var days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+    var left = days - +now.slice(8, 10) + 1;
+    $('hero-bar').max = days;
+    $('hero-bar').value = current ? days - left : 0;
+    $('hero-days').textContent = left === 1 ? 'آخر يوم بالشهر' : 'باقي ' + left + (left === 2 ? ' يومين' : left <= 10 ? ' أيام' : ' يوماً');
+    var per = $('hero-day');
+    if (free > 0) per.replaceChildren('حوالي ', num(Math.floor(free / left)), ' باليوم');
+    else per.replaceChildren();
   }
 
+  var peopleFilter = 'all';
   function renderPeople() {
     var list = L.personBalances(state);
     var box = $('people');
@@ -249,7 +276,9 @@
     else if (pref.sort === 'late') list.sort(function (a, b) { return days[b.key] - days[a.key]; });
     $('acc-sort').value = pref.sort;
     $('acc-sort').hidden = list.length < 2;
-    list.forEach(function (p) {
+    var short = $('w-people');
+    short.replaceChildren();
+    list.forEach(function (p, n) {
       var row = el('button', 'person');
       row.type = 'button';
       row.dataset.person = p.person;
@@ -260,26 +289,49 @@
       row.append(who, balancesNode(p));
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
-      var wa = el('button', 'wa' + (contact ? ' linked' : ''), '💬');
+      var wa = el('button', 'wa' + (contact ? ' linked' : ''));
       wa.type = 'button';
+      wa.append(icon('send'), 'ذكّره');
       wa.setAttribute('aria-label', 'واتساب ' + p.person + (contact ? ' (رقم مربوط)' : ' (بدون رقم)'));
       wa.addEventListener('click', function () { openWa(p.key); });
+      // الاتجاه من أول عملة عليها رصيد: لي = أقبض، عليّ = أسدّد
+      var open = L.currenciesOf(p).filter(function (x) { return x[1].balance; })[0];
+      var side = !open ? 'zero' : open[1].balance < 0 ? 'owed' : 'iowe';
+      var pay = el('button', 'pay', side === 'owed' ? 'سجّل قبض' : side === 'iowe' ? 'سدّد' : 'حركة جديدة');
+      pay.type = 'button';
+      pay.setAttribute('aria-label', pay.textContent + ' ' + p.person);
+      pay.addEventListener('click', function () {
+        openQuick(p.person, side === 'owed' ? 'in' : side === 'iowe' ? 'out' : '', open && open[0]);
+      });
       var wrap = el('div', 'person-row');
-      wrap.append(row, wa);
+      wrap.dataset.side = L.currenciesOf(p).map(function (x) { return x[1].balance < 0 ? 'owed' : x[1].balance > 0 ? 'iowe' : ''; }).join(' ');
+      wrap.append(row, wa, pay);
       box.append(wrap);
+      if (n < 5) {
+        var mini = el('button', 'person');
+        mini.type = 'button';
+        mini.dataset.initial = row.dataset.initial;
+        var w = el('span', 'who');
+        w.append(el('bdi', 'name', p.person));
+        mini.append(w, balancesNode(p));
+        mini.addEventListener('click', function () { openAccount(p.key); });
+        short.append(mini);
+      }
       var opt = el('option');
       opt.value = p.person;
       options.append(opt);
     });
+    if (!list.length) short.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
     var foot = $('acc-totals');
     foot.replaceChildren();
-    L.usedCurrencies(state).forEach(function (cur) {
+    // الدينار ظاهر في البطاقتين؛ الأسطر هنا للعملات الأخرى
+    L.usedCurrencies(state).slice(1).forEach(function (cur) {
       var t = L.totals(state, cur);
       var line = el('span', '');
       line.append(el('span', 'owe-t', 'عليك: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
       foot.append(line);
     });
-    foot.hidden = !list.length;
+    foot.hidden = !foot.childElementCount;
     $('first-hint').hidden = !!list.length;
     $('acc-search').hidden = list.length < 6;
     filterAccounts();
@@ -288,7 +340,8 @@
   function filterAccounts() {
     var q = $('acc-search').hidden ? '' : L.nameKey($('acc-search').value);
     Array.prototype.forEach.call($('people').querySelectorAll('.person-row'), function (row) {
-      row.hidden = L.nameKey(row.querySelector('.name').textContent).indexOf(q) === -1;
+      row.hidden = L.nameKey(row.querySelector('.name').textContent).indexOf(q) === -1 ||
+        (peopleFilter !== 'all' && row.dataset.side.indexOf(peopleFilter) === -1);
     });
   }
 
@@ -779,13 +832,8 @@
     if (back) openAccount(back);
   });
   $('filter').addEventListener('input', function () { selected = null; renderEntries(); });
-  $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); go('home'); });
+  $('person-clear').addEventListener('click', function () { selected = null; renderEntries(); go('people'); });
   $('acc-search').addEventListener('input', filterAccounts);
-  $('q-calc-toggle').addEventListener('click', function () {
-    var open = $('q-calc').hidden;
-    $('q-calc').hidden = !open;
-    $('q-calc-toggle').setAttribute('aria-expanded', String(open));
-  });
   ['f-amount', 'f-person', 'f-phone', 'salary-input'].forEach(function (id) { $(id).addEventListener('input', renderHints); });
 
   $('month').addEventListener('change', function () {
@@ -877,58 +925,35 @@
     msg.classList.toggle('error', !!err);
   }
 
-  /* ---------- الإضافة السريعة: له / عليه ---------- */
-  function quickCur() { return document.querySelector('input[name=q-cur]:checked').value; }
-
-  // المبلغ قد يكون عملية حسابية
-  function quickAmount() {
-    var raw = $('q-amount').value.trim();
-    return /\d[\s]*[+\-*\/×÷−]|[\u0660-\u0669\u06F0-\u06F9][\s]*[+\-*\/×÷−]/.test(raw) ? L.calculate(raw) : raw;
-  }
-
-  function quickPreview() {
-    var f = L.parseAmount(quickAmount() || '');
-    $('q-preview').textContent = f ? '= ' + money(f, quickCur()) : '';
-  }
-
-  function openQuick(person) {
+  /* ---------- الدين من شاشة الإضافة: له / عليه ---------- */
+  function openQuick(person, side, cur) {
     sync();
-    $('q-person').value = person || '';
-    $('q-person').readOnly = !!person;
-    $('q-amount').value = $('q-note').value = '';
-    $('q-date').value = today();
-    document.querySelector('input[name=q-cur][value=JOD]').checked = true;
-    $('q-error').textContent = '';
-    $('q-preview').textContent = '';
-    $('q-calc').hidden = true;
-    $('q-calc-toggle').setAttribute('aria-expanded', 'false');
-    $('quick-dialog').showModal();
-    (person ? $('q-amount') : $('q-person')).focus();
+    book.add('debt', { person: person || '', side: side, cur: cur });
     guard();
   }
 
   function quickAdd(type) {
-    if (!$('quick-dialog').open) return;
+    if (!$('move-dialog').open) return;
     sync();
-    var error = $('q-error');
-    var amount = quickAmount();
+    var error = $('mv-error');
     var fields = {
-      type: type, person: $('q-person').value, amount: amount === null ? '' : amount,
-      date: $('q-date').value, note: $('q-note').value, cur: quickCur()
+      type: type, person: $('q-person').value, amount: book.amountValue(),
+      date: $('mv-date').value, note: $('mv-note').value, cur: $('mv-cur').value
     };
     var res = L.addEntry(state, fields);
     if (!res.ok) { error.textContent = res.error; return; }
     if ((fields.date > today(31) || fields.date < '2000-01-01') && !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
     if (!confirmThousands(fields.amount, fields.cur)) return;
-    if (!confirmPerson(fields.person, 'q-error')) return;
+    if (!confirmPerson(fields.person, 'mv-error')) return;
     var err = save(res.state);
     if (err) { error.textContent = err; return; }
-    $('quick-dialog').close();
+    $('move-dialog').close();
     render();
     $('acc-msg').textContent = 'تمت الإضافة: ' + (type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
       masked(money(L.parseAmount(fields.amount), fields.cur));
     $('acc-msg').classList.remove('error');
     if (selected !== L.nameKey(fields.person)) openAccount(L.nameKey(fields.person), true);
+    else if (view !== 'entries') go('entries');
   }
 
   function openAccount(key, keepMessage) {
@@ -940,11 +965,6 @@
   }
 
   /* ---------- التقرير الشهري ---------- */
-  function svg(tag, attrs) {
-    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
-    return e;
-  }
   function legend(cls, label, fils) {
     var line = el('div', 'legend');
     line.append(el('span', 'dot ' + cls), label + ' ', num(fils));
@@ -1006,7 +1026,8 @@
     });
   }
 
-  var COLORS = { green: '#0f766e', blue: '#1d4ed8', purple: '#6d28d9', gold: '#92400e', slate: '#334155' };
+  // لون الشريط العلوي لكل ثيم (يطابق --brand في style.css)
+  var COLORS = { green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
   function applyPrefs() {
     var p = prefs();
     var root = document.documentElement;
@@ -1018,7 +1039,7 @@
     else root.setAttribute('data-theme', p.theme);
     root.classList.toggle('hide-amounts', p.hide);
     $('eye').setAttribute('aria-pressed', String(p.hide));
-    $('eye').textContent = p.hide ? '🙈' : '👁';
+    $('eye').replaceChildren(icon(p.hide ? 'eye-off' : 'eye'));
     $('pref-theme').value = p.theme;
     $('pref-late').value = p.late;
     $('pref-head').value = p.head;
@@ -1026,6 +1047,7 @@
     $('pref-secure').checked = p.secure;
     $('pref-update').checked = p.autoUpdate;
     $('pref-secure-row').hidden = !(A && A.setSecure);
+    $('disguise-row').hidden = !(A && A.setDisguise);
   }
   $('colors').addEventListener('change', function (e) {
     setPref('color', e.target.value);
@@ -1039,6 +1061,24 @@
     $(pair[0]).addEventListener('change', function () { setPref(pair[1], $(pair[0]).value); applyPrefs(); });
   });
   $('pref-late').addEventListener('change', function () { setPref('late', +$('pref-late').value); applyPrefs(); renderPeople(); });
+  // «التخفي» (أندرويد): نقرأ الاختيار من النظام عند فتح الإعدادات
+  var disguise = 'safi';
+  function readDisguise() {
+    if (!(A && A.setDisguise && A.getDisguise)) return;
+    disguise = A.getDisguise() || 'safi';
+    $('pref-disguise').value = disguise;
+  }
+  $('pref-disguise').addEventListener('change', function () {
+    var select = $('pref-disguise'), key = select.value;
+    var name = select.options[select.selectedIndex].textContent;
+    if (!confirm((key === 'safi' ? 'إرجاع اسم «صافي» وأيقونته؟' : 'إظهار التطبيق على الهاتف باسم «' + name + '» وأيقونة جديدة؟') +
+      '\n• الاسم الحقيقي يبقى ظاهراً في إعدادات الهاتف ← التطبيقات.' +
+      '\n• قد تتأخر الأيقونة بضع ثوانٍ أو تختفي من الشاشة الرئيسية: أضفها من جديد من قائمة التطبيقات. وقد يُغلق التطبيق.' +
+      '\n• احذف أي اختصار قديم أضفته للشاشة، فاسمه لا يتغير.' +
+      (key === 'safi' ? '' : '\n• للحماية فعّل «قفل التطبيق».'))) { select.value = disguise; return; }
+    disguise = key;
+    A.setDisguise(key);
+  });
   $('pref-secure').addEventListener('change', function () { setPref('secure', $('pref-secure').checked);
     if (A && A.setSecure) A.setSecure($('pref-secure').checked);
   });
@@ -1057,21 +1097,20 @@
   $('acc-wa').addEventListener('click', function () { if (selected) openWa(selected); });
   $('acc-close').addEventListener('click', function () { settleAccount(false); });
   $('acc-transfer').addEventListener('click', function () { settleAccount(true); });
-  $('q-close').addEventListener('click', function () { $('quick-dialog').close(); });
   $('q-out').addEventListener('click', function () { quickAdd('out'); });
   $('q-in').addEventListener('click', function () { quickAdd('in'); });
-  $('q-amount').addEventListener('input', quickPreview);
-  Array.prototype.forEach.call(document.querySelectorAll('input[name=q-cur]'), function (r) { r.addEventListener('change', quickPreview); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-op]'), function (b) {
-    b.addEventListener('click', function () { $('q-amount').value += b.dataset.op; $('q-amount').focus(); quickPreview(); });
+  Array.prototype.forEach.call(document.querySelectorAll('#people-filter [data-f]'), function (b) {
+    b.addEventListener('click', function () {
+      peopleFilter = b.dataset.f;
+      Array.prototype.forEach.call(document.querySelectorAll('#people-filter [data-f]'), function (x) {
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      filterAccounts();
+    });
   });
-  $('q-equals').addEventListener('click', function () {
-    var v = L.calculate($('q-amount').value);
-    if (v === null) { $('q-error').textContent = 'العملية الحسابية غير صحيحة'; return; }
-    $('q-error').textContent = '';
-    $('q-amount').value = v;
-    quickPreview();
-  });
+  $('w-people-all').addEventListener('click', function () { go('people'); });
+  $('due-all').addEventListener('click', function () { go('recurring'); });
+  $('rep-export').addEventListener('click', function () { go('export'); });
 
   /* ---------- الراتب ---------- */
   function saveSalary() {
@@ -1339,7 +1378,7 @@
       button.addEventListener('click', b[2]);
       acts.append(button);
     });
-    row.append(acts);
+    if (buttons.length) row.append(acts);
     return row;
   }
   function changeRecurring(make, done) {
@@ -1351,14 +1390,22 @@
     $('rec-msg').classList.toggle('error', !!err);
     $('due-msg').classList.toggle('error', !!err);
   }
+  // المستحقة ثم القادمة خلال شهر
+  function upcoming() {
+    var until = today(30);
+    return (state.recurring || []).filter(function (r) { return r.next <= until; })
+      .sort(function (a, b) { return a.next < b.next ? -1 : a.next > b.next ? 1 : 0; });
+  }
   function renderRecurring() {
-    var due = L.dueRecurring(state, today());
-    $('due-box').hidden = !due.length;
-    $('due-list').replaceChildren.apply($('due-list'), due.map(function (r) {
+    var now = today(), list = upcoming();
+    var due = list.filter(function (r) { return r.next <= now; });
+    var later = list.filter(function (r) { return r.next > now; }).slice(0, 3);
+    $('due-box').hidden = view !== 'home' || !list.length;
+    $('due-list').replaceChildren.apply($('due-list'), due.concat(later).map(function (r) {
       var advance = function (record) {
         return function () { changeRecurring(function () { return L.advanceRecurring(state, r.id, record); }, record ? 'تم تسجيلها.' : 'تم تخطّيها.'); };
       };
-      return recurringRow(r, [['سجّل', 'edit', advance(true)], ['تخطّى', 'del', advance(false)]]);
+      return recurringRow(r, r.next <= now ? [['سجّل', 'edit', advance(true)], ['تخطّى', 'del', advance(false)]] : []);
     }));
     var all = state.recurring || [];
     var box = $('rec-list');
@@ -2200,6 +2247,8 @@
     if (window.appBack()) guard();
     else history.back();
   });
+  // أي تبويب يضيء لكل شاشة
+  var TAB_OF = { people: 'people', entries: 'people', projects: 'projects', reports: 'reports', home: 'home' };
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا
@@ -2207,15 +2256,17 @@
       ['form-error', 'form-ok', 'salary-msg', 'export-msg', 'backup-msg'].forEach(function (id) { $(id).textContent = ''; });
     }
     view = name;
+    if (name === 'settings') readDisguise();
     if (name !== 'home') guard();
     views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
-    if (name === 'home' && state) $('due-box').hidden = !L.dueRecurring(state, today()).length;
+    if (name === 'home' && state) $('due-box').hidden = !upcoming().length;
     navItems.forEach(function (b) {
       if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
+    var tab = name === 'cat' ? book.parent() : TAB_OF[name];
     Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
-      if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
     setMenu(false);
@@ -2242,14 +2293,13 @@
     var dialog = document.querySelector('#pick-dialog[open]') || document.querySelector('dialog[open]');
     if (dialog) dialog.close();
     else if (!$('menu').hidden) setMenu(false);
-    else if (view === 'cat') go('cats');
+    else if (view === 'cat') go(book.parent());
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
-    else if (view === 'entries' && selected) { selected = null; renderEntries(); go('home'); }
+    else if (view === 'entries' && selected) { selected = null; renderEntries(); go('people'); }
     else if (view !== 'home') go('home');
     else return false;
     return true;
   };
-  go('home');
   renderAuto();
 
   var book = window.Book({
@@ -2260,8 +2310,16 @@
     sync: sync, save: save, render: render, go: go, prefs: prefs, setPref: setPref,
     exportFile: exportFile, confirmThousands: confirmThousands,
     openAccount: openAccount, masked: masked, balanceText: balanceText,
-    showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); }
+    showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); },
+    icon: icon, ltr: ltr, guard: guard
   });
+  $('tab-add').addEventListener('click', function () {
+    sync();
+    // من صفحة مشروع تُفتح الإضافة على المشروع نفسه
+    book.add('expense', view === 'cat' ? { cat: book.current() } : {});
+    guard();
+  });
+  go('home');
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {

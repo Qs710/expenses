@@ -2,7 +2,7 @@
 <resources>
     <!-- أصل غير فاتح: به يعلن WebView للصفحة prefers-color-scheme: dark -->
     <style name="App" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:statusBarColor">#0f766e</item>
+        <item name="android:statusBarColor">#0d3b32</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

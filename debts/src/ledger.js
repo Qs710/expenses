@@ -447,6 +447,14 @@
     [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
       merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
     });
+    // مشروع حُذف على جهاز وأُضيفت له حركة على آخر: تبقى الحركة بلا مشروع
+    var ids = new Set((merged.cats || []).map(function (c) { return c.id; }));
+    if (merged.moves) merged.moves = merged.moves.map(function (m) {
+      if (!m.proj || ids.has(m.proj)) return m;
+      var copy = buildMove(m);
+      delete copy.proj;
+      return copy;
+    });
     return merged;
   }
 
@@ -464,8 +472,14 @@
   // الإصدار 2 فقط عند وجود عملة غير الدينار، حتى ترفضه النسخ القديمة بـ«حدّث» بدل أن تقرأه خطأ
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
-    var v = state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو حركة مربوطة بمشروع
+    var v = needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
+  }
+
+  function needsFive(state) {
+    return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract; }) ||
+      (state.moves || []).some(function (m) { return !!m.proj; });
   }
 
   function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -499,7 +513,7 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 4) {
+    if (isObject(d) && d.version > 5) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
@@ -509,12 +523,14 @@
     if (isObject(d) && has(d, 'cats')) keys.push('cats');
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if ([1, 2, 3, 4].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     // العناصر المتكررة والإصدار 3 متلازمان
     var more = has(d, 'cats') || has(d, 'moves');
-    if (more ? d.version !== 4 : d.version === 4 || (d.version === 3) !== has(d, 'recurring')) return bad('بنية الملف غير صحيحة');
+    if (more ? d.version < 4 : d.version > 3 || (d.version === 3) !== has(d, 'recurring')) return bad('بنية الملف غير صحيحة');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
+    // 4 و 5 متلازمتان مع ما تحتويه البيانات
+    if (more && (d.version === 5) !== needsFive(d)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -616,24 +632,40 @@
 
   /* ---------- الفئات والمصاريف والدخل ---------- */
   var MAX_CATS = 300, MAX_MOVES = 50000;
+  // القيم المحجوزة. أي نص آخر هو نوع كتبه المستخدم
   var GROUPS = { project: 'المشاريع', merchant: 'التجار', general: 'مصاريف ودخل عام' };
+  var MAX_GROUP = 40;
+  var GROUP_WORDS = { project: ['مشروع', 'مشاريع', 'المشاريع'], merchant: ['تاجر', 'تجار', 'التجار'], general: ['عام', 'مصاريف ودخل عام'] };
+  function groupLabel(g) { return has(GROUPS, g) ? GROUPS[g] : g; }
+  // ما يكتبه المستخدم ← قيمة محفوظة: «تاجر» = merchant، وغير المعروف يبقى نصه
+  function groupValue(text) {
+    var key = nameKey(text);
+    if (!key) return 'general';
+    var found = Object.keys(GROUP_WORDS).filter(function (g) {
+      return g === key || GROUP_WORDS[g].some(function (w) { return nameKey(w) === key; });
+    })[0];
+    return found || normalizeName(text);
+  }
   var KINDS = { expense: 'مصروف', income: 'دخل' };
 
   function buildCat(o) {
     var c = { id: o.id, name: normalizeName(o.name), group: o.group };
     if (o.budget) c.budget = o.budget;
+    if (o.contract) c.contract = o.contract;
     return c;
   }
   function checkCat(c) {
     if (!nameKey(c.name)) return 'اسم الفئة مطلوب';
     if (c.name.length > MAX_PERSON) return 'الاسم طويل جداً';
-    if (!has(GROUPS, c.group)) return 'اختر نوع الفئة';
+    if (!has(GROUPS, c.group) && (!nameKey(c.group) || normalizeName(c.group) !== c.group || c.group.length > MAX_GROUP)) return 'نوع الفئة غير صحيح';
     if (c.budget !== undefined && !(Number.isInteger(c.budget) && c.budget > 0 && c.budget <= MAX_FILS)) return 'الميزانية غير صحيحة';
+    if (c.contract !== undefined && !(Number.isInteger(c.contract) && c.contract > 0 && c.contract <= MAX_FILS)) return 'قيمة العقد غير صحيحة';
     return null;
   }
   function buildMove(o) {
     var m = { id: o.id, kind: o.kind, amount: o.amount, date: o.date, note: typeof o.note === 'string' ? o.note.trim() : '', cat: o.cat || '' };
     if (o.cur && o.cur !== 'JOD') m.cur = o.cur;
+    if (o.proj) m.proj = o.proj;
     return m;
   }
   function checkMove(m) {
@@ -643,6 +675,7 @@
     if (m.note.length > MAX_NOTE) return 'الملاحظة طويلة جداً';
     if (m.cur !== undefined && OTHER.indexOf(m.cur) === -1) return 'العملة غير صحيحة';
     if (typeof m.cat !== 'string' || (m.cat && !ID_RE.test(m.cat))) return 'الفئة غير صحيحة';
+    if (m.proj !== undefined && (typeof m.proj !== 'string' || !ID_RE.test(m.proj))) return 'المشروع غير صحيح';
     return null;
   }
   function withList(state, key, list) {
@@ -657,12 +690,17 @@
     var f = input || {}, list = state.cats || [];
     var old = list.filter(function (c) { return c.id === f.id; })[0];
     if (!old && list.length >= MAX_CATS) return fail(state, 'وصلت للحد الأقصى من الفئات');
-    var budget;
-    if (f.budget !== undefined && String(f.budget).trim() !== '') {
-      budget = parseMoney(String(f.budget));
-      if (budget === null) return fail(state, 'الميزانية غير صحيحة');
+    var money = {}, labels = { budget: 'الميزانية غير صحيحة', contract: 'قيمة العقد غير صحيحة' };
+    for (var k in labels) {
+      // حقل غير مرسل = يبقى كما هو؛ فارغ أو صفر = بدون
+      if (f[k] === undefined) money[k] = old && old[k];
+      else if (String(f[k]).trim() !== '') {
+        money[k] = parseMoney(String(f[k]));
+        if (money[k] === null) return fail(state, labels[k]);
+      }
     }
-    var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: f.group, budget: budget });
+    var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: groupValue(f.group === undefined && old ? old.group : f.group),
+      budget: money.budget, contract: money.contract });
     var err = checkCat(c);
     if (!err && (!old || nameKey(old.name) !== nameKey(c.name)) && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
     if (err) return fail(state, err);
@@ -670,12 +708,56 @@
     res.id = c.id;
     return res;
   }
-  // الحركات تبقى وتظهر «بدون فئة»
+  // الحركات تبقى وتظهر «بدون فئة»، ويُفك ربطها بالمشروع المحذوف
   function removeCat(state, id) {
     var next = withList(state, 'cats', (state.cats || []).filter(function (c) { return c.id !== id; }));
     return withList(next, 'moves', (state.moves || []).map(function (m) {
-      return m.cat === id ? buildMove(Object.assign({}, m, { cat: '' })) : m;
+      if (m.cat !== id && m.proj !== id) return m;
+      return buildMove(Object.assign({}, m, { cat: m.cat === id ? '' : m.cat, proj: m.proj === id ? '' : m.proj }));
     }));
+  }
+
+  function isProject(state, id) {
+    return (state.cats || []).some(function (c) { return c.id === id && c.group === 'project'; });
+  }
+  // حركات المشروع: المربوطة به، والقديمة التي فئتها المشروع نفسه
+  function projectMoves(state, id) {
+    return movesList(state).filter(function (m) { return m.cat === id || m.proj === id; });
+  }
+  // الدينار فقط. الربح المتوقع = العقد − الأكبر من (الميزانية، المصروف)
+  function projectStats(state, id) {
+    var cats = new Map((state.cats || []).map(function (c) { return [c.id, c]; }));
+    var project = cats.get(id) || {};
+    var list = projectMoves(state, id), t = moveTotals(list), types = new Map();
+    list.forEach(function (m) {
+      if (m.kind !== 'expense' || m.cur) return;
+      var c = m.cat !== id && cats.get(m.cat);
+      var g = c ? c.group : '';
+      types.set(g, (types.get(g) || 0) + m.amount);
+    });
+    return {
+      received: t.income, spent: t.expense, cash: t.income - t.expense,
+      budget: project.budget || 0, contract: project.contract || 0,
+      expected: project.contract ? project.contract - Math.max(project.budget || 0, t.expense) : null,
+      types: Array.from(types).sort(function (a, b) { return b[1] - a[1]; }),
+      moves: list
+    };
+  }
+
+  // المتكررة التي سأدفعها (دينار) من الآن حتى آخر الشهر، مع المتأخرة. 0 لشهر مضى
+  function reserved(state, month, today) {
+    var now = today.slice(0, 7);
+    if (month < now) return 0;
+    var end = month + '-31', sum = 0;
+    (state.recurring || []).forEach(function (r) {
+      if (r.type !== 'out' || r.cur) return;
+      var date = r.next;
+      // الحد يحمي من موعد قديم جداً
+      for (var i = 0; i < 600 && date <= end; i++, date = nextDate(r.start, date, r.freq)) {
+        if (month === now || date >= month + '-01') sum += r.amount;
+      }
+    });
+    return sum;
   }
 
   // input.id: تعديل حركة موجودة، أو معرّف ثابت لحركة جديدة (رسائل البنك) حتى لا تتكرر
@@ -684,7 +766,10 @@
     var old = list.filter(function (m) { return m.id === f.id; })[0];
     if (!old && list.length >= MAX_MOVES) return fail(state, 'وصلت للحد الأقصى من المصاريف');
     var m = buildMove({ id: old ? old.id : f.id || newId(list), kind: f.kind, amount: parseAmount(f.amount),
-      date: f.date, note: f.note, cat: f.cat, cur: f.cur });
+      date: f.date, note: f.note, cat: f.cat, cur: f.cur,
+      // المشروع يُحفظ فقط إذا كان مشروعاً قائماً وغير الفئة نفسها، فلا ترتفع صيغة البيانات بلا حاجة
+      proj: f.proj === undefined && old ? old.proj : f.proj });
+    if (m.proj && (m.proj === m.cat || !isProject(state, m.proj))) delete m.proj;
     var err = checkMove(m);
     if (err) return fail(state, err);
     return success(withList(state, 'moves', old ? list.map(function (x) { return x === old ? m : x; }) : list.concat([m])));
@@ -896,7 +981,8 @@
     return Array.isArray(list) && list.length > 0 && list.length <= MAX_CATS && list.every(function (c) {
       var keys = ['id', 'name', 'group'];
       if (isObject(c) && has(c, 'budget')) keys.push('budget');
-      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
+      if (isObject(c) && has(c, 'contract')) keys.push('contract');
+      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || (has(c, 'contract') && !c.contract) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
           ids.has(c.id) || typeof c.name !== 'string' || typeof c.group !== 'string' || checkCat(c) !== null) return false;
       ids.add(c.id);
       return true;
@@ -907,7 +993,8 @@
     return Array.isArray(list) && list.length > 0 && list.length <= MAX_MOVES && list.every(function (m) {
       var keys = ['id', 'kind', 'amount', 'date', 'note', 'cat'];
       if (isObject(m) && has(m, 'cur')) keys.push('cur');
-      if (!hasExactKeys(m, keys) || (has(m, 'cur') && OTHER.indexOf(m.cur) === -1) || typeof m.id !== 'string' ||
+      if (isObject(m) && has(m, 'proj')) keys.push('proj');
+      if (!hasExactKeys(m, keys) || (has(m, 'proj') && !m.proj) || (has(m, 'cur') && OTHER.indexOf(m.cur) === -1) || typeof m.id !== 'string' ||
           !ID_RE.test(m.id) || ids.has(m.id) || typeof m.kind !== 'string' || typeof m.note !== 'string' || checkMove(m) !== null) return false;
       ids.add(m.id);
       return true;
@@ -944,6 +1031,11 @@
     cut: cut,
     GROUPS: GROUPS,
     KINDS: KINDS,
+    groupLabel: groupLabel,
+    groupValue: groupValue,
+    projectMoves: projectMoves,
+    projectStats: projectStats,
+    reserved: reserved,
     saveCat: saveCat,
     removeCat: removeCat,
     saveMove: saveMove,
