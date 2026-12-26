@@ -547,3 +547,16 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 .account .entry .running bdi{display:inline-block}
 .account .entry .sum{font-size:15px}
 .account .entry .amt{white-space:normal;overflow-wrap:anywhere}
+
+/* ---------- المكتبة ---------- */
+#shelves{margin:8px -4px 0;border-radius:14px;overflow:hidden;border:10px solid #5a3a26;border-width:0 10px;background:repeating-linear-gradient(90deg,#c9ae8b 0 7px,#c2a682 7px 9px,#ccb291 9px 17px)}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;min-height:168px;padding:18px 10px 0;border-bottom:16px solid #d3ab80;box-shadow:inset 0 14px 18px -10px rgba(50,28,12,.6),inset 0 -8px 0 #8f6844}
+.book{position:relative;margin-bottom:8px}
+.cover{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;height:138px;padding:12px 8px 8px 6px;border:0;border-radius:3px 9px 9px 3px;border-inline-start:9px solid rgba(0,0,0,.28);color:#fff;box-shadow:0 5px 9px rgba(40,20,8,.45);overflow:hidden}
+.cover .title{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;background:#fdf8ee;color:#2b1d10;border-radius:4px;padding:4px;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.cover .count{font-size:11px}
+.cover .sum{margin-top:auto;font-size:12px;font-weight:700;overflow-wrap:anywhere;margin-inline-end:14px}
+.cover.c0{background:#1f6f52}.cover.c1{background:#2f4f86}.cover.c2{background:#8a2f3b}.cover.c3{background:#6b4a8f}.cover.c4{background:#a35a16}.cover.c5{background:#1d6673}.cover.cx{background:#56606b}
+.book-more{position:absolute;bottom:0;left:0;width:30px;min-height:36px;border:0;background:transparent;color:#fff;font-size:18px;font-weight:700}
+.book-add{position:fixed;bottom:calc(var(--tabs-h,64px) + 24px);left:16px;z-index:3;width:56px;height:56px;border-radius:50%;border:0;background:var(--btn);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.book-add .i{width:28px;height:28px}

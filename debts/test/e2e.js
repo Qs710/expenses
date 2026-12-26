@@ -297,6 +297,27 @@ test('groups: filter, row plus, totals bar, ceiling warning, edit and delete', a
   assert.strictEqual(await page.locator('#group-chips button:not(.add-group)').count(), 0);
 });
 
+test('library: add an empty book, open it, debt goes inside, delete it', async (page) => {
+  await setMonth(page, MONTH);
+  await page.locator('#menu [data-go="library"]').evaluate((b) => b.click());
+  assert.strictEqual(await page.locator('#shelves .shelf').count(), 4);
+  await page.click('#book-add');
+  await page.fill('#gd-name', 'أجور عمال');
+  await page.click('#group-form button[type=submit]');
+  assert.match(await page.textContent('#shelves .cover'), /أجور عمال.*فارغ/);
+  await page.click('#shelves .cover');
+  await page.click('#quick-open');
+  assert.strictEqual(await page.inputValue('#q-group'), 'أجور عمال');
+  await page.fill('#q-person', 'أبو بلال');
+  await page.fill('#mv-amount', '30');
+  await page.getByRole('button', { name: /^عليه/ }).click();
+  await page.locator('#menu [data-go="library"]').evaluate((b) => b.click());
+  assert.match(await page.textContent('#shelves .cover'), /حساب واحد.*لك 30\.000/);
+  await page.click('#shelves .book-more');
+  await page.click('#gd-delete');
+  assert.match(await page.textContent('#shelves .cover'), /دفتر الديون/);
+});
+
 test('after recording a debt for a linked person, one tap sends the notice', async (page) => {
   await page.addInitScript(() => {
     window.calls = [];

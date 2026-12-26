@@ -442,7 +442,7 @@
 
   /* ---------- إعدادات الحساب: المجموعة والسقف ---------- */
   // accounts: {مفتاح الاسم: {name, group?, capIn?, capOut?}}. ‏capIn أقصى ما يكون له عليّ، ‏capOut أقصى ما يكون لي عليه (بالفلس، دينار)
-  var MAX_GROUP = 40;
+  var MAX_BOOK = 40, MAX_GROUPS = 100;
   function accountRecord(o) {
     var a = { name: o.name };
     if (o.group) a.group = o.group;
@@ -463,7 +463,7 @@
     var key = nameKey(person);
     return state.accounts && has(state.accounts, key) ? state.accounts[key] : null;
   }
-  function groupName(text) { return cut(normalizeName(String(text || '')), MAX_GROUP).trim(); }
+  function groupName(text) { return cut(normalizeName(String(text || '')), MAX_BOOK).trim(); }
   // change: {group, capIn, capOut}؛ الغائب يبقى، والفارغ أو الصفر يحذف
   function setAccount(state, person, change) {
     var name = normalizeName(person), key = nameKey(name);
@@ -485,8 +485,27 @@
     if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من الحسابات');
     return success(withAccounts(state, map));
   }
+  function groupsMap(state) { return new Map(Object.entries((state && state.groups) || {})); }
+  function withGroups(state, map) {
+    var next = Object.assign({}, state);
+    if (map.size) next.groups = Object.fromEntries(map);
+    else delete next.groups;
+    return next;
+  }
+  function addGroup(state, text) {
+    var name = groupName(text), map = groupsMap(state);
+    if (!name) return fail(state, 'اسم الدفتر مطلوب');
+    map.set(nameKey(name), name);
+    if (map.size > MAX_GROUPS) return fail(state, 'وصلت للحد الأقصى من الدفاتر');
+    return success(withGroups(state, map));
+  }
+  function isGroups(o) {
+    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_GROUPS && Object.keys(o).every(function (k) {
+      return typeof o[k] === 'string' && !!o[k] && groupName(o[k]) === o[k] && nameKey(o[k]) === k;
+    });
+  }
   function groupNames(state) {
-    var names = new Map();
+    var names = new Map(groupsMap(state));
     Object.values(state.accounts || {}).forEach(function (a) { if (a.group) names.set(nameKey(a.group), a.group); });
     return Array.from(names.values()).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
   }
@@ -499,7 +518,9 @@
       if (Object.keys(record).length > 1) map.set(kv[0], record);
       else map.delete(kv[0]);
     });
-    return success(withAccounts(state, map));
+    var groups = groupsMap(state);
+    if (groups.delete(key) && name) groups.set(nameKey(name), name);
+    return success(withGroups(withAccounts(state, map), groups));
   }
   // هل تتجاوز حركة جديدة (أو معدلة) سقف الحساب؟ بالدينار فقط
   function overCap(state, person, type, amount) {
@@ -557,6 +578,7 @@
     }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote))),
     Array.from(mergeMaps(recurringMap(base), recurringMap(local), recurringMap(remote)).values()));
     merged = withAccounts(merged, mergeMaps(accountsMap(base), accountsMap(local), accountsMap(remote)));
+    merged = withGroups(merged, mergeMaps(groupsMap(base), groupsMap(local), groupsMap(remote)));
     [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
       merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
     });
@@ -580,8 +602,9 @@
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var accounts = Array.from(accountsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var groups = Array.from(groupsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var byKey = function (key, build) { return Array.from(listMap(state, key, build)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); };
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, accounts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, accounts, groups, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
       byKey('sections', buildSection), byKey('members', buildMember), byKey('dues', buildDue)]);
   }
 
@@ -598,7 +621,7 @@
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
       (state.moves || []).some(function (m) { return !!(m.proj || m.mem || m.sec); }) ||
-      !!(state.sections || state.members || state.dues || state.accounts) ||
+      !!(state.sections || state.members || state.dues || state.accounts || state.groups) ||
       Object.keys(state.contacts || {}).some(function (k) { return !!(state.contacts[k].sms || state.contacts[k].fmt); });
   }
 
@@ -642,7 +665,7 @@
     if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
     if (isObject(d) && has(d, 'cats')) keys.push('cats');
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
-    ['sections', 'members', 'dues', 'accounts'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
+    ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
@@ -652,6 +675,7 @@
     if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
     if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
     if (has(d, 'accounts') && !isAccounts(d.accounts)) return bad('بيانات الحسابات غير صحيحة');
+    if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
     if (needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
@@ -1640,6 +1664,7 @@
     accountFor: accountFor,
     setAccount: setAccount,
     groupNames: groupNames,
+    addGroup: addGroup,
     renameGroup: renameGroup,
     overCap: overCap,
     moveList: moveList,

@@ -427,6 +427,7 @@
     $('first-hint').hidden = !!(list.length || listOnly.length);
     $('acc-search').hidden = list.length + listOnly.length < 6;
     renderGroupChips(list.length + listOnly.length);
+    renderLibrary();
     fillGroups();
     filterAccounts();
   }
@@ -435,7 +436,7 @@
     var names = L.groupNames(state);
     if (groupSel && groupSel !== '-' && !groupOfSel()) groupSel = '';
     if (groupSel === '-' && !names.length) groupSel = '';
-    var chips = names.length ? [['', 'كل المجموعات']].concat(names.map(function (n) { return [L.nameKey(n), n]; }), [['-', 'بلا مجموعة']]) : [];
+    var chips = names.length ? [['', 'كل الدفاتر']].concat(names.map(function (n) { return [L.nameKey(n), n]; }), [['-', 'بلا دفتر']]) : [];
     var nodes = chips.map(function (c) {
       var b = el('button', '', c[1]);
       b.type = 'button';
@@ -444,7 +445,7 @@
       b.addEventListener('click', function () { groupSel = c[0]; renderGroupChips(count); filterAccounts(); });
       return b;
     });
-    var add = el('button', 'add-group', '+ مجموعة');
+    var add = el('button', 'add-group', '+ دفتر');
     add.type = 'button';
     add.addEventListener('click', function () { openGroup(''); });
     if (count) nodes.push(add);
@@ -452,11 +453,65 @@
     $('group-edit').hidden = !groupOfSel();
   }
 
+  /* ---------- المكتبة: كل دفتر كتاب على رف ---------- */
+  var PER_SHELF = 3, MIN_SHELVES = 4;
+  function renderLibrary() {
+    var people = L.personBalances(state);
+    var books = L.groupNames(state).map(function (name) { return { key: L.nameKey(name), name: name, edit: true }; });
+    var rest = { key: '-', name: books.length ? 'بلا دفتر' : 'دفتر الديون' };
+    var members = function (book) {
+      return people.filter(function (p) {
+        var a = L.accountFor(state, p.person), key = a && a.group ? L.nameKey(a.group) : '-';
+        return key === book.key;
+      });
+    };
+    if (members(rest).length) books.push(rest);
+    var nodes = books.map(function (book) {
+      var list = members(book), net = 0, hue = 0;
+      list.forEach(function (p) {
+        L.currenciesOf(p).forEach(function (x) { if (x[0] === 'JOD') net += x[1].balance; });
+      });
+      Array.from(book.key).forEach(function (ch) { hue = (hue * 31 + ch.charCodeAt(0)) % 6; });
+      var wrap = el('div', 'book');
+      var open = el('button', 'cover c' + (book.key === '-' ? 'x' : hue));
+      open.type = 'button';
+      var title = el('span', 'title');
+      title.append(el('bdi', '', book.name));
+      var foot = el('span', 'sum');
+      if (net) foot.append(net > 0 ? 'عليك ' : 'لك ', num(Math.abs(net)));
+      else foot.append(list.length ? 'مسدد' : 'فارغ');
+      open.append(title, el('span', 'count', list.length === 1 ? 'حساب واحد' : list.length === 2 ? 'حسابان' : list.length + (list.length > 2 && list.length <= 10 ? ' حسابات' : ' حساب')), foot);
+      open.addEventListener('click', function () {
+        groupSel = book.key === '-' && !L.groupNames(state).length ? '' : book.key;
+        selected = null;
+        render();
+        go('people');
+      });
+      wrap.append(open);
+      if (book.edit) {
+        var more = el('button', 'book-more', '⋮');
+        more.type = 'button';
+        more.setAttribute('aria-label', 'تعديل دفتر ' + book.name);
+        more.addEventListener('click', function () { openGroup(book.name); });
+        wrap.append(more);
+      }
+      return wrap;
+    });
+    var shelves = [];
+    for (var i = 0; i < Math.max(MIN_SHELVES, Math.ceil(nodes.length / PER_SHELF)); i++) {
+      var shelf = el('div', 'shelf');
+      shelf.append.apply(shelf, nodes.slice(i * PER_SHELF, (i + 1) * PER_SHELF));
+      shelves.push(shelf);
+    }
+    $('shelves').replaceChildren.apply($('shelves'), shelves);
+  }
+  $('book-add').addEventListener('click', function () { openGroup(''); });
+
   var editingGroup = '';
   function openGroup(name) {
     sync();
     editingGroup = name;
-    $('gd-title').textContent = name ? 'تعديل المجموعة' : 'مجموعة جديدة';
+    $('gd-title').textContent = name ? 'تعديل الدفتر' : 'دفتر جديد';
     $('gd-name').value = name;
     $('gd-error').textContent = '';
     $('gd-delete').hidden = !name;
@@ -479,8 +534,10 @@
     e.preventDefault();
     sync();
     var name = $('gd-name').value.trim();
-    if (!name) { $('gd-error').textContent = 'اكتب اسم المجموعة.'; return; }
-    var next = editingGroup ? L.renameGroup(state, editingGroup, name).state : state;
+    if (!name) { $('gd-error').textContent = 'اكتب اسم الدفتر.'; return; }
+    var added = L.addGroup(editingGroup ? L.renameGroup(state, editingGroup, name).state : state, name);
+    if (!added.ok) { $('gd-error').textContent = added.error; return; }
+    var next = added.state;
     var picked = 0;
     Array.prototype.forEach.call($('gd-people').querySelectorAll('input'), function (box) {
       var a = L.accountFor(next, box.value), mine = a && a.group && L.nameKey(a.group) === L.nameKey(name);
@@ -489,14 +546,14 @@
     });
     var err = L.sameData(state, next) ? '' : save(next);
     if (err) { $('gd-error').textContent = err; return; }
-    groupSel = picked ? L.nameKey(name) : '';
+    groupSel = L.nameKey(name);
     $('group-dialog').close();
     render();
     // مجموعة بلا أشخاص بعد: نفتح دين جديد وفيه اسمها
-    if (!picked && !editingGroup) { openQuick('', ''); $('q-group').value = name; groupTyped = true; }
+    if (!picked && !editingGroup && view !== 'library') { openQuick('', ''); $('q-group').value = name; groupTyped = true; }
   });
   $('gd-delete').addEventListener('click', function () {
-    if (!confirm('حذف المجموعة «' + editingGroup + '»؟ الأشخاص وحساباتهم تبقى.')) return;
+    if (!confirm('حذف الدفتر «' + editingGroup + '»؟ الأشخاص وحساباتهم تبقى.')) return;
     sync();
     var err = save(L.renameGroup(state, editingGroup, '').state);
     if (err) { $('gd-error').textContent = err; return; }
@@ -613,7 +670,7 @@
     var account = L.accountFor(state, p.person);
     if (account) {
       var about = el('div', 'meta');
-      if (account.group) about.append('المجموعة: ', el('bdi', '', account.group), ' ');
+      if (account.group) about.append('الدفتر: ', el('bdi', '', account.group), ' ');
       if (account.capOut) about.append('· سقف عليه ', num(account.capOut), ' ');
       if (account.capIn) about.append('· سقف له ', num(account.capIn));
       $('person-summary').append(about);
@@ -773,7 +830,7 @@
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !state.accounts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !state.accounts && !state.groups && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     var n = ++autoSeq, text = L.serialize(state);
     if (!backupKey()) { A.autoBackupWrite(text); return; }
     // التشفير غير فوري: لا نكتب إلا أحدث نسخة
@@ -2639,7 +2696,7 @@
     else history.back();
   });
   // أي تبويب يضيء لكل شاشة
-  var TAB_OF = { people: 'people', entries: 'people', projects: 'projects', section: 'projects', member: 'projects', reports: 'reports', home: 'home' };
+  var TAB_OF = { people: 'people', library: 'people', entries: 'people', projects: 'projects', section: 'projects', member: 'projects', reports: 'reports', home: 'home' };
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا

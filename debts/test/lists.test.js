@@ -363,3 +363,14 @@ test('accounts: group and cap are saved, versioned, merged, renamed and checked'
   assert.strictEqual(cleared.accounts, undefined);
   assert.strictEqual(JSON.parse(L.serialize(cleared)).version, 1);
 });
+
+test('books: an empty book is saved, renamed, merged and removed', () => {
+  const s = L.addGroup(L.emptyState(), ' أجور عمال ').state;
+  assert.deepStrictEqual(L.groupNames(s), ['أجور عمال']);
+  const loaded = L.deserialize(L.serialize(s));
+  assert.ok(loaded.ok, loaded.error);
+  assert.strictEqual(JSON.parse(L.serialize(s)).version, 5);
+  assert.deepStrictEqual(L.groupNames(L.mergeStates(L.emptyState(), L.emptyState(), s)), ['أجور عمال']);
+  assert.deepStrictEqual(L.groupNames(L.renameGroup(s, 'أجور عمال', 'عمال').state), ['عمال']);
+  assert.strictEqual(L.renameGroup(s, 'أجور عمال', '').state.groups, undefined);
+});

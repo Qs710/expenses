@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L3HbTeMiWJehzfeuGccHUyS84iawBVhgowUpjv797BY=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-QJpSgFw0bmnd220kkOpk0WokNNSTzNB3MXsRlWnPOH0=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-fgOecfLPHeGmS5c9WiE5uptsDI4TYtfPWbSlCatxrm8=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-HS8BcN+Y0uHewW3f3bTxCNAIeObhDyiyCY30mTgH8qM='; style-src 'sha256-HzDKeNHVHbcdElqvwmLgQh5+CNU+GuuTa5KU42a7Fm4='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8SkQ0p+VqG1uNvlxVE9nS03m9FUGDqGPmgInUaDZEdg=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-QJpSgFw0bmnd220kkOpk0WokNNSTzNB3MXsRlWnPOH0=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-fgOecfLPHeGmS5c9WiE5uptsDI4TYtfPWbSlCatxrm8=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-VW1DWlIy72+Zf36o+6sgTYzkNMYCgnMY/l2Ujn/Dec4='; style-src 'sha256-hJRaAuxxxZur9JuSfw1f808IJuP8/Gq7l4Bl8nKHTKY='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -560,10 +560,24 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 .account .entry .running bdi{display:inline-block}
 .account .entry .sum{font-size:15px}
 .account .entry .amt{white-space:normal;overflow-wrap:anywhere}
+
+/* ---------- المكتبة ---------- */
+#shelves{margin:8px -4px 0;border-radius:14px;overflow:hidden;border:10px solid #5a3a26;border-width:0 10px;background:repeating-linear-gradient(90deg,#c9ae8b 0 7px,#c2a682 7px 9px,#ccb291 9px 17px)}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;min-height:168px;padding:18px 10px 0;border-bottom:16px solid #d3ab80;box-shadow:inset 0 14px 18px -10px rgba(50,28,12,.6),inset 0 -8px 0 #8f6844}
+.book{position:relative;margin-bottom:8px}
+.cover{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;height:138px;padding:12px 8px 8px 6px;border:0;border-radius:3px 9px 9px 3px;border-inline-start:9px solid rgba(0,0,0,.28);color:#fff;box-shadow:0 5px 9px rgba(40,20,8,.45);overflow:hidden}
+.cover .title{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;background:#fdf8ee;color:#2b1d10;border-radius:4px;padding:4px;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.cover .count{font-size:11px}
+.cover .sum{margin-top:auto;font-size:12px;font-weight:700;overflow-wrap:anywhere;margin-inline-end:14px}
+.cover.c0{background:#1f6f52}.cover.c1{background:#2f4f86}.cover.c2{background:#8a2f3b}.cover.c3{background:#6b4a8f}.cover.c4{background:#a35a16}.cover.c5{background:#1d6673}.cover.cx{background:#56606b}
+.book-more{position:absolute;bottom:0;left:0;width:30px;min-height:36px;border:0;background:transparent;color:#fff;font-size:18px;font-weight:700}
+.book-add{position:fixed;bottom:calc(var(--tabs-h,64px) + 24px);left:16px;z-index:3;width:56px;height:56px;border-radius:50%;border:0;background:var(--btn);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.book-add .i{width:28px;height:28px}
 </style>
 </head>
 <body>
-<svg class="sprite" aria-hidden="true"><symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 4 7.5 20M16.5 4l-2 16M5 9h15M4 15h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
+<svg class="sprite" aria-hidden="true"><symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 4 7.5 20M16.5 4l-2 16M5 9h15M4 15h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 6C10 4.500 7 4 3 4v15c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zm0 0v15"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
 <header>
   <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <h1><span class="logo"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg></span>صافي</h1>
@@ -575,6 +589,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
   <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">الرئيسية</span></button>
   <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">القوائم</span></button>
   <button type="button" data-go="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="mt">الناس والديون</span></button>
+  <button type="button" data-go="library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="mt">المكتبة</span></button>
   <button type="button" data-go="reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="mt">التقارير</span></button>
   <button type="button" data-go="money"><svg class="i" aria-hidden="true"><use href="#i-cash"/></svg><span class="mt">المصاريف والدخل</span></button>
   <button type="button" data-go="cats"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="mt">الفئات</span></button>
@@ -659,6 +674,12 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     <div id="w-cats"></div>
   </section>
 
+  <section class="page library" data-view="library" hidden>
+    <div class="head"><h2>المكتبة</h2></div>
+    <div id="shelves"></div>
+    <button type="button" id="book-add" class="book-add" aria-label="دفتر جديد"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  </section>
+
   <section class="page" data-view="people" hidden>
     <div class="head"><h2>الناس والديون</h2><button type="button" id="quick-open" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> دين جديد</button></div>
     <div class="two owes">
@@ -670,8 +691,8 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
     </div>
-    <div class="chips groups" id="group-chips" role="group" aria-label="المجموعات"></div>
-    <button type="button" id="group-edit" class="link" hidden>تعديل المجموعة</button>
+    <div class="chips groups" id="group-chips" role="group" aria-label="الدفاتر"></div>
+    <button type="button" id="group-edit" class="link" hidden>تعديل الدفتر</button>
     <input type="search" id="acc-search" placeholder="ابحث عن شخص" aria-label="بحث عن حساب" hidden>
     <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
     <div id="people"></div>
@@ -907,7 +928,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
         <div class="row wrap">
           <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
           <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
-          <button type="button" id="acc-opts" class="btn ghost">المجموعة والسقف</button>
+          <button type="button" id="acc-opts" class="btn ghost">الدفتر والسقف</button>
           <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
           <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
         </div>
@@ -1107,17 +1128,17 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 </main>
 <dialog id="group-dialog" aria-labelledby="gd-title">
   <form id="group-form" novalidate>
-    <h2 id="gd-title">مجموعة جديدة</h2>
-    <label>اسم المجموعة <input type="text" id="gd-name" maxlength="40" autocomplete="off" placeholder="مثال: عملاء، أقارب، عمال"></label>
+    <h2 id="gd-title">دفتر جديد</h2>
+    <label>اسم الدفتر <input type="text" id="gd-name" maxlength="40" autocomplete="off" placeholder="مثال: عملاء، أقارب، عمال"></label>
     <div id="gd-people" class="gd-people"></div>
     <p id="gd-error" class="msg error" role="alert"></p>
-    <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="gd-cancel" class="link">إلغاء</button><button type="button" id="gd-delete" class="link">حذف المجموعة</button></div>
+    <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="gd-cancel" class="link">إلغاء</button><button type="button" id="gd-delete" class="link">حذف الدفتر</button></div>
   </form>
 </dialog>
 <dialog id="opts-dialog" aria-labelledby="od-title">
   <form id="opts-form" novalidate>
-    <h2 id="od-title">المجموعة والسقف</h2>
-    <label>المجموعة <input type="text" id="od-group" list="group-list" maxlength="40" autocomplete="off"></label>
+    <h2 id="od-title">الدفتر والسقف</h2>
+    <label>الدفتر <input type="text" id="od-group" list="group-list" maxlength="40" autocomplete="off"></label>
     <label>سقف عليه (أقصى ما يكون لك عنده، دينار) <input type="text" id="od-capout" inputmode="decimal" maxlength="20" autocomplete="off"></label>
     <label>سقف له (أقصى ما يكون له عليك، دينار) <input type="text" id="od-capin" inputmode="decimal" maxlength="20" autocomplete="off"></label>
     <p id="od-error" class="msg error" role="alert"></p>
@@ -1178,7 +1199,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       <button type="button" id="q-pick" class="btn" hidden>من جهات الهاتف</button>
       <p id="q-linked" class="preview" aria-live="polite"></p>
       <p id="q-balance" class="preview"></p>
-      <label>المجموعة (اختياري) <input type="text" id="q-group" list="group-list" autocomplete="off" maxlength="40" placeholder="مثال: عملاء، أقارب"></label>
+      <label>الدفتر (اختياري) <input type="text" id="q-group" list="group-list" autocomplete="off" maxlength="40" placeholder="مثال: عملاء، أقارب"></label>
       <datalist id="group-list"></datalist>
     </div>
     <div id="add-move">
@@ -1822,7 +1843,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 
   /* ---------- إعدادات الحساب: المجموعة والسقف ---------- */
   // accounts: {مفتاح الاسم: {name, group?, capIn?, capOut?}}. ‏capIn أقصى ما يكون له عليّ، ‏capOut أقصى ما يكون لي عليه (بالفلس، دينار)
-  var MAX_GROUP = 40;
+  var MAX_BOOK = 40, MAX_GROUPS = 100;
   function accountRecord(o) {
     var a = { name: o.name };
     if (o.group) a.group = o.group;
@@ -1843,7 +1864,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     var key = nameKey(person);
     return state.accounts && has(state.accounts, key) ? state.accounts[key] : null;
   }
-  function groupName(text) { return cut(normalizeName(String(text || '')), MAX_GROUP).trim(); }
+  function groupName(text) { return cut(normalizeName(String(text || '')), MAX_BOOK).trim(); }
   // change: {group, capIn, capOut}؛ الغائب يبقى، والفارغ أو الصفر يحذف
   function setAccount(state, person, change) {
     var name = normalizeName(person), key = nameKey(name);
@@ -1865,8 +1886,27 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من الحسابات');
     return success(withAccounts(state, map));
   }
+  function groupsMap(state) { return new Map(Object.entries((state && state.groups) || {})); }
+  function withGroups(state, map) {
+    var next = Object.assign({}, state);
+    if (map.size) next.groups = Object.fromEntries(map);
+    else delete next.groups;
+    return next;
+  }
+  function addGroup(state, text) {
+    var name = groupName(text), map = groupsMap(state);
+    if (!name) return fail(state, 'اسم الدفتر مطلوب');
+    map.set(nameKey(name), name);
+    if (map.size > MAX_GROUPS) return fail(state, 'وصلت للحد الأقصى من الدفاتر');
+    return success(withGroups(state, map));
+  }
+  function isGroups(o) {
+    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_GROUPS && Object.keys(o).every(function (k) {
+      return typeof o[k] === 'string' && !!o[k] && groupName(o[k]) === o[k] && nameKey(o[k]) === k;
+    });
+  }
   function groupNames(state) {
-    var names = new Map();
+    var names = new Map(groupsMap(state));
     Object.values(state.accounts || {}).forEach(function (a) { if (a.group) names.set(nameKey(a.group), a.group); });
     return Array.from(names.values()).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
   }
@@ -1879,7 +1919,9 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       if (Object.keys(record).length > 1) map.set(kv[0], record);
       else map.delete(kv[0]);
     });
-    return success(withAccounts(state, map));
+    var groups = groupsMap(state);
+    if (groups.delete(key) && name) groups.set(nameKey(name), name);
+    return success(withGroups(withAccounts(state, map), groups));
   }
   // هل تتجاوز حركة جديدة (أو معدلة) سقف الحساب؟ بالدينار فقط
   function overCap(state, person, type, amount) {
@@ -1937,6 +1979,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote))),
     Array.from(mergeMaps(recurringMap(base), recurringMap(local), recurringMap(remote)).values()));
     merged = withAccounts(merged, mergeMaps(accountsMap(base), accountsMap(local), accountsMap(remote)));
+    merged = withGroups(merged, mergeMaps(groupsMap(base), groupsMap(local), groupsMap(remote)));
     [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
       merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
     });
@@ -1960,8 +2003,9 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var accounts = Array.from(accountsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var groups = Array.from(groupsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var byKey = function (key, build) { return Array.from(listMap(state, key, build)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); };
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, accounts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, accounts, groups, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
       byKey('sections', buildSection), byKey('members', buildMember), byKey('dues', buildDue)]);
   }
 
@@ -1978,7 +2022,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
       (state.moves || []).some(function (m) { return !!(m.proj || m.mem || m.sec); }) ||
-      !!(state.sections || state.members || state.dues || state.accounts) ||
+      !!(state.sections || state.members || state.dues || state.accounts || state.groups) ||
       Object.keys(state.contacts || {}).some(function (k) { return !!(state.contacts[k].sms || state.contacts[k].fmt); });
   }
 
@@ -2022,7 +2066,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
     if (isObject(d) && has(d, 'cats')) keys.push('cats');
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
-    ['sections', 'members', 'dues', 'accounts'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
+    ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
@@ -2032,6 +2076,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
     if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
     if (has(d, 'accounts') && !isAccounts(d.accounts)) return bad('بيانات الحسابات غير صحيحة');
+    if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
     if (needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
@@ -3020,6 +3065,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     accountFor: accountFor,
     setAccount: setAccount,
     groupNames: groupNames,
+    addGroup: addGroup,
     renameGroup: renameGroup,
     overCap: overCap,
     moveList: moveList,
@@ -6676,6 +6722,7 @@ window.Lists = function (c) {
     $('first-hint').hidden = !!(list.length || listOnly.length);
     $('acc-search').hidden = list.length + listOnly.length < 6;
     renderGroupChips(list.length + listOnly.length);
+    renderLibrary();
     fillGroups();
     filterAccounts();
   }
@@ -6684,7 +6731,7 @@ window.Lists = function (c) {
     var names = L.groupNames(state);
     if (groupSel && groupSel !== '-' && !groupOfSel()) groupSel = '';
     if (groupSel === '-' && !names.length) groupSel = '';
-    var chips = names.length ? [['', 'كل المجموعات']].concat(names.map(function (n) { return [L.nameKey(n), n]; }), [['-', 'بلا مجموعة']]) : [];
+    var chips = names.length ? [['', 'كل الدفاتر']].concat(names.map(function (n) { return [L.nameKey(n), n]; }), [['-', 'بلا دفتر']]) : [];
     var nodes = chips.map(function (c) {
       var b = el('button', '', c[1]);
       b.type = 'button';
@@ -6693,7 +6740,7 @@ window.Lists = function (c) {
       b.addEventListener('click', function () { groupSel = c[0]; renderGroupChips(count); filterAccounts(); });
       return b;
     });
-    var add = el('button', 'add-group', '+ مجموعة');
+    var add = el('button', 'add-group', '+ دفتر');
     add.type = 'button';
     add.addEventListener('click', function () { openGroup(''); });
     if (count) nodes.push(add);
@@ -6701,11 +6748,65 @@ window.Lists = function (c) {
     $('group-edit').hidden = !groupOfSel();
   }
 
+  /* ---------- المكتبة: كل دفتر كتاب على رف ---------- */
+  var PER_SHELF = 3, MIN_SHELVES = 4;
+  function renderLibrary() {
+    var people = L.personBalances(state);
+    var books = L.groupNames(state).map(function (name) { return { key: L.nameKey(name), name: name, edit: true }; });
+    var rest = { key: '-', name: books.length ? 'بلا دفتر' : 'دفتر الديون' };
+    var members = function (book) {
+      return people.filter(function (p) {
+        var a = L.accountFor(state, p.person), key = a && a.group ? L.nameKey(a.group) : '-';
+        return key === book.key;
+      });
+    };
+    if (members(rest).length) books.push(rest);
+    var nodes = books.map(function (book) {
+      var list = members(book), net = 0, hue = 0;
+      list.forEach(function (p) {
+        L.currenciesOf(p).forEach(function (x) { if (x[0] === 'JOD') net += x[1].balance; });
+      });
+      Array.from(book.key).forEach(function (ch) { hue = (hue * 31 + ch.charCodeAt(0)) % 6; });
+      var wrap = el('div', 'book');
+      var open = el('button', 'cover c' + (book.key === '-' ? 'x' : hue));
+      open.type = 'button';
+      var title = el('span', 'title');
+      title.append(el('bdi', '', book.name));
+      var foot = el('span', 'sum');
+      if (net) foot.append(net > 0 ? 'عليك ' : 'لك ', num(Math.abs(net)));
+      else foot.append(list.length ? 'مسدد' : 'فارغ');
+      open.append(title, el('span', 'count', list.length === 1 ? 'حساب واحد' : list.length === 2 ? 'حسابان' : list.length + (list.length > 2 && list.length <= 10 ? ' حسابات' : ' حساب')), foot);
+      open.addEventListener('click', function () {
+        groupSel = book.key === '-' && !L.groupNames(state).length ? '' : book.key;
+        selected = null;
+        render();
+        go('people');
+      });
+      wrap.append(open);
+      if (book.edit) {
+        var more = el('button', 'book-more', '⋮');
+        more.type = 'button';
+        more.setAttribute('aria-label', 'تعديل دفتر ' + book.name);
+        more.addEventListener('click', function () { openGroup(book.name); });
+        wrap.append(more);
+      }
+      return wrap;
+    });
+    var shelves = [];
+    for (var i = 0; i < Math.max(MIN_SHELVES, Math.ceil(nodes.length / PER_SHELF)); i++) {
+      var shelf = el('div', 'shelf');
+      shelf.append.apply(shelf, nodes.slice(i * PER_SHELF, (i + 1) * PER_SHELF));
+      shelves.push(shelf);
+    }
+    $('shelves').replaceChildren.apply($('shelves'), shelves);
+  }
+  $('book-add').addEventListener('click', function () { openGroup(''); });
+
   var editingGroup = '';
   function openGroup(name) {
     sync();
     editingGroup = name;
-    $('gd-title').textContent = name ? 'تعديل المجموعة' : 'مجموعة جديدة';
+    $('gd-title').textContent = name ? 'تعديل الدفتر' : 'دفتر جديد';
     $('gd-name').value = name;
     $('gd-error').textContent = '';
     $('gd-delete').hidden = !name;
@@ -6728,8 +6829,10 @@ window.Lists = function (c) {
     e.preventDefault();
     sync();
     var name = $('gd-name').value.trim();
-    if (!name) { $('gd-error').textContent = 'اكتب اسم المجموعة.'; return; }
-    var next = editingGroup ? L.renameGroup(state, editingGroup, name).state : state;
+    if (!name) { $('gd-error').textContent = 'اكتب اسم الدفتر.'; return; }
+    var added = L.addGroup(editingGroup ? L.renameGroup(state, editingGroup, name).state : state, name);
+    if (!added.ok) { $('gd-error').textContent = added.error; return; }
+    var next = added.state;
     var picked = 0;
     Array.prototype.forEach.call($('gd-people').querySelectorAll('input'), function (box) {
       var a = L.accountFor(next, box.value), mine = a && a.group && L.nameKey(a.group) === L.nameKey(name);
@@ -6738,14 +6841,14 @@ window.Lists = function (c) {
     });
     var err = L.sameData(state, next) ? '' : save(next);
     if (err) { $('gd-error').textContent = err; return; }
-    groupSel = picked ? L.nameKey(name) : '';
+    groupSel = L.nameKey(name);
     $('group-dialog').close();
     render();
     // مجموعة بلا أشخاص بعد: نفتح دين جديد وفيه اسمها
-    if (!picked && !editingGroup) { openQuick('', ''); $('q-group').value = name; groupTyped = true; }
+    if (!picked && !editingGroup && view !== 'library') { openQuick('', ''); $('q-group').value = name; groupTyped = true; }
   });
   $('gd-delete').addEventListener('click', function () {
-    if (!confirm('حذف المجموعة «' + editingGroup + '»؟ الأشخاص وحساباتهم تبقى.')) return;
+    if (!confirm('حذف الدفتر «' + editingGroup + '»؟ الأشخاص وحساباتهم تبقى.')) return;
     sync();
     var err = save(L.renameGroup(state, editingGroup, '').state);
     if (err) { $('gd-error').textContent = err; return; }
@@ -6862,7 +6965,7 @@ window.Lists = function (c) {
     var account = L.accountFor(state, p.person);
     if (account) {
       var about = el('div', 'meta');
-      if (account.group) about.append('المجموعة: ', el('bdi', '', account.group), ' ');
+      if (account.group) about.append('الدفتر: ', el('bdi', '', account.group), ' ');
       if (account.capOut) about.append('· سقف عليه ', num(account.capOut), ' ');
       if (account.capIn) about.append('· سقف له ', num(account.capIn));
       $('person-summary').append(about);
@@ -7022,7 +7125,7 @@ window.Lists = function (c) {
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !state.accounts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !state.accounts && !state.groups && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     var n = ++autoSeq, text = L.serialize(state);
     if (!backupKey()) { A.autoBackupWrite(text); return; }
     // التشفير غير فوري: لا نكتب إلا أحدث نسخة
@@ -8888,7 +8991,7 @@ window.Lists = function (c) {
     else history.back();
   });
   // أي تبويب يضيء لكل شاشة
-  var TAB_OF = { people: 'people', entries: 'people', projects: 'projects', section: 'projects', member: 'projects', reports: 'reports', home: 'home' };
+  var TAB_OF = { people: 'people', library: 'people', entries: 'people', projects: 'projects', section: 'projects', member: 'projects', reports: 'reports', home: 'home' };
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا
