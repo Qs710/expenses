@@ -172,7 +172,8 @@ test('Android bridge: export, contacts, WhatsApp go to the native app', async (p
   await page.evaluate(() => window.onContactPicked('ليلى', '0791234567'));
   assert.strictEqual(await page.inputValue('#f-person'), 'ليلى');
   await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
-  await page.locator('#people button.wa').first().click();
+  await page.locator('#people [data-person="سامي"]').first().click();
+  await page.click('#acc-wa');
   await page.fill('#wa-phone', '0781234567');
   await page.click('#wa-save');
   await page.click('#wa-chat');
@@ -689,6 +690,37 @@ test('without the picker API the button is hidden; dialog fits 320px', async (pa
   assert.ok(over <= 1, `dialog overflows by ${over}px`);
 });
 
+test('debt screen: a contact picked from the phone is linked to WhatsApp on save', async (page) => {
+  await androidBridge(page);
+  await setMonth(page, MONTH);
+  await page.click('#tab-add');
+  await page.getByRole('button', { name: 'دين', exact: true }).click();
+  await page.click('#q-pick');
+  await page.evaluate(() => window.onContactPicked('خالد العمري', '079 111 2222'));
+  assert.strictEqual(await page.inputValue('#q-person'), 'خالد العمري');
+  assert.match(await text(page, '#q-linked'), /962791112222/);
+  await page.fill('#mv-amount', '15');
+  await page.getByRole('button', { name: /^له/ }).click();
+  assert.deepStrictEqual(await contactsOf(page), [{ name: 'خالد العمري', phone: '962791112222', app: 'wa' }]);
+});
+
+test('«ذكّره» sends on WhatsApp at once; without a number it asks the phone contacts first', async (page) => {
+  await androidBridge(page);
+  await setMonth(page, MONTH);
+  await add(page, { person: 'سامي', amount: '10' });
+  await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
+  await page.locator('#tabs [data-tab="people"]').click();
+  await page.locator('#people button.wa').click();
+  await page.evaluate(() => window.onContactPicked('سامي', '0781234567'));
+  await page.locator('#people button.wa').click();
+  const calls = await page.evaluate(() => window.calls.filter((c) => c[0] !== 'setSecure' && c[0] !== 'setColor'));
+  assert.deepStrictEqual(calls.map((c) => c[0]), ['pickContact', 'openChat', 'openChat']);
+  assert.deepStrictEqual(calls[1].slice(1, 3), ['962781234567', 'wa']);
+  assert.ok(calls[1][3].includes('سامي'), calls[1][3]);
+  assert.strictEqual(await page.locator('#wa-dialog').evaluate((d) => d.open), false);
+  assert.strictEqual((await contactsOf(page))[0].phone, '962781234567');
+});
+
 // ---------- security fixes ----------
 // يسجل نداءات الجسر كأنه تطبيق أندرويد
 async function androidBridge(page) {
@@ -708,8 +740,11 @@ async function load(page, state) {
   await setMonth(page, MONTH);
 }
 const openWa = async (page, name) => {
+  // النافذة تُفتح من صفحة الحساب؛ «ذكّره» على أندرويد يرسل مباشرة
   await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
-  await waBtn(page, name).click();
+  await page.locator('#tabs [data-tab="people"]').click();
+  await page.locator(`#people [data-person="${name}"]`).click();
+  await page.click('#acc-wa');
 };
 
 test('statement file names carry the person (filesystem-safe) and the time', async (page) => {

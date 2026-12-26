@@ -518,3 +518,8 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 .contact .who small{color:var(--mut)}
 .contact select{margin-top:4px}
 .extra summary{min-height:44px;cursor:pointer;font-size:14px;color:var(--acc)}
+
+/* جهة الاتصال في شاشة الدين */
+#q-pick{display:block;width:100%;margin:0 0 8px}
+#q-linked{margin:0 0 8px}
+#q-linked:empty{display:none}

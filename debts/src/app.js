@@ -345,7 +345,7 @@
       wa.type = 'button';
       wa.append(icon('send'), 'ذكّره');
       wa.setAttribute('aria-label', 'واتساب ' + p.person + (contact ? ' (رقم مربوط)' : ' (بدون رقم)'));
-      wa.addEventListener('click', function () { openWa(p.key); });
+      wa.addEventListener('click', function () { remind(p.key); });
       // الاتجاه من أول عملة عليها رصيد: لي = أقبض، عليّ = أسدّد
       var open = L.currenciesOf(p).filter(function (x) { return x[1].balance; })[0];
       var side = !open ? 'zero' : open[1].balance < 0 ? 'owed' : 'iowe';
@@ -1042,6 +1042,18 @@
     guard();
   }
 
+  // جهة الاتصال المختارة في شاشة الدين: تُربط بالاسم عند الحفظ
+  var debtPicked = null;
+  function showDebtLink() {
+    var name = $('q-person').value;
+    if (!name) debtPicked = null;
+    var saved = L.contactFor(state, name);
+    var phone = debtPicked ? debtPicked.phone : saved && saved.phone;
+    var line = $('q-linked');
+    line.replaceChildren();
+    if (phone) line.append(debtPicked ? 'سيُربط بواتساب ' : 'مربوط بواتساب ', ltr('+' + phone));
+  }
+
   function quickAdd(type) {
     if (!$('move-dialog').open) return;
     sync();
@@ -1055,7 +1067,15 @@
     if ((fields.date > today(31) || fields.date < '2000-01-01') && !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
     if (!confirmThousands(fields.amount, fields.cur)) return;
     if (!confirmPerson(fields.person, 'mv-error')) return;
-    var err = save(res.state);
+    var next = res.state;
+    if (debtPicked) {
+      var old = L.contactFor(state, fields.person);
+      if (confirmLink(fields.person, debtPicked.phone, old, debtPicked)) {
+        var linked = L.setContact(next, fields.person, '+' + debtPicked.phone, old ? old.app : 'wa');
+        if (linked.ok) next = linked.state;
+      }
+    }
+    var err = save(next);
     if (err) { error.textContent = err; return; }
     $('move-dialog').close();
     render();
@@ -1719,7 +1739,16 @@
 
   // يملأ النموذج أو نافذة واتساب من جهة اتصال
   function applyContact(target, name, phone) {
-    if (target === 'form') {
+    if (target === 'debt') {
+      var digits = L.normalizePhone(phone || '');
+      // اسم مقفل (دخلنا من حساب شخص): يبقى، ويُربط به الرقم
+      if (name && !$('q-person').readOnly) $('q-person').value = L.cut(L.normalizeName(name), 100);
+      debtPicked = digits ? { name: name, phone: digits } : null;
+      $('mv-error').textContent = digits ? '' : 'جهة الاتصال بدون رقم صالح لواتساب.';
+      $('q-person').dispatchEvent(new Event('input'));
+    } else if (target === 'remind') {
+      linkAndRemind(name, phone);
+    } else if (target === 'form') {
       if (name) $('f-person').value = L.cut(name, 100);
       // بدون رقم: نفرغ الحقل حتى لا يبقى رقم شخص آخر
       if (phone) usePhone('f-phone', phone);
@@ -1739,7 +1768,7 @@
   }
 
   function contactError(target, text) {
-    var box = $(target === 'form' ? 'form-error' : 'wa-msg');
+    var box = $(target === 'form' ? 'form-error' : target === 'debt' ? 'mv-error' : target === 'remind' ? 'acc-msg' : 'wa-msg');
     box.textContent = text;
     if (target !== 'form') box.classList.add('error');
   }
@@ -1778,6 +1807,7 @@
   function fromPhone(target) {
     if (A) {
       window.onContactPicked = function (name, phone) {
+        if (window.Lock && window.Lock.locked()) return;
         choose(target, [{ name: L.cut(L.normalizeName(name), 100), phones: [L.normalizeName(phone)].filter(Boolean) }]);
       };
       A.pickContact();
@@ -1882,6 +1912,43 @@
     waMsg('wa-msg', err || done, !!err);
   }
 
+  /* ---------- «ذكّره»: واتساب مباشرة ---------- */
+  var reminding = null;
+  function reminderText(key) {
+    return X.statementText(X.statement(state, key, { asOf: today(), notes: false }));
+  }
+  function sendReminder(key, c) {
+    A.openChat(c.phone, c.app, reminderText(key));
+  }
+  function remind(key) {
+    // المتصفح: النافذة كما هي (رابط واتساب وإرفاق الملفات)
+    if (!A || !A.openChat) { openWa(key); return; }
+    sync();
+    var p = L.personBalances(state).filter(function (x) { return x.key === key; })[0];
+    if (!p) { render(); return; }
+    var c = L.contactFor(state, p.person);
+    if (c) { sendReminder(key, c); return; }
+    // بلا رقم: نختار جهة الاتصال ثم نرسل
+    if (!A.pickContact) { openWa(key); return; }
+    reminding = key;
+    fromPhone('remind');
+  }
+  function linkAndRemind(name, phone) {
+    sync();
+    var p = L.personBalances(state).filter(function (x) { return x.key === reminding; })[0];
+    var digits = L.normalizePhone(phone || '');
+    reminding = null;
+    if (!p) return;
+    var say = function (text) { $('acc-msg').textContent = text; $('acc-msg').classList.add('error'); };
+    if (!digits) { openWa(p.key); waMsg('wa-msg', 'جهة الاتصال بدون رقم صالح لواتساب. اكتب الرقم.', true); return; }
+    if (!confirmLink(p.person, digits, null, { name: name, phone: digits })) return;
+    var res = L.setContact(state, p.person, '+' + digits, 'wa');
+    var err = res.ok ? save(res.state) : res.error;
+    if (err) { say(err); return; }
+    render();
+    sendReminder(p.key, L.contactFor(state, p.person));
+  }
+
   // اسم الملف فيه صاحب الكشف والوقت حتى لا يُرفق كشف شخص مكان آخر
   function statementName(person, ext) {
     var safe = Array.from(person.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')).slice(0, 40).join('').replace(/^-+|-+$/g, '');
@@ -1932,7 +1999,8 @@
     fallback(true);
   }
 
-  $('f-pick').hidden = $('wa-pick').hidden = !picker;
+  $('f-pick').hidden = $('wa-pick').hidden = $('q-pick').hidden = !picker;
+  $('q-pick').addEventListener('click', function () { $('mv-error').textContent = ''; fromPhone('debt'); });
   $('f-pick').addEventListener('click', function () { fromPhone('form'); });
   $('wa-pick').addEventListener('click', function () { fromPhone('wa'); });
   $('f-vcf').addEventListener('change', function () { $('form-error').textContent = ''; fromFile('form', $('f-vcf')); });
@@ -2429,6 +2497,8 @@
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
+    debtReset: function () { debtPicked = null; $('mv-error').textContent = ''; showDebtLink(); },
+    debtLink: showDebtLink,
     renderList: function (id) { lists.renderList(id); },
     L: L, X: X, A: A, $: $, el: el, num: num, today: today,
     state: function () { return state; },

@@ -357,6 +357,7 @@ window.Book = function (c) {
     $('mv-cur').value = (move && move.cur) || o.cur || 'JOD';
     $('q-person').value = o.person || '';
     $('q-person').readOnly = !!o.person;
+    c.debtReset();
     $('q-calc').hidden = true;
     $('q-calc-toggle').setAttribute('aria-expanded', 'false');
     typing(false);
@@ -464,7 +465,7 @@ window.Book = function (c) {
   $('mv-date').addEventListener('input', function () { dated = true; });
   $('mv-cur').addEventListener('change', preview);
   $('mv-cat').addEventListener('input', renderSugg);
-  $('q-person').addEventListener('input', debtBalance);
+  $('q-person').addEventListener('input', function () { debtBalance(); c.debtLink(); });
   ['mv-cat', 'mv-type', 'mv-new', 'mv-note', 'q-person'].forEach(function (id) {
     $(id).addEventListener('focus', function () { if (!$(id).readOnly) typing(true); });
   });
