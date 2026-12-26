@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ooyizqNPS6qiviNGvKIVbMEz9bBEwyAd5+rI46hHTQ8=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-ENJVtVFNBkhibkkQPFs8p2Onj/oyeDrtCPN8eAvrdpc=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-05Enit+4fyrpZXcD9hVLHFSvpWHmkVUhIKW8LcVpI08=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-jOVC41Ef/N7LnnG+r58G/Iu6wirItvt6uxVwohBrqY4=' 'sha256-p4K9eZveBXZpTaQIziiGFSi4NbZCePpWm25UaWoFvKE='; style-src 'sha256-TCLsxfT0pcDRx0bXL4wzeXxz+GME/S2ud2awmV1aOLE='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ooyizqNPS6qiviNGvKIVbMEz9bBEwyAd5+rI46hHTQ8=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-DlZAPJoyqWBwh4q3If1mx2+mph84aShZm1P/J0B1g04=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-05Enit+4fyrpZXcD9hVLHFSvpWHmkVUhIKW8LcVpI08=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-VRfxM48r8fV0UK/59ZoR12rmapEhww4c4DN41f69bpo=' 'sha256-uyTuiIQBlBbKcbrs+1he1Fwas21g2XgJuHPJRZk1DLg='; style-src 'sha256-QXRxBpzlupEkwfMUQHkYMQLEZMsqmqeiGZLFGxVPUdQ='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -481,7 +481,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 /* القوائم: الأقسام والأشخاص وسجلاتهم */
 .cap,small.split{display:block;color:var(--mut);font-size:13px}
 .roll-top{margin:6px 0 0;text-align:center}
-.roll{display:block;color:var(--mut);font-size:13px}
+.roll,.proj small.roll{display:block;color:var(--mut);font-size:13px}
 .proj.sec b .count{align-self:center}
 .people-card{padding-top:4px;padding-bottom:4px}
 .people-card:empty{display:none}
@@ -2938,6 +2938,20 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     return [name(m.cat) || 'بدون فئة', m.proj && name(m.proj)].filter(Boolean).join(' · ');
   }
 
+  function listRows(state, month) {
+    var rows = [];
+    var name = function (key, id) { return ((state[key] || []).filter(function (x) { return x.id === id; })[0] || {}).name || ''; };
+    var types = { theirs: 'له عليّ', paid: 'دفعت له', mine: 'لي عليه', got: 'قبضت منه' };
+    (state.members || []).forEach(function (m) {
+      L.memberRecords(state, m.id).forEach(function (r) {
+        if (month && r.date.slice(0, 7) !== month) return;
+        rows.push({ list: name('cats', m.proj), section: name('sections', m.sec), person: m.name, date: r.date,
+          type: types[r.type] + curSuffix(r.cur), amount: r.amount, note: r.note });
+      });
+    });
+    return rows;
+  }
+
   // month = null يعني كل الحركات. الأرصدة دائماً من كل الأشهر.
   function report(state, month) {
     var entries = state.entries.filter(function (e) { return !month || e.date.slice(0, 7) === month; })
@@ -2957,6 +2971,8 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       summary.push(['اللي عليّ (' + L.CURRENCIES[cur] + ')', t.iOwe], ['اللي إلي (' + L.CURRENCIES[cur] + ')', t.owedToMe]);
     });
     return {
+      // سجلات أشخاص القوائم: المستحقات لا تظهر في أي ورقة أخرى
+      lists: listRows(state, month),
       title: 'صافي — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
       summary: summary,
       people: [].concat.apply([], L.personBalances(state).map(function (p) {
@@ -3147,6 +3163,11 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       sheets.push(['المصاريف والدخل', [['التاريخ', 'النوع', 'الفئة', 'المبلغ', 'ملاحظة']].concat(r.moves.map(function (m) {
         return [m.date, m.type, m.cat, { m: m.amount }, m.note];
       })), [14, 14, 24, 16, 40]]);
+    }
+    if (r.lists && r.lists.length) {
+      sheets.push(['القوائم', [['القائمة', 'القسم', 'الشخص', 'التاريخ', 'النوع', 'المبلغ', 'ملاحظة']].concat(r.lists.map(function (x) {
+        return [x.list, x.section, x.person, x.date, x.type, { m: x.amount }, x.note];
+      })), [20, 18, 22, 14, 16, 16, 40]]);
     }
     return sheets;
   }
@@ -5157,7 +5178,7 @@ window.Lists = function (c) {
   var more = false;    // «المزيد» في سجل الشخص
 
   var MAX_SHOWN = 100, MAX_PHONE_CONTACTS = 5000;
-  var SMS_MAX = 300, TEXT_MAX = 2000;
+  var SMS_MAX = 260, TEXT_MAX = 2000;
   var TYPES = { theirs: 'له عليّ', paid: 'دفعت له', mine: 'لي عليه', got: 'قبضت منه' };
 
   function list(key) { return c.state()[key] || []; }
@@ -6504,7 +6525,7 @@ window.Lists = function (c) {
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     var n = ++autoSeq, text = L.serialize(state);
     if (!backupKey()) { A.autoBackupWrite(text); return; }
     // التشفير غير فوري: لا نكتب إلا أحدث نسخة
@@ -7441,6 +7462,9 @@ window.Lists = function (c) {
         (state.recurring && !res.state.recurring ? 'تنبيه: العناصر المتكررة غير موجودة في الملف وستُحذف. ' : '') +
         (state.moves && !res.state.moves ? 'تنبيه: المصاريف والدخل (' + state.moves.length + ') غير موجودة في الملف وستُحذف. ' : '') +
         (state.cats && !res.state.cats ? 'تنبيه: الفئات غير موجودة في الملف وستُحذف. ' : '') +
+        ([['sections', 'أقسام القوائم'], ['members', 'أشخاص القوائم'], ['dues', 'مستحقات القوائم']].filter(function (k) {
+          return state[k[0]] && !res.state[k[0]];
+        }).map(function (k) { return 'تنبيه: ' + k[1] + ' (' + state[k[0]].length + ') غير موجودة في الملف وستُحذف. '; }).join('')) +
         (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
         (!syncConfig() ? '' : corrupt ? 'المزامنة مفعّلة: الحركات الموجودة بالسحابة سترجع وتندمج مع الملف. '
           : 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ') +

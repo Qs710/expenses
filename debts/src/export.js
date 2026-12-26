@@ -17,6 +17,20 @@
     return [name(m.cat) || 'بدون فئة', m.proj && name(m.proj)].filter(Boolean).join(' · ');
   }
 
+  function listRows(state, month) {
+    var rows = [];
+    var name = function (key, id) { return ((state[key] || []).filter(function (x) { return x.id === id; })[0] || {}).name || ''; };
+    var types = { theirs: 'له عليّ', paid: 'دفعت له', mine: 'لي عليه', got: 'قبضت منه' };
+    (state.members || []).forEach(function (m) {
+      L.memberRecords(state, m.id).forEach(function (r) {
+        if (month && r.date.slice(0, 7) !== month) return;
+        rows.push({ list: name('cats', m.proj), section: name('sections', m.sec), person: m.name, date: r.date,
+          type: types[r.type] + curSuffix(r.cur), amount: r.amount, note: r.note });
+      });
+    });
+    return rows;
+  }
+
   // month = null يعني كل الحركات. الأرصدة دائماً من كل الأشهر.
   function report(state, month) {
     var entries = state.entries.filter(function (e) { return !month || e.date.slice(0, 7) === month; })
@@ -36,6 +50,8 @@
       summary.push(['اللي عليّ (' + L.CURRENCIES[cur] + ')', t.iOwe], ['اللي إلي (' + L.CURRENCIES[cur] + ')', t.owedToMe]);
     });
     return {
+      // سجلات أشخاص القوائم: المستحقات لا تظهر في أي ورقة أخرى
+      lists: listRows(state, month),
       title: 'صافي — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
       summary: summary,
       people: [].concat.apply([], L.personBalances(state).map(function (p) {
@@ -226,6 +242,11 @@
       sheets.push(['المصاريف والدخل', [['التاريخ', 'النوع', 'الفئة', 'المبلغ', 'ملاحظة']].concat(r.moves.map(function (m) {
         return [m.date, m.type, m.cat, { m: m.amount }, m.note];
       })), [14, 14, 24, 16, 40]]);
+    }
+    if (r.lists && r.lists.length) {
+      sheets.push(['القوائم', [['القائمة', 'القسم', 'الشخص', 'التاريخ', 'النوع', 'المبلغ', 'ملاحظة']].concat(r.lists.map(function (x) {
+        return [x.list, x.section, x.person, x.date, x.type, { m: x.amount }, x.note];
+      })), [20, 18, 22, 14, 16, 16, 40]]);
     }
     return sheets;
   }

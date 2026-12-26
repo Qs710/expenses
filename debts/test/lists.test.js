@@ -210,3 +210,41 @@ test('merge: a list deleted on one device keeps the other device records', () =>
   assert.equal(m.members[0].proj, undefined);
   roundTrip(m);
 });
+
+const X = require('../src/export.js');
+
+test('statement holds one person only, with running balances, a period and a bounded text', () => {
+  const { s: s0, list, mem } = house();
+  let s = due(s0, mem, '100', 'expense', { note: 'ملاحظة خاصة' });
+  s = pay(s, mem, list, '40');
+  const other = L.addMember(s, { proj: list, name: 'سرّي' });
+  s = due(other.state, other.id, '777');
+  const key = L.nameKey('أبو علي');
+  const all = X.personStatement(s, key, { asOf: '2026-03-31', general: true });
+  assert.equal(all.rows.length, 2);
+  assert.deepEqual(all.rows.map((r) => r.after), [100000, 60000]);
+  assert.equal(all.balanceText, 'لك عندي 60.000 دينار');
+  const text = X.logText(all, 2000);
+  assert.ok(!/سرّي|777|ملاحظة خاصة/.test(text));
+  assert.match(X.logText(X.personStatement(s, key, { notes: true }), 2000), /ملاحظة خاصة/);
+  // فترة: الرصيد السابق يبقى محسوباً
+  const later = X.personStatement(s, key, { from: '2026-03-02' });
+  assert.equal(later.rows.length, 1);
+  assert.deepEqual(later.opening, ['لك عندي 100.000 دينار']);
+  assert.equal(later.balanceText, 'لك عندي 60.000 دينار');
+  let long = s;
+  for (let i = 0; i < 40; i++) long = due(long, mem, '1');
+  const sms = X.logText(X.personStatement(long, key, {}), 260);
+  assert.ok(sms.length <= 260, String(sms.length));
+  assert.match(sms, /الرصيد: لك عندي 100\.000 دينار/);
+  assert.match(sms, /حركات أقدم/);
+  assert.equal(X.personStatement(s, L.nameKey('لا أحد'), {}), null);
+});
+
+test('the full Excel export carries the list records', () => {
+  const { s: s0, mem } = house();
+  const s = due(s0, mem, '12');
+  const r = X.report(s, null);
+  assert.deepEqual(r.lists, [{ list: 'البيت', section: 'السوبرماركت', person: 'أبو علي', date: '2026-03-01', type: 'له عليّ', amount: 12000, note: '' }]);
+  assert.match(Buffer.from(X.xlsx(r)).toString('utf8'), /القوائم/);
+});

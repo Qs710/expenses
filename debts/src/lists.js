@@ -9,7 +9,7 @@ window.Lists = function (c) {
   var more = false;    // «المزيد» في سجل الشخص
 
   var MAX_SHOWN = 100, MAX_PHONE_CONTACTS = 5000;
-  var SMS_MAX = 300, TEXT_MAX = 2000;
+  var SMS_MAX = 260, TEXT_MAX = 2000;
   var TYPES = { theirs: 'له عليّ', paid: 'دفعت له', mine: 'لي عليه', got: 'قبضت منه' };
 
   function list(key) { return c.state()[key] || []; }

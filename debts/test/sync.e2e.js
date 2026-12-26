@@ -398,6 +398,60 @@ const URL_ = 'https://script.google.com/macros/s/TEST_id-1/exec';
     assert.equal(got.moves[0].proj, undefined);
   }
 
+  // القوائم: قسم وشخص ومستحق ينتقلون، وحذف القسم أو الشخص هنا واستعماله هناك لا يضيّع شيئاً
+  {
+    const [x, y] = await pair();
+    const data = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('debts-ledger-v1')));
+    const change = async (p, step) => {
+      await p.evaluate((name) => {
+        const L = window.Ledger;
+        let s = JSON.parse(localStorage.getItem('debts-ledger-v1'));
+        s.version = 1;
+        const list = () => s.cats[0].id;
+        const due = (amount) => { s = L.saveDue(s, { mem: s.members[0].id, kind: 'expense', amount, date: '2026-12-01' }).state; };
+        if (name === 'build') {
+          s = L.saveCat(s, { name: 'البيت', group: 'project' }).state;
+          const sec = L.saveSection(s, { proj: list(), name: 'الأكل' });
+          s = L.addMember(sec.state, { proj: list(), sec: sec.id, name: 'بقالة' }).state;
+          due('10');
+          s = L.setContact(s, 'بقالة', '0791234567', 'wa').state;
+          s = L.setSending(s, 'بقالة', 'sms', 'txt').state;
+        }
+        if (name === 'removeSection') s = L.removeSection(s, s.sections[0].id);
+        if (name === 'useSection') s = L.saveMove(s, { kind: 'expense', amount: '3', date: '2026-12-02', cat: '', proj: list(), sec: s.sections[0].id }).state;
+        if (name === 'removeMember') s = L.removeMember(s, s.members[0].id);
+        if (name === 'due') due('7');
+        localStorage.setItem('debts-ledger-v1', L.serialize(s));
+      }, step);
+      await p.reload();
+    };
+    await change(x, 'build');
+    await synced(x);
+    await synced(y);
+    let got = await data(y);
+    assert.equal(got.version, 5);
+    assert.deepEqual([got.sections.length, got.members.length, got.dues.length], [1, 1, 1]);
+    assert.deepEqual(Object.values(got.contacts).map((c) => [c.sms, c.fmt]), [[true, 'txt']]);
+    await change(x, 'removeSection');
+    await change(y, 'useSection');
+    await synced(x);
+    await synced(y);
+    await synced(x);
+    got = await data(x);
+    assert.deepEqual(got, await data(y));
+    assert.equal(got.sections.length, 1, 'a section used on the other device comes back');
+    assert.equal(got.moves.length, 1);
+    await change(x, 'removeMember');
+    await change(y, 'due');
+    await synced(x);
+    await synced(y);
+    await synced(x);
+    got = await data(x);
+    assert.deepEqual(got, await data(y));
+    assert.equal(got.members.length, 1, 'a person with a new record comes back');
+    assert.equal(got.dues.length, 1);
+  }
+
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('sync e2e passed');

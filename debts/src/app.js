@@ -572,7 +572,7 @@
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     var n = ++autoSeq, text = L.serialize(state);
     if (!backupKey()) { A.autoBackupWrite(text); return; }
     // التشفير غير فوري: لا نكتب إلا أحدث نسخة
@@ -1509,6 +1509,9 @@
         (state.recurring && !res.state.recurring ? 'تنبيه: العناصر المتكررة غير موجودة في الملف وستُحذف. ' : '') +
         (state.moves && !res.state.moves ? 'تنبيه: المصاريف والدخل (' + state.moves.length + ') غير موجودة في الملف وستُحذف. ' : '') +
         (state.cats && !res.state.cats ? 'تنبيه: الفئات غير موجودة في الملف وستُحذف. ' : '') +
+        ([['sections', 'أقسام القوائم'], ['members', 'أشخاص القوائم'], ['dues', 'مستحقات القوائم']].filter(function (k) {
+          return state[k[0]] && !res.state[k[0]];
+        }).map(function (k) { return 'تنبيه: ' + k[1] + ' (' + state[k[0]].length + ') غير موجودة في الملف وستُحذف. '; }).join('')) +
         (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
         (!syncConfig() ? '' : corrupt ? 'المزامنة مفعّلة: الحركات الموجودة بالسحابة سترجع وتندمج مع الملف. '
           : 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ') +

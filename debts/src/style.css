@@ -468,7 +468,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 /* القوائم: الأقسام والأشخاص وسجلاتهم */
 .cap,small.split{display:block;color:var(--mut);font-size:13px}
 .roll-top{margin:6px 0 0;text-align:center}
-.roll{display:block;color:var(--mut);font-size:13px}
+.roll,.proj small.roll{display:block;color:var(--mut);font-size:13px}
 .proj.sec b .count{align-self:center}
 .people-card{padding-top:4px;padding-bottom:4px}
 .people-card:empty{display:none}
