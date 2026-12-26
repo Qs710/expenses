@@ -195,6 +195,23 @@
   function masked(text) { return prefs().hide ? String(text).replace(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,]*/g, '•••') : text; }
   function money(fils, cur) { return L.formatAmount(fils) + ' ' + L.CURRENCIES[cur || 'JOD']; }
 
+  // خانة مبلغ معبأة من المحفوظ. مع «إخفاء المبالغ» تبقى فارغة، وتركها فارغة يعني إبقاء القيمة
+  function fillAmount(input, fils) {
+    var text = fils ? L.formatAmount(fils).replace(/,/g, '') : '';
+    var hidden = !!text && prefs().hide;
+    input.value = input.dataset.filled = hidden ? '' : text;
+    input.dataset.kept = hidden ? text : '';
+    if (input.dataset.ph === undefined) input.dataset.ph = input.placeholder;
+    input.placeholder = hidden ? '•••' : input.dataset.ph;
+  }
+  function isKept(input) { return !!input.dataset.kept && !input.value.trim(); }
+  function amountOf(input) { return isKept(input) ? input.dataset.kept : input.value; }
+  // بعد ضغط زر العين: الخانة التي لم يلمسها المستخدم تُخفى أو تظهر
+  function refill(input) {
+    var text = input.dataset.kept || input.dataset.filled;
+    if (text && input.value === input.dataset.filled) fillAmount(input, L.parseAmount(text));
+  }
+
   function balancesNode(p) {
     var box = el('span', 'bals');
     L.currenciesOf(p).forEach(function (pair) { box.append(balanceNode(pair[1].balance, pair[0])); });
@@ -224,6 +241,9 @@
     renderSummary();
   });
 
+  var MONTH_NAMES = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+  function monthName(m) { return MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+
   function renderSummary() {
     var m = L.monthSummary(state, month);
     var t = L.totals(state);
@@ -240,12 +260,15 @@
     var hint = $('main-hint');
     if (choice !== 'remaining') hint.replaceChildren('دينار · من كل الأشهر' + (choice === 'net' ? ' · السالب يعني عليّ أكثر' : ''));
     else if (held) hint.replaceChildren('متبقي الشهر ', num(m.remaining), ' · محجوز للمتكررة ', num(held));
-    else hint.replaceChildren(state.moves ? 'الراتب + الدخل + المستلم − المصاريف − المحوَّل' : 'الراتب + المستلم − المحوَّل، لهذا الشهر');
+    else hint.replaceChildren(state.moves ? 'الراتب + الدخل + المستلم − المصاريف − المحوَّل' : 'الراتب + المستلم − المحوَّل، ' + (month === now.slice(0, 7) ? 'لهذا الشهر' : 'لشهر ' + monthName(month)));
     Object.keys(values).forEach(function (id) {
       $(id).replaceChildren(num(values[id]));
     });
     $('sum-remaining').classList.toggle('neg', main < 0);
     var current = now.slice(0, 7) === month;
+    var when = current ? 'هذا الشهر' : 'في ' + monthName(month);
+    $('main-stat').querySelector('option[value=remaining]').textContent = 'المتاح للصرف ' + when;
+    $('w-cats-title').textContent = 'أكثر الفئات صرفاً ' + when;
     $('hero-pace').hidden = !current || choice !== 'remaining';
     var days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
     var left = days - +now.slice(8, 10) + 1;
@@ -478,7 +501,7 @@
     var salary = L.salaryFor(state, month);
     salaryDirty = false;
     $('salary-default').checked = !own;
-    $('salary-input').value = salary ? L.formatAmount(salary).replace(/,/g, '') : '';
+    fillAmount($('salary-input'), salary);
     $('salary-msg').textContent = '';
     $('salary-msg').classList.remove('error');
   }
@@ -679,6 +702,7 @@
     dateTouched = false;
     picked = null;
     $('entry-form').reset();
+    fillAmount($('f-amount'), 0);
     $('f-phone-preview').textContent = '';
     $('f-date').value = defaultDate();
     dateWarning();
@@ -710,7 +734,7 @@
     $('form-ok').textContent = '';
     $('f-type').value = e.type;
     $('f-person').value = e.person;
-    $('f-amount').value = L.formatAmount(e.amount).replace(/,/g, '');
+    fillAmount($('f-amount'), e.amount);
     $('f-date').value = e.date;
     $('f-cur').value = e.cur || 'JOD';
     dateWarning();
@@ -766,7 +790,7 @@
     var fields = {
       type: $('f-type').value,
       person: $('f-person').value,
-      amount: $('f-amount').value,
+      amount: amountOf($('f-amount')),
       date: $('f-date').value,
       note: $('f-note').value,
       cur: $('f-cur').value
@@ -1054,7 +1078,14 @@
     applyPrefs();
     if (A && A.setColor) A.setColor(COLORS[prefs().color]);
   });
-  $('eye').addEventListener('click', function () { setPref('hide', !prefs().hide); applyPrefs(); render(); });
+  $('eye').addEventListener('click', function () {
+    setPref('hide', !prefs().hide);
+    applyPrefs();
+    refill($('salary-input'));
+    refill($('f-amount'));
+    book.refill();
+    render();
+  });
   window.onLockChange = function () { book.pushWidget(); };
   $('acc-sort').addEventListener('change', function () { setPref('sort', $('acc-sort').value); renderPeople(); });
   [['pref-theme', 'theme'], ['pref-head', 'head'], ['pref-foot', 'foot']].forEach(function (pair) {
@@ -1119,7 +1150,7 @@
     if (month !== shownMonth) return;
     sync();
     var onwards = $('salary-default').checked;
-    var raw = $('salary-input').value;
+    var raw = amountOf($('salary-input'));
     var res = L.setSalary(state, raw, month, onwards);
     if (res.ok && !confirmThousands(raw)) return;
     var err = res.ok ? save(res.state) : res.error;
@@ -2310,6 +2341,7 @@
     sync: sync, save: save, render: render, go: go, prefs: prefs, setPref: setPref,
     exportFile: exportFile, confirmThousands: confirmThousands,
     openAccount: openAccount, masked: masked, balanceText: balanceText,
+    fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill,
     showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); },
     icon: icon, ltr: ltr, guard: guard
   });

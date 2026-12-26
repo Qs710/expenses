@@ -22,7 +22,7 @@ public class BalanceWidget extends AppWidgetProvider {
         String value = current ? p.getString("value", "") : "";
         // أثناء التخفي: لا عنوان ولا مبالغ
         boolean hidden = Disguise.on(c);
-        v.setTextViewText(R.id.w_title, hidden ? "اضغط للفتح" : "المتبقي هذا الشهر");
+        v.setTextViewText(R.id.w_title, hidden ? "اضغط للفتح" : "المتاح للصرف هذا الشهر");
         v.setTextViewText(R.id.w_value, hidden ? "••••" : value.isEmpty() ? "افتح التطبيق" : value);
         v.setTextViewText(R.id.w_sub, !hidden && current ? p.getString("sub", "") : "");
         v.setOnClickPendingIntent(R.id.w_root, QuickWidget.open(c, null, 0));

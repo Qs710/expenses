@@ -135,3 +135,18 @@ test('المحجوز من المتكررة حتى آخر الشهر', () => {
   assert.equal(L.reserved(s, '2026-11', '2026-12-10'), 0);
   assert.equal(L.reserved(s, '2027-01', '2026-12-10'), 200000 + 5 * 10000);
 });
+
+test('مشروع تغيّر نوعه: تعديل حركة مربوطة لا يفك الربط', () => {
+  const { s, project, iron } = world();
+  const [retyped] = cat(s, { id: project, name: 'مدرسة', group: 'مواقع' });
+  const old = retyped.moves[0];
+  const edit = (fields) => L.saveMove(retyped, Object.assign({ id: old.id, kind: 'expense', amount: '100', date: old.date, cat: iron }, fields)).state.moves[0];
+  assert.equal(edit({ proj: project }).proj, project);
+  assert.equal(edit({}).proj, project);
+  assert.equal(edit({ proj: '' }).proj, undefined);
+  const saved = L.saveMove(retyped, { id: old.id, kind: 'expense', amount: '101', date: old.date, cat: iron, proj: project }).state;
+  assert.deepEqual(L.deserialize(L.serialize(saved)).state, saved);
+  assert.equal(L.mergeStates(retyped, saved, retyped).moves[0].proj, project);
+  // حركة جديدة لا تُربط بغير مشروع
+  assert.equal(move(retyped, { amount: '1', cat: iron, proj: project }).moves.pop().proj, undefined);
+});

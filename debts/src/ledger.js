@@ -769,7 +769,9 @@
       date: f.date, note: f.note, cat: f.cat, cur: f.cur,
       // المشروع يُحفظ فقط إذا كان مشروعاً قائماً وغير الفئة نفسها، فلا ترتفع صيغة البيانات بلا حاجة
       proj: f.proj === undefined && old ? old.proj : f.proj });
-    if (m.proj && (m.proj === m.cat || !isProject(state, m.proj))) delete m.proj;
+    // ربط سابق لم يتغير يبقى ما دامت فئته موجودة، ولو صار نوعها غير «مشروع»
+    var kept = !!old && old.proj === m.proj && (state.cats || []).some(function (c) { return c.id === m.proj; });
+    if (m.proj && (m.proj === m.cat || !(kept || isProject(state, m.proj)))) delete m.proj;
     var err = checkMove(m);
     if (err) return fail(state, err);
     return success(withList(state, 'moves', old ? list.map(function (x) { return x === old ? m : x; }) : list.concat([m])));

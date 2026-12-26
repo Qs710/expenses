@@ -1037,6 +1037,171 @@ test('disguise: hidden on the web; on Android it asks before switching name and 
   assert.strictEqual(await page.locator('#pref-disguise option').count(), 6);
 });
 
+// ---------- أخطاء المراجعة ----------
+const addExpense = async (page, amount) => {
+  await page.locator('#tab-add').click();
+  await key(page, amount.split(''));
+};
+const hideAmounts = async (page) => {
+  await page.evaluate((k) => localStorage.setItem(k + '-prefs', JSON.stringify({ hide: true })), KEY);
+  await page.reload();
+  await setMonth(page, MONTH);
+};
+const empty = { version: 4, salaryFrom: {}, salaries: {}, entries: [] };
+
+test('add screen: a typed new project is not lost when saving without «إضافة»; Enter adds it', async (page) => {
+  await addExpense(page, '12');
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-new').fill('بيت');
+  await page.locator('#mv-save').click();
+  let s = await stored(page);
+  assert.deepStrictEqual(s.cats.map((c) => [c.name, c.group]), [['بيت', 'project']]);
+  assert.strictEqual(s.moves[0].cat, s.cats[0].id);
+
+  await addExpense(page, '5');
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-new').fill('محل');
+  await page.locator('#mv-new').press('Enter');
+  assert.strictEqual(await page.locator('#mv-projs [aria-pressed="true"]').textContent(), 'محل');
+  assert.strictEqual(await page.locator('#mv-new-box').isVisible(), false);
+  // اختيار رقاقة بعد الكتابة يلغي المكتوب
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
+  await page.locator('#mv-new').fill('متروك');
+  await page.locator('#mv-projs button', { hasText: 'بيت' }).click();
+  await page.locator('#mv-save').click();
+  s = await stored(page);
+  assert.deepStrictEqual(s.cats.map((c) => c.name), ['بيت', 'محل']);
+  assert.strictEqual(s.moves[1].cat, s.cats[0].id);
+});
+
+test('add screen: Enter in the category field brings the keypad back', async (page) => {
+  await page.locator('#tab-add').click();
+  await page.locator('#mv-cat').fill('دهان');
+  assert.strictEqual(await page.locator('#keypad').isVisible(), false);
+  await page.locator('#mv-cat').press('Enter');
+  assert.strictEqual(await page.locator('#keypad').isVisible(), true);
+});
+
+test('add screen: a new category of type «مشروع» inside another project is refused', async (page) => {
+  await load(page, { ...empty, cats: [{ id: 'p1', name: 'بيت', group: 'project' }] });
+  await page.locator('#tabs [data-tab="projects"]').click();
+  await page.locator('#proj-list .proj').click();
+  await page.locator('#cat-add-expense').click();
+  await key(page, ['7']);
+  await page.locator('#mv-cat').fill('مخزن');
+  await page.locator('#mv-types button', { hasText: 'اكتب نوع' }).click();
+  await page.locator('#mv-type').fill('مشاريع');
+  await page.locator('#mv-save').click();
+  assert.match(await text(page, '#mv-error'), /اسم مشروع/);
+  const s = await stored(page);
+  assert.strictEqual(s.moves, undefined);
+  assert.strictEqual(s.cats.length, 1);
+});
+
+test('same-named categories: saving an edit unchanged keeps the move where it was', async (page) => {
+  const state = { ...empty, cats: [{ id: 'c1', name: 'وقود', group: 'general' }, { id: 'c2', name: 'وقود', group: 'general' }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 5000, date: `${MONTH}-03`, note: '', cat: 'c2' }] };
+  await load(page, state);
+  await page.locator('#w-recent .move').click();
+  await page.locator('#mv-save').click();
+  assert.strictEqual((await stored(page)).moves[0].cat, 'c2');
+});
+
+test('a new item is dated today even when another month is shown', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+  await load(page, empty);
+  await page.locator('#tab-add').click();
+  assert.strictEqual(await page.inputValue('#mv-date'), '2026-12-21');
+});
+
+test('the hero names the month when it is not the current one', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+  await page.reload();
+  const label = () => page.locator('#main-stat option[value="remaining"]').textContent();
+  assert.strictEqual(await label(), 'المتاح للصرف هذا الشهر');
+  await setMonth(page, '2026-02');
+  assert.strictEqual(await label(), 'المتاح للصرف في شباط 2026');
+  assert.match(await text(page, '#main-hint'), /لشهر شباط 2026/);
+});
+
+test('phone widget shows the same available amount as the hero', async (page) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+  await page.addInitScript(() => { window.AndroidApp = { setWidget: (a) => { window.widget = a; } }; });
+  await load(page, { version: 3, salaryFrom: { '2026-01': 1000000 }, salaries: {}, entries: [],
+    recurring: [{ id: 'r', type: 'out', person: 'أجار', amount: 200000, freq: 'month', start: '2026-12-28', next: '2026-12-28', note: '' }] });
+  assert.strictEqual(await page.evaluate(() => window.widget), '800.000 دينار');
+});
+
+test('home recent list includes debts, by date, and a debt row opens the account', async (page) => {
+  await load(page, { ...empty, entries: [{ id: 'a', type: 'out', person: 'سامر', amount: 30000, date: `${MONTH}-05`, note: '' }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 5000, date: `${MONTH}-03`, note: '', cat: '' },
+      { id: 'm2', kind: 'income', amount: 7000, date: `${MONTH}-08`, note: '', cat: '' }] });
+  const names = await page.locator('#w-recent .move .name').allTextContents();
+  assert.deepStrictEqual(names, ['بدون فئة', 'سامر', 'بدون فئة']);
+  await page.locator('#w-recent .move', { hasText: 'سامر' }).click();
+  assert.strictEqual(await page.locator('#person-view').isVisible(), true);
+  assert.strictEqual(await page.locator('#move-dialog').isVisible(), false);
+});
+
+test('large income and expense are not clipped at 360px', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const amount of [100000000, 123000000000]) {
+    await load(page, { ...empty, moves: [{ id: 'm1', kind: 'expense', amount, date: `${MONTH}-03`, note: '', cat: '' },
+      { id: 'm2', kind: 'income', amount, date: `${MONTH}-03`, note: '', cat: '' }] });
+    for (const id of ['#w-income', '#w-expense']) {
+      const fit = await page.locator(id).evaluate((e) => {
+        const a = e.querySelector('bdi').getBoundingClientRect(), b = e.closest('.stat').getBoundingClientRect();
+        return a.left >= b.left && a.right <= b.right && e.scrollWidth <= e.clientWidth;
+      });
+      assert.ok(fit, `${id} clipped at ${amount}`);
+    }
+  }
+});
+
+test('hidden amounts: salary, project and edit forms show nothing and keep the stored values', async (page) => {
+  await load(page, { version: 5, salaryFrom: {}, salaries: { [MONTH]: 900000 }, entries: [
+    { id: 'a', type: 'out', person: 'سامر', amount: 33000, date: `${MONTH}-05`, note: '' }],
+    cats: [{ id: 'p1', name: 'بيت', group: 'project', budget: 5000000, contract: 6400000 }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 25000, date: `${MONTH}-03`, note: '', cat: 'p1' }] });
+  await hideAmounts(page);
+
+  assert.strictEqual(await page.inputValue('#salary-input'), '');
+  assert.strictEqual(await text(page, '#salary-preview'), '');
+  await page.click('#salary-save');
+  assert.strictEqual((await stored(page)).salaries[MONTH], 900000);
+
+  await page.locator('#w-recent .move', { hasText: 'بيت' }).click();
+  assert.strictEqual(await page.inputValue('#mv-amount'), '');
+  assert.strictEqual(await text(page, '#q-preview'), '');
+  await page.locator('#mv-save').click();
+  assert.strictEqual((await stored(page)).moves[0].amount, 25000);
+
+  await page.locator('#tabs [data-tab="projects"]').click();
+  await page.locator('#proj-list .proj').click();
+  await page.locator('details:has(#e-save) summary').click();
+  assert.strictEqual(await page.inputValue('#e-budget'), '');
+  assert.strictEqual(await page.inputValue('#e-contract'), '');
+  await page.click('#e-save');
+  let cat = (await stored(page)).cats[0];
+  assert.deepStrictEqual([cat.budget, cat.contract], [5000000, 6400000]);
+  // زر العين يعيد القيم ثم يخفيها
+  await page.click('#eye');
+  assert.strictEqual(await page.inputValue('#e-budget'), '5000.000');
+  await page.click('#eye');
+  assert.strictEqual(await page.inputValue('#e-budget'), '');
+  await page.fill('#e-budget', '10');
+  await page.click('#e-save');
+  cat = (await stored(page)).cats[0];
+  assert.deepStrictEqual([cat.budget, cat.contract], [10000, 6400000]);
+
+  await page.locator('#tabs [data-tab="people"]').click();
+  await page.locator('#people .person').click();
+  await page.locator('#entries .edit').click();
+  assert.strictEqual(await page.inputValue('#f-amount'), '');
+  await page.click('#f-submit');
+  assert.strictEqual((await stored(page)).entries[0].amount, 33000);
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }
