@@ -337,3 +337,29 @@ test('a text statement for a period says the period and the opening balance, eve
     assert.match(text, /رصيد سابق: .*100\.000/);
   }
 });
+
+test('accounts: group and cap are saved, versioned, merged, renamed and checked', () => {
+  let s = L.addEntry(L.emptyState(), { type: 'out', person: 'خالد', amount: '80', date: '2026-12-01', note: '' }).state;
+  s = L.setAccount(s, 'خالد', { group: ' عملاء ', capOut: '100' }).state;
+  assert.deepStrictEqual(L.accountFor(s, 'خالد'), { name: 'خالد', group: 'عملاء', capOut: 100000 });
+  const loaded = L.deserialize(L.serialize(s));
+  assert.ok(loaded.ok, loaded.error);
+  assert.strictEqual(JSON.parse(L.serialize(s)).version, 5);
+  assert.deepStrictEqual(L.groupNames(s), ['عملاء']);
+  assert.strictEqual(L.overCap(s, 'خالد', 'out', 10000), null);
+  assert.strictEqual(L.overCap(s, 'خالد', 'out', 30000).cap, 100000);
+  assert.strictEqual(L.overCap(s, 'خالد', 'in', 30000), null);
+  assert.strictEqual(L.setAccount(s, 'خالد', { capOut: 'abc' }).ok, false);
+  // جهاز يغيّر المجموعة وآخر يضيف حركة: يبقى الاثنان
+  const other = L.addEntry(s, { type: 'in', person: 'خالد', amount: '5', date: '2026-12-02', note: '' }).state;
+  const renamed = L.renameGroup(s, 'عملاء', 'تجار').state;
+  const merged = L.mergeStates(s, renamed, other);
+  assert.strictEqual(L.accountFor(merged, 'خالد').group, 'تجار');
+  assert.strictEqual(merged.entries.length, 2);
+  assert.strictEqual(L.sameData(s, renamed), false);
+  assert.strictEqual(L.accountFor(L.renamePerson(s, 'خالد', 'خالد العمري').state, 'خالد العمري').group, 'عملاء');
+  // مسح الكل يعيد الصيغة القديمة
+  const cleared = L.setAccount(s, 'خالد', { group: '', capOut: '0' }).state;
+  assert.strictEqual(cleared.accounts, undefined);
+  assert.strictEqual(JSON.parse(L.serialize(cleared)).version, 1);
+});

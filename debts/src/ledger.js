@@ -440,6 +440,87 @@
     }));
   }
 
+  /* ---------- إعدادات الحساب: المجموعة والسقف ---------- */
+  // accounts: {مفتاح الاسم: {name, group?, capIn?, capOut?}}. ‏capIn أقصى ما يكون له عليّ، ‏capOut أقصى ما يكون لي عليه (بالفلس، دينار)
+  var MAX_GROUP = 40;
+  function accountRecord(o) {
+    var a = { name: o.name };
+    if (o.group) a.group = o.group;
+    if (o.capIn) a.capIn = o.capIn;
+    if (o.capOut) a.capOut = o.capOut;
+    return a;
+  }
+  function accountsMap(state) {
+    return new Map(Object.entries((state && state.accounts) || {}).map(function (kv) { return [kv[0], accountRecord(kv[1])]; }));
+  }
+  function withAccounts(state, map) {
+    var next = Object.assign({}, state);
+    if (map.size) next.accounts = Object.fromEntries(map);
+    else delete next.accounts;
+    return next;
+  }
+  function accountFor(state, person) {
+    var key = nameKey(person);
+    return state.accounts && has(state.accounts, key) ? state.accounts[key] : null;
+  }
+  function groupName(text) { return cut(normalizeName(String(text || '')), MAX_GROUP).trim(); }
+  // change: {group, capIn, capOut}؛ الغائب يبقى، والفارغ أو الصفر يحذف
+  function setAccount(state, person, change) {
+    var name = normalizeName(person), key = nameKey(name);
+    if (!key || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
+    var map = accountsMap(state), next = Object.assign({}, map.get(key), { name: name });
+    if (change.group !== undefined) next.group = groupName(change.group);
+    var bad = false;
+    ['capIn', 'capOut'].forEach(function (k) {
+      if (change[k] === undefined) return;
+      var text = String(change[k]).trim();
+      var fils = !text || /^[0٠.,٫]+$/.test(text) ? 0 : parseAmount(text);
+      if (fils === null) bad = true;
+      else next[k] = fils;
+    });
+    if (bad) return fail(state, 'سقف غير صحيح');
+    var record = accountRecord(next);
+    if (Object.keys(record).length > 1) map.set(key, record);
+    else map.delete(key);
+    if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من الحسابات');
+    return success(withAccounts(state, map));
+  }
+  function groupNames(state) {
+    var names = new Map();
+    Object.values(state.accounts || {}).forEach(function (a) { if (a.group) names.set(nameKey(a.group), a.group); });
+    return Array.from(names.values()).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+  }
+  // to فارغ: تُحل المجموعة ويبقى أشخاصها وسقوفهم
+  function renameGroup(state, from, to) {
+    var key = nameKey(from), name = groupName(to), map = accountsMap(state);
+    Array.from(map).forEach(function (kv) {
+      if (!kv[1].group || nameKey(kv[1].group) !== key) return;
+      var record = accountRecord(Object.assign({}, kv[1], { group: name }));
+      if (Object.keys(record).length > 1) map.set(kv[0], record);
+      else map.delete(kv[0]);
+    });
+    return success(withAccounts(state, map));
+  }
+  // هل تتجاوز حركة جديدة (أو معدلة) سقف الحساب؟ بالدينار فقط
+  function overCap(state, person, type, amount) {
+    var a = accountFor(state, person);
+    if (!a || !amount) return null;
+    var p = personBalances(state).filter(function (x) { return x.key === nameKey(person); })[0];
+    var jod = p && currenciesOf(p).filter(function (x) { return x[0] === 'JOD'; })[0];
+    var balance = (jod ? jod[1].balance : 0) + (type === 'in' ? amount : -amount);
+    var cap = type === 'in' ? a.capIn : a.capOut;
+    return cap && Math.abs(balance) > cap && (balance > 0) === (type === 'in') ? { cap: cap, balance: balance } : null;
+  }
+  function isAccounts(o) {
+    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
+      var a = o[k], keys = ['name'];
+      ['group', 'capIn', 'capOut'].forEach(function (f) { if (isObject(a) && has(a, f)) keys.push(f); });
+      return keys.length > 1 && hasExactKeys(a, keys) && typeof a.name === 'string' && a.name.length <= MAX_PERSON && k !== '' && nameKey(a.name) === k &&
+        (!has(a, 'group') || (typeof a.group === 'string' && !!a.group && groupName(a.group) === a.group)) &&
+        ['capIn', 'capOut'].every(function (f) { return !has(a, f) || (Number.isInteger(a[f]) && a[f] > 0 && a[f] <= MAX_FILS); });
+    });
+  }
+
   /* ---------- دمج جهازين ---------- */
   // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
   // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
@@ -475,6 +556,7 @@
       entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
     }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote))),
     Array.from(mergeMaps(recurringMap(base), recurringMap(local), recurringMap(remote)).values()));
+    merged = withAccounts(merged, mergeMaps(accountsMap(base), accountsMap(local), accountsMap(remote)));
     [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
       merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
     });
@@ -497,8 +579,9 @@
     var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var accounts = Array.from(accountsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var byKey = function (key, build) { return Array.from(listMap(state, key, build)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); };
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, accounts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
       byKey('sections', buildSection), byKey('members', buildMember), byKey('dues', buildDue)]);
   }
 
@@ -515,7 +598,7 @@
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
       (state.moves || []).some(function (m) { return !!(m.proj || m.mem || m.sec); }) ||
-      !!(state.sections || state.members || state.dues) ||
+      !!(state.sections || state.members || state.dues || state.accounts) ||
       Object.keys(state.contacts || {}).some(function (k) { return !!(state.contacts[k].sms || state.contacts[k].fmt); });
   }
 
@@ -559,7 +642,7 @@
     if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
     if (isObject(d) && has(d, 'cats')) keys.push('cats');
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
-    ['sections', 'members', 'dues'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
+    ['sections', 'members', 'dues', 'accounts'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
@@ -568,6 +651,7 @@
     if (has(d, 'members') && !isRecords(d.members, MAX_MEMBERS, buildMember, checkMember)) return bad('بيانات أشخاص القوائم غير صحيحة');
     if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
     if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
+    if (has(d, 'accounts') && !isAccounts(d.accounts)) return bad('بيانات الحسابات غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
     if (needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
@@ -1062,6 +1146,13 @@
       if (!map.has(target)) map.set(target, contactRecord({ name: name, phone: c.phone, app: c.app, sms: c.sms, fmt: c.fmt }));
       next = withContacts(next, map);
     }
+    var accounts = accountsMap(next), account = accounts.get(key);
+    if (account) {
+      accounts.delete(key);
+      // إعدادات الاسم الهدف تبقى إن وُجدت
+      if (!accounts.has(target)) accounts.set(target, accountRecord(Object.assign({}, account, { name: name })));
+      next = withAccounts(next, accounts);
+    }
     return success(collapse(next));
   }
 
@@ -1546,6 +1637,11 @@
   }
 
   return {
+    accountFor: accountFor,
+    setAccount: setAccount,
+    groupNames: groupNames,
+    renameGroup: renameGroup,
+    overCap: overCap,
     moveList: moveList,
     setSending: setSending,
     sendingFor: sendingFor,

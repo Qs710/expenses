@@ -121,9 +121,12 @@
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
     </div>
+    <div class="chips groups" id="group-chips" role="group" aria-label="المجموعات"></div>
+    <button type="button" id="group-edit" class="link" hidden>تعديل المجموعة</button>
     <input type="search" id="acc-search" placeholder="ابحث عن شخص" aria-label="بحث عن حساب" hidden>
     <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
     <div id="people"></div>
+    <p id="people-bar" class="people-bar" hidden></p>
     <p id="first-hint" class="empty" hidden>اضغط «دين جديد» لتسجّل أول مبلغ.</p>
     <p id="acc-totals" class="acc-totals"></p>
   </section>
@@ -341,6 +344,10 @@
     <div id="person-view" class="person-view" hidden>
       <button type="button" id="person-clear" class="link">→ رجوع للناس</button>
       <div id="person-summary"></div>
+      <div id="after-send" class="after-send" hidden>
+        <span>أرسل له إشعاراً بآخر مبلغ:</span>
+        <div class="row"><button type="button" id="after-wa" class="btn">واتساب</button><button type="button" id="after-sms" class="btn ghost">رسالة نصية</button></div>
+      </div>
       <button type="button" id="acc-add" class="btn wide-block">إضافة مبلغ</button>
       <div class="row acc-main">
         <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف</button>
@@ -351,6 +358,7 @@
         <div class="row wrap">
           <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
           <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
+          <button type="button" id="acc-opts" class="btn ghost">المجموعة والسقف</button>
           <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
           <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
         </div>
@@ -548,6 +556,25 @@
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="group-dialog" aria-labelledby="gd-title">
+  <form id="group-form" novalidate>
+    <h2 id="gd-title">مجموعة جديدة</h2>
+    <label>اسم المجموعة <input type="text" id="gd-name" maxlength="40" autocomplete="off" placeholder="مثال: عملاء، أقارب، عمال"></label>
+    <div id="gd-people" class="gd-people"></div>
+    <p id="gd-error" class="msg error" role="alert"></p>
+    <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="gd-cancel" class="link">إلغاء</button><button type="button" id="gd-delete" class="link">حذف المجموعة</button></div>
+  </form>
+</dialog>
+<dialog id="opts-dialog" aria-labelledby="od-title">
+  <form id="opts-form" novalidate>
+    <h2 id="od-title">المجموعة والسقف</h2>
+    <label>المجموعة <input type="text" id="od-group" list="group-list" maxlength="40" autocomplete="off"></label>
+    <label>سقف عليه (أقصى ما يكون لك عنده، دينار) <input type="text" id="od-capout" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+    <label>سقف له (أقصى ما يكون له عليك، دينار) <input type="text" id="od-capin" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+    <p id="od-error" class="msg error" role="alert"></p>
+    <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="od-cancel" class="link">إلغاء</button></div>
+  </form>
+</dialog>
 <nav id="tabs" aria-label="التنقل السريع">
   <button type="button" data-tab="home" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
   <button type="button" data-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>القوائم</span></button>
@@ -602,6 +629,8 @@
       <button type="button" id="q-pick" class="btn" hidden>من جهات الهاتف</button>
       <p id="q-linked" class="preview" aria-live="polite"></p>
       <p id="q-balance" class="preview"></p>
+      <label>المجموعة (اختياري) <input type="text" id="q-group" list="group-list" autocomplete="off" maxlength="40" placeholder="مثال: عملاء، أقارب"></label>
+      <datalist id="group-list"></datalist>
     </div>
     <div id="add-move">
       <label>الفئة · اكتبها بكلماتك <input type="text" id="mv-cat" autocomplete="off" maxlength="100"></label>

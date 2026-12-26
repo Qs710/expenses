@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5cYB52qr6Qr8Hc2wSK5DWVtJ4tPnpt8SNeYotYoMM7Q=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-QJpSgFw0bmnd220kkOpk0WokNNSTzNB3MXsRlWnPOH0=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-iUwp01mTn/iHub03NDdYzKDbVUECLZxrlD0ZrBk91Uk=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-Eu/ORDBeVthIpxCileSJ0t+Tl9r7VhN6x3IIgLyd+2g='; style-src 'sha256-v0cz23HjGKXAwBaj0eqthtRj0zHQteJoqybq2ehG+Gw='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L3HbTeMiWJehzfeuGccHUyS84iawBVhgowUpjv797BY=' 'sha256-E6G1nHdO0nnzOLpko/kr2L9j7WiXyD/bxu8AayZOU3g=' 'sha256-QJpSgFw0bmnd220kkOpk0WokNNSTzNB3MXsRlWnPOH0=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-fgOecfLPHeGmS5c9WiE5uptsDI4TYtfPWbSlCatxrm8=' 'sha256-5wCbAvFKOjrzUYoSXrsZWPhL6lDtl1IWLM+59hEY208=' 'sha256-HWhbPRsxoEZ7eULrAmtOyrL0TSbvtWAXBLcv8kVZdH8=' 'sha256-HS8BcN+Y0uHewW3f3bTxCNAIeObhDyiyCY30mTgH8qM='; style-src 'sha256-HzDKeNHVHbcdElqvwmLgQh5+CNU+GuuTa5KU42a7Fm4='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="صافي">
@@ -305,9 +305,9 @@ main{max-width:640px;margin:0 auto;padding:0 12px calc(110px + env(safe-area-ins
 .chips button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .chips button.dash{border-style:dashed;border-color:var(--field);color:var(--acc)}
 /* الناس */
-#people .person-row,#people .person-row:first-child{display:grid;grid-template-columns:1fr auto;gap:0 8px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px 10px;margin-top:10px}
+#people .person-row,#people .person-row:first-child{display:grid;grid-template-columns:1fr auto auto;gap:0 8px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px 10px;margin-top:10px}
 #people .person-row .person{grid-column:1/-1;width:100%}
-#people .person-row .wa{grid-row:2;grid-column:2;width:auto;min-width:0;border-radius:14px;padding:0 14px;font-size:13px;display:flex;align-items:center;gap:6px;color:var(--ink)}
+#people .person-row .wa{grid-row:2;grid-column:3;width:auto;min-width:0;border-radius:14px;padding:0 14px;font-size:13px;display:flex;align-items:center;gap:6px;color:var(--ink)}
 #people .person-row .pay{grid-row:2;grid-column:1;min-height:44px}
 #people .person-row .wa.linked{border-color:var(--acc);background:var(--accl);color:var(--acc)}
 #people .person-row[hidden]{display:none}
@@ -536,6 +536,30 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
 #q-pick{display:block;width:100%;margin:0 0 8px}
 #q-linked{margin:0 0 8px}
 #q-linked:empty{display:none}
+
+/* ---------- المجموعات وكشف الحساب ---------- */
+.groups{flex-wrap:nowrap;overflow-x:auto}
+.groups:empty{display:none}
+.groups button{flex:none;white-space:nowrap}
+#people .person-row .plus{grid-row:2;grid-column:2}
+.person-row .plus{flex:none;width:44px;min-height:44px;border-radius:50%;border:1px solid var(--field);background:var(--card);color:var(--acc);font-size:24px;line-height:1}
+.people-bar{position:sticky;bottom:calc(var(--tabs-h,64px) + 6px);background:var(--accl);color:var(--ink);border-radius:14px;padding:10px;margin:10px 0 0;text-align:center;font-weight:700}
+.people-bar .line{display:block}
+.gd-people{max-height:40vh;overflow:auto}
+.gd-people .check{min-height:44px;margin:0}
+.after-send{background:var(--accl);border-radius:14px;padding:10px;margin:8px 0}
+.entry-head,.account .entry{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:4px 6px;align-items:start}
+.entry-head{font-weight:700;font-size:13px;color:var(--mut);padding:6px 2px}
+.account .entry .top{display:block;grid-column:2;grid-row:1;min-width:0}
+.account .entry .meta{grid-column:1;grid-row:1;font-size:12px}
+.account .entry .note{grid-column:3;grid-row:1}
+.account .entry .running{grid-column:4;grid-row:1;font-size:13px;overflow-wrap:anywhere;position:relative}
+.account .entry .acts{grid-column:1/-1;grid-row:2;margin:0}
+.account .entry>*{min-width:0}
+.account .entry .running .bal{white-space:normal;font-size:13px}
+.account .entry .running bdi{display:inline-block}
+.account .entry .sum{font-size:15px}
+.account .entry .amt{white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -646,9 +670,12 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
     </div>
+    <div class="chips groups" id="group-chips" role="group" aria-label="المجموعات"></div>
+    <button type="button" id="group-edit" class="link" hidden>تعديل المجموعة</button>
     <input type="search" id="acc-search" placeholder="ابحث عن شخص" aria-label="بحث عن حساب" hidden>
     <select id="acc-sort" aria-label="ترتيب الحسابات" hidden><option value="amount">ترتيب حسب المبلغ</option><option value="name">حسب الاسم</option><option value="recent">الأحدث حركة</option><option value="late">الأكثر تأخراً</option></select>
     <div id="people"></div>
+    <p id="people-bar" class="people-bar" hidden></p>
     <p id="first-hint" class="empty" hidden>اضغط «دين جديد» لتسجّل أول مبلغ.</p>
     <p id="acc-totals" class="acc-totals"></p>
   </section>
@@ -866,6 +893,10 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     <div id="person-view" class="person-view" hidden>
       <button type="button" id="person-clear" class="link">→ رجوع للناس</button>
       <div id="person-summary"></div>
+      <div id="after-send" class="after-send" hidden>
+        <span>أرسل له إشعاراً بآخر مبلغ:</span>
+        <div class="row"><button type="button" id="after-wa" class="btn">واتساب</button><button type="button" id="after-sms" class="btn ghost">رسالة نصية</button></div>
+      </div>
       <button type="button" id="acc-add" class="btn wide-block">إضافة مبلغ</button>
       <div class="row acc-main">
         <button type="button" id="acc-wa" class="btn ghost">واتساب وكشف</button>
@@ -876,6 +907,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
         <div class="row wrap">
           <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
           <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
+          <button type="button" id="acc-opts" class="btn ghost">المجموعة والسقف</button>
           <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
           <button type="button" id="acc-transfer" class="btn ghost">تحويل لحساب</button>
         </div>
@@ -1073,6 +1105,25 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="group-dialog" aria-labelledby="gd-title">
+  <form id="group-form" novalidate>
+    <h2 id="gd-title">مجموعة جديدة</h2>
+    <label>اسم المجموعة <input type="text" id="gd-name" maxlength="40" autocomplete="off" placeholder="مثال: عملاء، أقارب، عمال"></label>
+    <div id="gd-people" class="gd-people"></div>
+    <p id="gd-error" class="msg error" role="alert"></p>
+    <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="gd-cancel" class="link">إلغاء</button><button type="button" id="gd-delete" class="link">حذف المجموعة</button></div>
+  </form>
+</dialog>
+<dialog id="opts-dialog" aria-labelledby="od-title">
+  <form id="opts-form" novalidate>
+    <h2 id="od-title">المجموعة والسقف</h2>
+    <label>المجموعة <input type="text" id="od-group" list="group-list" maxlength="40" autocomplete="off"></label>
+    <label>سقف عليه (أقصى ما يكون لك عنده، دينار) <input type="text" id="od-capout" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+    <label>سقف له (أقصى ما يكون له عليك، دينار) <input type="text" id="od-capin" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+    <p id="od-error" class="msg error" role="alert"></p>
+    <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="od-cancel" class="link">إلغاء</button></div>
+  </form>
+</dialog>
 <nav id="tabs" aria-label="التنقل السريع">
   <button type="button" data-tab="home" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
   <button type="button" data-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>القوائم</span></button>
@@ -1127,6 +1178,8 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       <button type="button" id="q-pick" class="btn" hidden>من جهات الهاتف</button>
       <p id="q-linked" class="preview" aria-live="polite"></p>
       <p id="q-balance" class="preview"></p>
+      <label>المجموعة (اختياري) <input type="text" id="q-group" list="group-list" autocomplete="off" maxlength="40" placeholder="مثال: عملاء، أقارب"></label>
+      <datalist id="group-list"></datalist>
     </div>
     <div id="add-move">
       <label>الفئة · اكتبها بكلماتك <input type="text" id="mv-cat" autocomplete="off" maxlength="100"></label>
@@ -1767,6 +1820,87 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     }));
   }
 
+  /* ---------- إعدادات الحساب: المجموعة والسقف ---------- */
+  // accounts: {مفتاح الاسم: {name, group?, capIn?, capOut?}}. ‏capIn أقصى ما يكون له عليّ، ‏capOut أقصى ما يكون لي عليه (بالفلس، دينار)
+  var MAX_GROUP = 40;
+  function accountRecord(o) {
+    var a = { name: o.name };
+    if (o.group) a.group = o.group;
+    if (o.capIn) a.capIn = o.capIn;
+    if (o.capOut) a.capOut = o.capOut;
+    return a;
+  }
+  function accountsMap(state) {
+    return new Map(Object.entries((state && state.accounts) || {}).map(function (kv) { return [kv[0], accountRecord(kv[1])]; }));
+  }
+  function withAccounts(state, map) {
+    var next = Object.assign({}, state);
+    if (map.size) next.accounts = Object.fromEntries(map);
+    else delete next.accounts;
+    return next;
+  }
+  function accountFor(state, person) {
+    var key = nameKey(person);
+    return state.accounts && has(state.accounts, key) ? state.accounts[key] : null;
+  }
+  function groupName(text) { return cut(normalizeName(String(text || '')), MAX_GROUP).trim(); }
+  // change: {group, capIn, capOut}؛ الغائب يبقى، والفارغ أو الصفر يحذف
+  function setAccount(state, person, change) {
+    var name = normalizeName(person), key = nameKey(name);
+    if (!key || name.length > MAX_PERSON) return fail(state, 'اسم الشخص مطلوب');
+    var map = accountsMap(state), next = Object.assign({}, map.get(key), { name: name });
+    if (change.group !== undefined) next.group = groupName(change.group);
+    var bad = false;
+    ['capIn', 'capOut'].forEach(function (k) {
+      if (change[k] === undefined) return;
+      var text = String(change[k]).trim();
+      var fils = !text || /^[0٠.,٫]+$/.test(text) ? 0 : parseAmount(text);
+      if (fils === null) bad = true;
+      else next[k] = fils;
+    });
+    if (bad) return fail(state, 'سقف غير صحيح');
+    var record = accountRecord(next);
+    if (Object.keys(record).length > 1) map.set(key, record);
+    else map.delete(key);
+    if (map.size > MAX_CONTACTS) return fail(state, 'وصلت للحد الأقصى من الحسابات');
+    return success(withAccounts(state, map));
+  }
+  function groupNames(state) {
+    var names = new Map();
+    Object.values(state.accounts || {}).forEach(function (a) { if (a.group) names.set(nameKey(a.group), a.group); });
+    return Array.from(names.values()).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+  }
+  // to فارغ: تُحل المجموعة ويبقى أشخاصها وسقوفهم
+  function renameGroup(state, from, to) {
+    var key = nameKey(from), name = groupName(to), map = accountsMap(state);
+    Array.from(map).forEach(function (kv) {
+      if (!kv[1].group || nameKey(kv[1].group) !== key) return;
+      var record = accountRecord(Object.assign({}, kv[1], { group: name }));
+      if (Object.keys(record).length > 1) map.set(kv[0], record);
+      else map.delete(kv[0]);
+    });
+    return success(withAccounts(state, map));
+  }
+  // هل تتجاوز حركة جديدة (أو معدلة) سقف الحساب؟ بالدينار فقط
+  function overCap(state, person, type, amount) {
+    var a = accountFor(state, person);
+    if (!a || !amount) return null;
+    var p = personBalances(state).filter(function (x) { return x.key === nameKey(person); })[0];
+    var jod = p && currenciesOf(p).filter(function (x) { return x[0] === 'JOD'; })[0];
+    var balance = (jod ? jod[1].balance : 0) + (type === 'in' ? amount : -amount);
+    var cap = type === 'in' ? a.capIn : a.capOut;
+    return cap && Math.abs(balance) > cap && (balance > 0) === (type === 'in') ? { cap: cap, balance: balance } : null;
+  }
+  function isAccounts(o) {
+    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
+      var a = o[k], keys = ['name'];
+      ['group', 'capIn', 'capOut'].forEach(function (f) { if (isObject(a) && has(a, f)) keys.push(f); });
+      return keys.length > 1 && hasExactKeys(a, keys) && typeof a.name === 'string' && a.name.length <= MAX_PERSON && k !== '' && nameKey(a.name) === k &&
+        (!has(a, 'group') || (typeof a.group === 'string' && !!a.group && groupName(a.group) === a.group)) &&
+        ['capIn', 'capOut'].every(function (f) { return !has(a, f) || (Number.isInteger(a[f]) && a[f] > 0 && a[f] <= MAX_FILS); });
+    });
+  }
+
   /* ---------- دمج جهازين ---------- */
   // base: آخر نسخة اتفق عليها هذا الجهاز مع السحابة (null في أول مزامنة).
   // ما لم يتغير هنا نأخذه من السحابة، والعكس. عند التعارض: التعديل يغلب الحذف، وإلا يبقى ما على هذا الجهاز.
@@ -1802,6 +1936,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       entries: Array.from(mergeMaps(byId(base), byId(local), byId(remote)).values())
     }, mergeMaps(contactsMap(base), contactsMap(local), contactsMap(remote))),
     Array.from(mergeMaps(recurringMap(base), recurringMap(local), recurringMap(remote)).values()));
+    merged = withAccounts(merged, mergeMaps(accountsMap(base), accountsMap(local), accountsMap(remote)));
     [['cats', buildCat], ['moves', buildMove]].forEach(function (p) {
       merged = withList(merged, p[0], Array.from(mergeMaps(listMap(base, p[0], p[1]), listMap(local, p[0], p[1]), listMap(remote, p[0], p[1])).values()));
     });
@@ -1824,8 +1959,9 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     var entries = Array.from(byId(state).values()).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     var contacts = Array.from(contactsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var recurring = Array.from(recurringMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var accounts = Array.from(accountsMap(state)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var byKey = function (key, build) { return Array.from(listMap(state, key, build)).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }); };
-    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
+    return JSON.stringify([sorted(state.salaryFrom), sorted(state.salaries), entries, contacts, accounts, recurring, byKey('cats', buildCat), byKey('moves', buildMove),
       byKey('sections', buildSection), byKey('members', buildMember), byKey('dues', buildDue)]);
   }
 
@@ -1842,7 +1978,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
       (state.moves || []).some(function (m) { return !!(m.proj || m.mem || m.sec); }) ||
-      !!(state.sections || state.members || state.dues) ||
+      !!(state.sections || state.members || state.dues || state.accounts) ||
       Object.keys(state.contacts || {}).some(function (k) { return !!(state.contacts[k].sms || state.contacts[k].fmt); });
   }
 
@@ -1886,7 +2022,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     if (isObject(d) && has(d, 'recurring')) keys.push('recurring');
     if (isObject(d) && has(d, 'cats')) keys.push('cats');
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
-    ['sections', 'members', 'dues'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
+    ['sections', 'members', 'dues', 'accounts'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
     if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
@@ -1895,6 +2031,7 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
     if (has(d, 'members') && !isRecords(d.members, MAX_MEMBERS, buildMember, checkMember)) return bad('بيانات أشخاص القوائم غير صحيحة');
     if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
     if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
+    if (has(d, 'accounts') && !isAccounts(d.accounts)) return bad('بيانات الحسابات غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
     if (needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
@@ -2389,6 +2526,13 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
       if (!map.has(target)) map.set(target, contactRecord({ name: name, phone: c.phone, app: c.app, sms: c.sms, fmt: c.fmt }));
       next = withContacts(next, map);
     }
+    var accounts = accountsMap(next), account = accounts.get(key);
+    if (account) {
+      accounts.delete(key);
+      // إعدادات الاسم الهدف تبقى إن وُجدت
+      if (!accounts.has(target)) accounts.set(target, accountRecord(Object.assign({}, account, { name: name })));
+      next = withAccounts(next, accounts);
+    }
     return success(collapse(next));
   }
 
@@ -2873,6 +3017,11 @@ fieldset.flow,fieldset.swatches{border:0;padding:0;margin:0 0 12px;min-width:0}
   }
 
   return {
+    accountFor: accountFor,
+    setAccount: setAccount,
+    groupNames: groupNames,
+    renameGroup: renameGroup,
+    overCap: overCap,
     moveList: moveList,
     setSending: setSending,
     sendingFor: sendingFor,
@@ -4400,7 +4549,7 @@ window.Book = function (c) {
   $('mv-cur').addEventListener('change', preview);
   $('mv-cat').addEventListener('input', renderSugg);
   $('q-person').addEventListener('input', function () { debtBalance(); c.debtLink(); });
-  ['mv-cat', 'mv-type', 'mv-new', 'mv-note', 'q-person'].forEach(function (id) {
+  ['mv-cat', 'mv-type', 'mv-new', 'mv-note', 'q-person', 'q-group'].forEach(function (id) {
     $(id).addEventListener('focus', function () { if (!$(id).readOnly) typing(true); });
   });
   ['focus', 'pointerdown'].forEach(function (type) { $('mv-amount').addEventListener(type, function () { typing(false); }); });
@@ -6438,6 +6587,10 @@ window.Lists = function (c) {
       var who = el('span', 'who');
       who.append(el('bdi', 'name', p.person), el('span', 'count', p.count === 1 ? 'حركة واحدة' : p.count === 2 ? 'حركتان' : p.count + (p.count <= 10 ? ' حركات' : ' حركة')));
       if (days[p.key] > pref.late) who.append(el('span', 'late', 'متأخر ' + days[p.key] + ' يوم'));
+      var acc = L.accountFor(state, p.person);
+      var jod = L.currenciesOf(p).filter(function (x) { return x[0] === 'JOD'; })[0];
+      var bal = jod ? jod[1].balance : 0;
+      if (acc && ((acc.capIn && bal > acc.capIn) || (acc.capOut && -bal > acc.capOut))) who.append(el('span', 'late', 'تجاوز السقف'));
       row.append(who, balancesNode(p));
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
@@ -6455,9 +6608,15 @@ window.Lists = function (c) {
       pay.addEventListener('click', function () {
         openQuick(p.person, side === 'owed' ? 'in' : side === 'iowe' ? 'out' : '', open && open[0]);
       });
+      var plus = el('button', 'plus', '+');
+      plus.type = 'button';
+      plus.setAttribute('aria-label', 'إضافة مبلغ لـ' + p.person);
+      plus.addEventListener('click', function () { openQuick(p.person, ''); });
       var wrap = el('div', 'person-row');
+      wrap.dataset.key = p.key;
+      wrap.dataset.group = acc && acc.group ? L.nameKey(acc.group) : '';
       wrap.dataset.side = L.currenciesOf(p).map(function (x) { return x[1].balance < 0 ? 'owed' : x[1].balance > 0 ? 'iowe' : ''; }).join(' ');
-      wrap.append(row, wa, pay);
+      wrap.append(row, wa, plus, pay);
       var linked = inLists.get(p.key);
       if (linked) {
         var net = netNode(linked);
@@ -6490,6 +6649,8 @@ window.Lists = function (c) {
       row.append(who);
       row.addEventListener('click', function () { lists.openMember(p.members[0].id); });
       var wrap = el('div', 'person-row list-only');
+      var listAcc = L.accountFor(state, p.person);
+      wrap.dataset.group = listAcc && listAcc.group ? L.nameKey(listAcc.group) : '';
       wrap.dataset.side = sidesOf(p.net);
       wrap.append(row, lists.memberLinks(p));
       if (p.members.length > 1) wrap.append(netNode(p));
@@ -6514,15 +6675,175 @@ window.Lists = function (c) {
     foot.hidden = !foot.childElementCount;
     $('first-hint').hidden = !!(list.length || listOnly.length);
     $('acc-search').hidden = list.length + listOnly.length < 6;
+    renderGroupChips(list.length + listOnly.length);
+    fillGroups();
     filterAccounts();
   }
+
+  function renderGroupChips(count) {
+    var names = L.groupNames(state);
+    if (groupSel && groupSel !== '-' && !groupOfSel()) groupSel = '';
+    if (groupSel === '-' && !names.length) groupSel = '';
+    var chips = names.length ? [['', 'كل المجموعات']].concat(names.map(function (n) { return [L.nameKey(n), n]; }), [['-', 'بلا مجموعة']]) : [];
+    var nodes = chips.map(function (c) {
+      var b = el('button', '', c[1]);
+      b.type = 'button';
+      b.dataset.group = c[0];
+      b.setAttribute('aria-pressed', String(groupSel === c[0]));
+      b.addEventListener('click', function () { groupSel = c[0]; renderGroupChips(count); filterAccounts(); });
+      return b;
+    });
+    var add = el('button', 'add-group', '+ مجموعة');
+    add.type = 'button';
+    add.addEventListener('click', function () { openGroup(''); });
+    if (count) nodes.push(add);
+    $('group-chips').replaceChildren.apply($('group-chips'), nodes);
+    $('group-edit').hidden = !groupOfSel();
+  }
+
+  var editingGroup = '';
+  function openGroup(name) {
+    sync();
+    editingGroup = name;
+    $('gd-title').textContent = name ? 'تعديل المجموعة' : 'مجموعة جديدة';
+    $('gd-name').value = name;
+    $('gd-error').textContent = '';
+    $('gd-delete').hidden = !name;
+    $('gd-people').replaceChildren.apply($('gd-people'), L.personBalances(state).map(function (p) {
+      var label = el('label', 'check'), box = el('input'), a = L.accountFor(state, p.person);
+      box.type = 'checkbox';
+      box.value = p.person;
+      box.checked = !!name && !!a && !!a.group && L.nameKey(a.group) === L.nameKey(name);
+      var text = el('span');
+      text.append(el('bdi', '', p.person), a && a.group && !box.checked ? ' (' + a.group + ')' : '');
+      label.append(box, text);
+      return label;
+    }));
+    $('group-dialog').showModal();
+    guard();
+  }
+  $('group-edit').addEventListener('click', function () { openGroup(groupOfSel()); });
+  $('gd-cancel').addEventListener('click', function () { $('group-dialog').close(); });
+  $('group-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    sync();
+    var name = $('gd-name').value.trim();
+    if (!name) { $('gd-error').textContent = 'اكتب اسم المجموعة.'; return; }
+    var next = editingGroup ? L.renameGroup(state, editingGroup, name).state : state;
+    var picked = 0;
+    Array.prototype.forEach.call($('gd-people').querySelectorAll('input'), function (box) {
+      var a = L.accountFor(next, box.value), mine = a && a.group && L.nameKey(a.group) === L.nameKey(name);
+      if (box.checked) picked++;
+      if (box.checked !== !!mine) next = L.setAccount(next, box.value, { group: box.checked ? name : '' }).state;
+    });
+    var err = L.sameData(state, next) ? '' : save(next);
+    if (err) { $('gd-error').textContent = err; return; }
+    groupSel = picked ? L.nameKey(name) : '';
+    $('group-dialog').close();
+    render();
+    // مجموعة بلا أشخاص بعد: نفتح دين جديد وفيه اسمها
+    if (!picked && !editingGroup) { openQuick('', ''); $('q-group').value = name; groupTyped = true; }
+  });
+  $('gd-delete').addEventListener('click', function () {
+    if (!confirm('حذف المجموعة «' + editingGroup + '»؟ الأشخاص وحساباتهم تبقى.')) return;
+    sync();
+    var err = save(L.renameGroup(state, editingGroup, '').state);
+    if (err) { $('gd-error').textContent = err; return; }
+    groupSel = '';
+    $('group-dialog').close();
+    render();
+  });
+
+  /* ---------- المجموعة والسقف من صفحة الحساب ---------- */
+  $('acc-opts').addEventListener('click', function () {
+    sync();
+    var p = selectedPerson();
+    if (!p) { render(); return; }
+    var a = L.accountFor(state, p.person) || {};
+    $('od-group').value = a.group || '';
+    fillAmount($('od-capout'), a.capOut || 0);
+    fillAmount($('od-capin'), a.capIn || 0);
+    $('od-error').textContent = '';
+    fillGroups();
+    $('opts-dialog').showModal();
+    guard();
+  });
+  $('od-cancel').addEventListener('click', function () { $('opts-dialog').close(); });
+  $('opts-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    sync();
+    var p = selectedPerson();
+    if (!p) { $('opts-dialog').close(); render(); return; }
+    var old = L.accountFor(state, p.person) || {}, change = { group: $('od-group').value };
+    // مع «إخفاء المبالغ» الخانة الفارغة تعني إبقاء السقف
+    [['capOut', 'od-capout'], ['capIn', 'od-capin']].forEach(function (f) {
+      var value = $(f[1]).value;
+      if (!(value === '' && old[f[0]] && prefs().hide)) change[f[0]] = value;
+    });
+    var res = L.setAccount(state, p.person, change);
+    var err = !res.ok ? res.error : L.sameData(state, res.state) ? '' : save(res.state);
+    if (err) { $('od-error').textContent = err; return; }
+    $('opts-dialog').close();
+    render();
+  });
 
   function filterAccounts() {
     var q = $('acc-search').hidden ? '' : L.nameKey($('acc-search').value);
     Array.prototype.forEach.call($('people').querySelectorAll('.person-row'), function (row) {
       row.hidden = L.nameKey(row.querySelector('.name').textContent).indexOf(q) === -1 ||
-        (peopleFilter !== 'all' && row.dataset.side.indexOf(peopleFilter) === -1);
+        (peopleFilter !== 'all' && row.dataset.side.indexOf(peopleFilter) === -1) ||
+        (groupSel === '-' ? !!row.dataset.group : !!groupSel && row.dataset.group !== groupSel);
     });
+    renderPeopleBar();
+  }
+
+  /* ---------- إشعار بآخر مبلغ ---------- */
+  function renderAfterSend(p) {
+    $('after-send').hidden = !(afterSend && afterSend.key === p.key && L.contactFor(state, p.person));
+  }
+  // من منظور المستلم: «عليك» ما حوّلته له
+  function noticeText(p) {
+    var a = afterSend, lines = [(a.type === 'out' ? 'عليك: ' : 'لك: ') + money(a.amount, a.cur) + ' بتاريخ ' + a.date];
+    var balances = L.currenciesOf(p).filter(function (x) { return x[1].balance; }).map(function (x) {
+      return (x[1].balance > 0 ? 'لك عندي ' : 'عليك لي ') + money(Math.abs(x[1].balance), x[0]);
+    });
+    lines.push('الرصيد الآن: ' + (balances.join('، ') || 'مسدد'));
+    return lines.join('\n');
+  }
+  function sendNotice(channel) {
+    sync();
+    var p = afterSend && L.personBalances(state).filter(function (x) { return x.key === afterSend.key; })[0];
+    var c = p && L.contactFor(state, p.person);
+    if (!c) { render(); return; }
+    var text = noticeText(p);
+    if (channel === 'sms') {
+      if (A && A.sendSms) A.sendSms(c.phone, text);
+      else window.open('sms:+' + c.phone + '?body=' + encodeURIComponent(text), '_self');
+    } else if (A && A.openChat) A.openChat(c.phone, c.app, text);
+    else window.open('https://wa.me/' + c.phone + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+  $('after-wa').addEventListener('click', function () { sendNotice('wa'); });
+  $('after-sms').addEventListener('click', function () { sendNotice('sms'); });
+
+  // مجموع الديون العامة للصفوف الظاهرة
+  function renderPeopleBar() {
+    var shown = new Set(Array.prototype.filter.call($('people').querySelectorAll('.person-row'), function (r) { return !r.hidden && r.dataset.key; })
+      .map(function (r) { return r.dataset.key; }));
+    var sums = {};
+    L.personBalances(state).forEach(function (p) {
+      if (!shown.has(p.key)) return;
+      L.currenciesOf(p).forEach(function (x) {
+        var s = sums[x[0]] || (sums[x[0]] = { owe: 0, owed: 0 });
+        if (x[1].balance > 0) s.owe += x[1].balance; else s.owed -= x[1].balance;
+      });
+    });
+    var bar = $('people-bar');
+    bar.replaceChildren.apply(bar, Object.keys(sums).map(function (cur) {
+      var line = el('span', 'line');
+      line.append(el('span', 'owe-t', 'عليك: '), num(sums[cur].owe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(sums[cur].owed, 'owed-t'), ' ' + L.CURRENCIES[cur]);
+      return line;
+    }));
+    bar.hidden = !shown.size;
   }
 
   function renderPersonView() {
@@ -6537,6 +6858,15 @@ window.Lists = function (c) {
       totalsLine.append(line);
     });
     $('person-summary').replaceChildren(el('bdi', 'name', p.person), balancesNode(p), totalsLine);
+    renderAfterSend(p);
+    var account = L.accountFor(state, p.person);
+    if (account) {
+      var about = el('div', 'meta');
+      if (account.group) about.append('المجموعة: ', el('bdi', '', account.group), ' ');
+      if (account.capOut) about.append('· سقف عليه ', num(account.capOut), ' ');
+      if (account.capIn) about.append('· سقف له ', num(account.capIn));
+      $('person-summary').append(about);
+    }
     var linked = L.people(state).filter(function (x) { return x.key === p.key && x.members.length; })[0];
     if (linked) $('person-summary').append(lists.memberLinks(linked), netNode(linked));
     renderAccActions(p);
@@ -6569,6 +6899,11 @@ window.Lists = function (c) {
     if (!rows.length) {
       box.append(el('p', 'empty', q ? 'لا توجد نتائج.' : 'لا توجد حركات في هذا الشهر.'));
     }
+    if (p && rows.length) {
+      var head = el('div', 'entry-head');
+      ['التاريخ', 'المبلغ', 'التفاصيل', 'الرصيد'].forEach(function (t) { head.append(el('span', '', t)); });
+      box.append(head);
+    }
     var listKey = [month, q, p && p.key].join('|');
     if (listKey !== rowsKey) { rowsKey = listKey; shownRows = PAGE_ROWS; }
     rows.slice(0, shownRows).forEach(function (e) {
@@ -6594,7 +6929,7 @@ window.Lists = function (c) {
       }
       if (p) {
         var bal = el('div', 'running');
-        bal.append('الرصيد بعدها: ', balanceNode(after[e.id], e.cur));
+        bal.append(el('span', 'sr', 'الرصيد بعدها: '), balanceNode(after[e.id], e.cur));
         row.append(bal);
       }
       var acts = el('div', 'acts');
@@ -6687,7 +7022,7 @@ window.Lists = function (c) {
 
   function autoBackup() {
     if (blocked || !autoName() || autoHeld()) return;
-    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
+    if (!state.entries.length && !state.contacts && !state.recurring && !state.cats && !state.moves && !state.members && !state.dues && !state.accounts && !Object.keys(state.salaries).length && !Object.keys(state.salaryFrom).length) return;
     var n = ++autoSeq, text = L.serialize(state);
     if (!backupKey()) { A.autoBackupWrite(text); return; }
     // التشفير غير فوري: لا نكتب إلا أحدث نسخة
@@ -7142,6 +7477,23 @@ window.Lists = function (c) {
     guard();
   }
 
+  /* ---------- المجموعات ---------- */
+  var groupSel = '';        // '' الكل، ‏'-' بلا مجموعة، وإلا مفتاح اسم المجموعة
+  var groupTyped = false;   // كتب المستخدم المجموعة بنفسه فلا نبدلها
+  var afterSend = null;     // آخر دين سُجل، لعرض إرساله
+  function groupOfSel() {
+    return L.groupNames(state).filter(function (n) { return L.nameKey(n) === groupSel; })[0] || '';
+  }
+  function fillGroups() {
+    $('group-list').replaceChildren.apply($('group-list'), L.groupNames(state).map(function (n) { var o = el('option'); o.value = n; return o; }));
+  }
+  function showDebtGroup() {
+    if (groupTyped) return;
+    var a = L.accountFor(state, $('q-person').value);
+    $('q-group').value = a && a.group ? a.group : view === 'people' ? groupOfSel() : '';
+  }
+  $('q-group').addEventListener('input', function () { groupTyped = !!$('q-group').value; });
+
   // جهة الاتصال المختارة في شاشة الدين: تُربط بالاسم عند الحفظ
   var debtPicked = null;
   function showDebtLink() {
@@ -7152,6 +7504,7 @@ window.Lists = function (c) {
     var line = $('q-linked');
     line.replaceChildren();
     if (phone) line.append(debtPicked ? 'سيُربط بواتساب ' : 'مربوط بواتساب ', ltr('+' + phone));
+    showDebtGroup();
   }
 
   function quickAdd(type) {
@@ -7167,7 +7520,15 @@ window.Lists = function (c) {
     if ((fields.date > today(31) || fields.date < '2000-01-01') && !confirm('التاريخ ' + fields.date + ' غير معتاد. متأكد؟')) return;
     if (!confirmThousands(fields.amount, fields.cur)) return;
     if (!confirmPerson(fields.person, 'mv-error')) return;
+    var amount = L.parseAmount(fields.amount);
+    var over = fields.cur === 'JOD' && L.overCap(state, fields.person, type, amount);
+    if (over && !confirm('«' + L.normalizeName(fields.person) + '» يتجاوز سقف الحساب (' + masked(money(over.cap)) + '): الرصيد سيصير ' + masked(money(Math.abs(over.balance))) + '. تسجّله؟')) return;
     var next = res.state;
+    var group = $('q-group').value.trim();
+    if (group) {
+      var grouped = L.setAccount(next, fields.person, { group: group });
+      if (grouped.ok) next = grouped.state;
+    }
     if (debtPicked) {
       var old = L.contactFor(state, fields.person);
       if (confirmLink(fields.person, debtPicked.phone, old, debtPicked)) {
@@ -7178,6 +7539,7 @@ window.Lists = function (c) {
     var err = save(next);
     if (err) { error.textContent = err; return; }
     $('move-dialog').close();
+    afterSend = { key: L.nameKey(fields.person), type: type, amount: amount, cur: fields.cur, date: fields.date };
     render();
     $('acc-msg').textContent = 'تمت الإضافة: ' + (type === 'in' ? 'استلمت من ' : 'حوّلت إلى ') + L.normalizeName(fields.person) + ' ' +
       masked(money(L.parseAmount(fields.amount), fields.cur));
@@ -7187,6 +7549,7 @@ window.Lists = function (c) {
   }
 
   function openAccount(key, keepMessage) {
+    if (!afterSend || afterSend.key !== key) afterSend = null;
     selected = key;
     $('filter').value = '';
     if (!keepMessage) $('acc-msg').textContent = '';
@@ -8597,7 +8960,7 @@ window.Lists = function (c) {
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
-    debtReset: function () { debtPicked = null; $('mv-error').textContent = ''; showDebtLink(); },
+    debtReset: function () { debtPicked = null; groupTyped = false; fillGroups(); $('q-group').value = ''; $('mv-error').textContent = ''; showDebtLink(); },
     debtLink: showDebtLink,
     renderList: function (id) { lists.renderList(id); },
     L: L, X: X, A: A, $: $, el: el, num: num, today: today,

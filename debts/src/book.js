@@ -466,7 +466,7 @@ window.Book = function (c) {
   $('mv-cur').addEventListener('change', preview);
   $('mv-cat').addEventListener('input', renderSugg);
   $('q-person').addEventListener('input', function () { debtBalance(); c.debtLink(); });
-  ['mv-cat', 'mv-type', 'mv-new', 'mv-note', 'q-person'].forEach(function (id) {
+  ['mv-cat', 'mv-type', 'mv-new', 'mv-note', 'q-person', 'q-group'].forEach(function (id) {
     $(id).addEventListener('focus', function () { if (!$(id).readOnly) typing(true); });
   });
   ['focus', 'pointerdown'].forEach(function (type) { $('mv-amount').addEventListener(type, function () { typing(false); }); });

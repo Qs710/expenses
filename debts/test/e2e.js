@@ -262,6 +262,63 @@ test('comma decimal, and thousands separator asks first', async (page) => {
   assert.strictEqual(await entryCount(page), 1);
 });
 
+test('groups: filter, row plus, totals bar, ceiling warning, edit and delete', async (page) => {
+  await setMonth(page, MONTH);
+  await add(page, { type: 'out', person: 'سناء', amount: '50' });
+  await add(page, { type: 'in', person: 'وليد', amount: '20' });
+  await page.click('#tabs [data-tab="people"]');
+  await page.click('#group-chips .add-group');
+  await page.fill('#gd-name', 'عملاء');
+  await page.getByRole('checkbox', { name: 'سناء' }).check();
+  await page.click('#group-form button[type=submit]');
+  assert.strictEqual(await page.locator('#people .person-row:visible').count(), 1);
+  assert.match(await page.textContent('#people-bar'), /لك: 50\.000/);
+  await page.click('#people [data-person="سناء"]');
+  await page.click('#acc-more summary');
+  await page.click('#acc-opts');
+  await page.fill('#od-capout', '60');
+  await page.click('#opts-form button[type=submit]');
+  await page.click('#acc-add');
+  await page.fill('#mv-amount', '20');
+  page.confirmAnswer = false;
+  await page.getByRole('button', { name: /^عليه/ }).click();
+  assert.strictEqual(await page.locator('#move-dialog[open]').count(), 1, 'refused ceiling must not save');
+  page.confirmAnswer = true;
+  await page.getByRole('button', { name: /^عليه/ }).click();
+  await page.click('#tabs [data-tab="people"]');
+  assert.match(await page.textContent('#people [data-person="سناء"]'), /تجاوز السقف/);
+  await page.locator('#people .person-row[data-key="سناء"] .plus').click();
+  assert.strictEqual(await page.inputValue('#q-person'), 'سناء');
+  assert.strictEqual(await page.inputValue('#q-group'), 'عملاء');
+  await page.click('#mv-close');
+  await page.click('#group-edit');
+  await page.click('#gd-delete');
+  assert.strictEqual(await page.locator('#people .person-row:visible').count(), 2);
+  assert.strictEqual(await page.locator('#group-chips button:not(.add-group)').count(), 0);
+});
+
+test('after recording a debt for a linked person, one tap sends the notice', async (page) => {
+  await page.addInitScript(() => {
+    window.calls = [];
+    window.AndroidApp = new Proxy({}, { get: (t, name) => name === 'installUpdate' || name === 'setWidget' ? undefined : (...args) => (/^(autoBackup|canBio)/.test(name) ? '' : window.calls.push([name, ...args])) });
+  });
+  await page.reload();
+  await setMonth(page, MONTH);
+  await page.click('#tabs [data-tab="people"]');
+  await page.click('#quick-open');
+  await page.fill('#q-person', 'سامي');
+  await page.click('#q-pick');
+  await page.evaluate(() => window.onContactPicked('سامي', '0791234567'));
+  await page.fill('#mv-amount', '100');
+  await page.getByRole('button', { name: /^عليه/ }).click();
+  await page.click('#after-wa');
+  const call = (await page.evaluate(() => window.calls)).pop();
+  assert.strictEqual(call[0], 'openChat');
+  assert.strictEqual(call[1], '962791234567');
+  assert.match(call[3], /^عليك: 100\.000 دينار/);
+  assert.match(call[3], /الرصيد الآن: عليك لي 100\.000/);
+});
+
 test('add in/out: summary, balances, month scoping, negative remaining', async (page) => {
   await setMonth(page, MONTH);
   await setSalary(page, '100', true);
