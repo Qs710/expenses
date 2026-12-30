@@ -31,6 +31,8 @@ window.Custom = function (app) {
   var COLORS = [["red","#c0392b","أحمر"],["orange","#d35400","برتقالي"],["amber","#a86f12","عسلي"],["green","#2e7d32","أخضر"],["teal","#00796b","فيروزي"],["sky","#0277a8","سماوي"],["blue","#1e5bb8","أزرق"],["navy","#243b6b","كحلي"],["purple","#6a3ea1","بنفسجي"],["pink","#b0306f","وردي"],["brown","#795548","بني"],["slate","#455a64","رمادي"]];
   /* /gen:data */
   var SAFI = ['safi', 'Wallet', ICONS.filter(function (i) { return i[0] === 'wallet'; })[0][2]];
+  // الأيقونة الأصلية (نفس رسم icon-512.png)
+  var LOGO = [["M150 196L332 114q12-5 17 7l33 75z","#f6f0e2"],["M174 196L334 134q10-4 14 6l22 56z","#8fc4bd"],["M140 156h216a34 34 0 0 1 34 34v22a34 34 0 0 1 -34 34h-216a34 34 0 0 1 -34 -34v-22a34 34 0 0 1 34 -34z","#c8973c"],["M142 190h226a36 36 0 0 1 36 36v136a36 36 0 0 1 -36 36h-226a36 36 0 0 1 -36 -36v-136a36 36 0 0 1 36 -36z","#ebbd5a"],["M106 248L170 306L109 372Q106 366 106 362z","#d7a443"],["M142 224H278V262L212 328H278V364H136V326L200 262H142z","#0f6466"],["M322 260h78a14 14 0 0 1 14 14v48a14 14 0 0 1 -14 14h-78a38 38 0 0 1 0 -76z","#f4cd74","#b98a30",6],["M311 298a15 15 0 1 0 30 0a15 15 0 1 0 -30 0z","#0f6466"],["M148 379h14M176 379h14M204 379h14M232 379h14M260 379h14M288 379h14M316 379h14M344 379h14",null,"#a97c2a",6]];
   var current = { icon: 'safi', color: 'blue', name: '' };
   var pick = { icon: 'safi', color: 'blue' };
 
@@ -45,10 +47,18 @@ window.Custom = function (app) {
   function tile(key, color) {
     var safi = key === 'safi';
     var s = svg('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' });
-    s.append(svg('rect', { width: 48, height: 48, rx: 13, fill: safi ? '#0d3b32' : hex(color) }));
+    if (safi) {
+      s.setAttribute('viewBox', '0 0 512 512');
+      s.append(svg('rect', { width: 512, height: 512, rx: 116, fill: '#0f6466' }));
+      LOGO.forEach(function (p) {
+        s.append(svg('path', p[2] ? { d: p[0], fill: p[1] || 'none', stroke: p[2], 'stroke-width': p[3], 'stroke-linecap': 'round' } : { d: p[0], fill: p[1] }));
+      });
+      return s;
+    }
+    s.append(svg('rect', { width: 48, height: 48, rx: 13, fill: hex(color) }));
     var g = svg('g', { transform: 'translate(9 9) scale(1.25)' });
     icon(key)[2].forEach(function (p) {
-      var ink = safi ? '#7be0b8' : '#fff';
+      var ink = '#fff';
       g.append(svg('path', p[1] ? { d: p[0], fill: 'none', stroke: ink, 'stroke-width': p[1], 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }
         : { d: p[0], fill: ink, 'fill-rule': 'evenodd' }));
     });

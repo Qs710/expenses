@@ -55,6 +55,11 @@ async function add(page, { type = 'in', person, amount, date = `${MONTH}-10`, no
   await page.fill('#f-note', note);
   await page.click('#f-submit');
 }
+async function debtSave(page, dir) {
+  await page.locator(`#q-${dir}`).click();
+  await page.locator('#q-save').click();
+}
+const goMenu = (page, name) => page.locator(`#menu [data-go="${name}"]`).evaluate((b) => b.click());
 async function personRow(page, name) {
   for (const r of await page.locator('#people [data-person]').all()) {
     const attr = await r.getAttribute('data-person');
@@ -278,13 +283,13 @@ test('groups: filter, row plus, totals bar, ceiling warning, edit and delete', a
   await page.click('#acc-opts');
   await page.fill('#od-capout', '60');
   await page.click('#opts-form button[type=submit]');
-  await page.click('#acc-add');
+  await page.click('#acc-gave');
   await page.fill('#mv-amount', '20');
   page.confirmAnswer = false;
-  await page.getByRole('button', { name: /^عليه/ }).click();
+  await debtSave(page, 'out');
   assert.strictEqual(await page.locator('#move-dialog[open]').count(), 1, 'refused ceiling must not save');
   page.confirmAnswer = true;
-  await page.getByRole('button', { name: /^عليه/ }).click();
+  await debtSave(page, 'out');
   await page.click('#tabs [data-tab="people"]');
   assert.match(await page.textContent('#people [data-person="سناء"]'), /تجاوز السقف/);
   await page.locator('#people .person-row[data-key="سناء"] .plus').click();
@@ -310,7 +315,7 @@ test('library: add an empty book, open it, debt goes inside, delete it', async (
   assert.strictEqual(await page.inputValue('#q-group'), 'أجور عمال');
   await page.fill('#q-person', 'أبو بلال');
   await page.fill('#mv-amount', '30');
-  await page.getByRole('button', { name: /^عليه/ }).click();
+  await debtSave(page, 'out');
   await page.locator('#menu [data-go="library"]').evaluate((b) => b.click());
   assert.match(await page.textContent('#shelves .cover'), /حساب واحد.*لك 30\.000/);
   await page.click('#shelves .book-more');
@@ -334,7 +339,7 @@ test('settings: profile, confirmation template and options apply', async (page) 
   const href = decodeURIComponent(await page.getAttribute('#acc-confirm', 'href'));
   assert.match(href, /السيد سامي، رصيدك: لك عندي 25\.000 دينار\. 0780000000/);
   assert.strictEqual(await page.locator('#acc-transfer').isVisible(), false);
-  await page.click('#acc-add');
+  await page.click('#acc-gave');
   await page.fill('#mv-amount', '5');
   assert.strictEqual(await page.textContent('#q-words'), 'خمسة دنانير');
 });
@@ -352,7 +357,7 @@ test('after recording a debt for a linked person, one tap sends the notice', asy
   await page.click('#q-pick');
   await page.evaluate(() => window.onContactPicked('سامي', '0791234567'));
   await page.fill('#mv-amount', '100');
-  await page.getByRole('button', { name: /^عليه/ }).click();
+  await debtSave(page, 'out');
   await page.click('#after-wa');
   const call = (await page.evaluate(() => window.calls)).pop();
   assert.strictEqual(call[0], 'openChat');
@@ -807,7 +812,7 @@ test('debt screen: a contact picked from the phone is linked to WhatsApp on save
   assert.strictEqual(await page.inputValue('#q-person'), 'خالد العمري');
   assert.match(await text(page, '#q-linked'), /962791112222/);
   await page.fill('#mv-amount', '15');
-  await page.getByRole('button', { name: /^له/ }).click();
+  await debtSave(page, 'in');
   assert.deepStrictEqual(await contactsOf(page), [{ name: 'خالد العمري', phone: '962791112222', app: 'wa' }]);
 });
 
@@ -1067,7 +1072,7 @@ test('add screen: keypad, a typed category and type, a new project, then the pro
   assert.strictEqual(paint.group, 'مواد');
   assert.deepStrictEqual([s.moves[0].amount, s.moves[0].cat, s.moves[0].proj], [145000, paint.id, project.id]);
 
-  await page.locator('#tabs [data-tab="projects"]').click();
+  await goMenu(page, 'projects');
   await page.locator('#proj-list .proj', { hasText: 'مدرسة' }).click();
   await expectAmount(page, '#cat-expense', '145.000');
   assert.match(await text(page, '#proj-types'), /مواد/);
@@ -1120,12 +1125,12 @@ test('people page: totals, filters, collect / pay buttons open the debt screen',
   await openRows(page);
   await page.getByRole('button', { name: 'سجّل قبض سامر' }).click();
   assert.strictEqual(await page.inputValue('#q-person'), 'سامر');
-  assert.match(await page.getAttribute('#q-in', 'class'), /suggested/);
+  assert.strictEqual(await page.getAttribute('#q-in', 'aria-pressed'), 'true');
   await page.locator('#q-calc-toggle').click();
   await key(page, ['5', '0']);
   await page.locator('[data-op="+"]').click();
   await key(page, ['5', '0']);
-  await page.locator('#q-in').click();
+  await page.locator('#q-save').click();
   const s = await stored(page);
   assert.deepStrictEqual([s.entries[2].type, s.entries[2].person, s.entries[2].amount], ['in', 'سامر', 100000]);
   assert.strictEqual(s.version, 1);
@@ -1152,10 +1157,11 @@ test('optional widgets are off until turned on, and the screens fit 360px', asyn
   await page.getByRole('checkbox', { name: 'أزرار الإضافة السريعة' }).check();
   await page.locator('#tabs [data-tab="home"]').click();
   assert.strictEqual(await page.locator('[data-widget="quick"]').isVisible(), true);
-  for (const tab of ['home', 'projects', 'people', 'reports']) {
-    await page.locator(`#tabs [data-tab="${tab}"]`).click();
+  for (const tab of ['home', 'projects', 'people', 'reports', 'entries', 'settings']) {
+    await goMenu(page, tab);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 360, tab);
   }
+  await goMenu(page, 'home');
   await page.locator('#tab-add').click();
   assert.strictEqual(await page.locator('#move-dialog').evaluate((d) => d.scrollWidth <= d.clientWidth), true);
   const save = await page.locator('#mv-save').boundingBox();
@@ -1264,7 +1270,7 @@ test('add screen: Enter in the category field brings the keypad back', async (pa
 
 test('add screen: a new category of type «مشروع» inside another project is refused', async (page) => {
   await load(page, { ...empty, cats: [{ id: 'p1', name: 'بيت', group: 'project' }] });
-  await page.locator('#tabs [data-tab="projects"]').click();
+  await goMenu(page, 'projects');
   await page.locator('#proj-list .proj').click();
   await page.locator('#cat-add-expense').click();
   await key(page, ['7']);
@@ -1356,7 +1362,7 @@ test('hidden amounts: salary, project and edit forms show nothing and keep the s
   await page.locator('#mv-save').click();
   assert.strictEqual((await stored(page)).moves[0].amount, 25000);
 
-  await page.locator('#tabs [data-tab="projects"]').click();
+  await goMenu(page, 'projects');
   await page.locator('#proj-list .proj').click();
   await page.locator('details:has(#e-save) summary').click();
   assert.strictEqual(await page.inputValue('#e-budget'), '');
@@ -1877,7 +1883,7 @@ test('lists: budget is measured by cost, people totals include lists, and an orp
   await expectAmount(page, '#sum-iowe', '75.000');
   assert.match(await text(page, '#people-split'), /ديون عامة.*5\.000.*القوائم.*70\.000/);
   // حذف القائمة ثم تعديل الدفعة: تبقى على الشخص، ويمكن أن يُدفع له بعدها
-  await page.click('#tabs [data-tab=projects]');
+  await goMenu(page, 'projects');
   await page.locator('#proj-list button', { hasText: 'البيت' }).first().click();
   await page.locator('#cat-edit-box').evaluate((d) => { d.open = true; });
   await page.click('#e-delete');

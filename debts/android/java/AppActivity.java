@@ -68,9 +68,9 @@ public class AppActivity extends Activity {
         applySecure(getSharedPreferences("screen", MODE_PRIVATE).getBoolean("secure", false));
         web = new WebView(this);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0D3B32);
+        root.setBackgroundColor(0xFF0F5E61);
         frame = root;
-        applyColor(getSharedPreferences("screen", MODE_PRIVATE).getString("color", "#0d3b32"));
+        applyColor(getSharedPreferences("screen", MODE_PRIVATE).getString("color", "#0f5e61"));
         root.addView(web);
         setContentView(root);
         describeTask();

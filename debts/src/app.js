@@ -94,7 +94,7 @@
       on: Array.isArray(p.on) ? p.on : [], // ودجتس مخفية افتراضياً أظهرها المستخدم
       smsSeen: Array.isArray(p.smsSeen) ? p.smsSeen : [],
       smsFrom: Array.isArray(p.smsFrom) ? p.smsFrom : null,
-      color: ['green', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'blue',
+      color: ['green', 'blue', 'purple', 'gold', 'slate'].indexOf(p.color) !== -1 ? p.color : 'teal',
       theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : 'auto',
       sort: ['name', 'recent', 'late'].indexOf(p.sort) !== -1 ? p.sort : 'amount',
       late: p.late > 0 && p.late <= 3650 ? Math.round(p.late) : 30,
@@ -225,6 +225,28 @@
     if (text && input.value === input.dataset.filled) fillAmount(input, L.parseAmount(text));
   }
 
+  // لون ثابت لدائرة الحرف الأول حسب الاسم
+  function avatarClass(name) {
+    var h = 0;
+    Array.from(String(name)).forEach(function (ch) { h = (h * 31 + ch.codePointAt(0)) % 997; });
+    return 'av' + (h % 6);
+  }
+  function setAvatar(node, name) {
+    node.dataset.initial = Array.from(name)[0];
+    node.classList.add(avatarClass(name));
+  }
+  function dayLabel(d) {
+    if (d === today()) return 'اليوم';
+    if (d === today(-1)) return 'أمس';
+    return d;
+  }
+  // آخر حركة، كسطر معاينة تحت الاسم
+  function lastNode(e) {
+    var line = el('span', 'last');
+    line.append(e.type === 'in' ? 'استلمت منه ' : 'حوّلت له ', num(e.amount), e.cur ? ' ' + L.CURRENCIES[e.cur] : '');
+    return line;
+  }
+
   function balancesNode(p) {
     var box = el('span', 'bals');
     L.currenciesOf(p).forEach(function (pair) { box.append(balanceNode(pair[1].balance, pair[0])); });
@@ -265,7 +287,8 @@
     var values = {
       'sum-salary': m.salary, 'sum-in': m.in, 'sum-out': m.out,
       'sum-iowe': t.iOwe + lt.iOwe, 'sum-owed': t.owedToMe + lt.owedToMe,
-      'sum-net': t.owedToMe + lt.owedToMe - t.iOwe - lt.iOwe
+      'sum-net': t.owedToMe + lt.owedToMe - t.iOwe - lt.iOwe,
+      'home-iowe': t.iOwe + lt.iOwe, 'home-owed': t.owedToMe + lt.owedToMe
     };
     var split = $('people-split');
     split.hidden = !(lt.iOwe || lt.owedToMe);
@@ -332,9 +355,10 @@
     if (!list.length && !listOnly.length) box.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
     var pref = prefs(), days = {}, last = {};
     list.forEach(function (p) { days[p.key] = L.overdueDays(state, p.key, today()); });
+    var lastEntry = {};
     state.entries.forEach(function (e) {
       var k = L.nameKey(e.person);
-      if (!last[k] || e.date > last[k]) last[k] = e.date;
+      if (!last[k] || e.date >= last[k]) { last[k] = e.date; lastEntry[k] = e; }
     });
     if (pref.sort === 'name') list.sort(function (a, b) { return a.person.localeCompare(b.person, 'ar'); });
     else if (pref.sort === 'recent') list.sort(function (a, b) { return last[a.key] < last[b.key] ? 1 : last[a.key] > last[b.key] ? -1 : 0; });
@@ -343,11 +367,11 @@
     $('acc-sort').hidden = list.length < 2;
     var short = $('w-people');
     short.replaceChildren();
-    list.forEach(function (p, n) {
+    list.forEach(function (p) {
       var row = el('button', 'person');
       row.type = 'button';
       row.dataset.person = p.person;
-      row.dataset.initial = Array.from(p.person)[0];
+      setAvatar(row, p.person);
       var who = el('span', 'who');
       who.append(el('bdi', 'name', p.person), el('span', 'count', p.count === 1 ? 'حركة واحدة' : p.count === 2 ? 'حركتان' : p.count + (p.count <= 10 ? ' حركات' : ' حركة')));
       if (days[p.key] > pref.late) who.append(el('span', 'late', 'متأخر ' + days[p.key] + ' يوم'));
@@ -355,6 +379,7 @@
       var jod = L.currenciesOf(p).filter(function (x) { return x[0] === 'JOD'; })[0];
       var bal = jod ? jod[1].balance : 0;
       if (acc && ((acc.capIn && bal > acc.capIn) || (acc.capOut && -bal > acc.capOut))) who.append(el('span', 'late', 'تجاوز السقف'));
+      if (lastEntry[p.key]) who.append(lastNode(lastEntry[p.key]));
       var badge = el('span', 'badge', String(p.count));
       badge.setAttribute('aria-hidden', 'true');
       row.append(who, badge, balancesNode(p));
@@ -395,26 +420,33 @@
         wrap.append(el('small', 'split', 'ديون عامة أعلاه، وقوائمه:'), lists.memberLinks(linked), net);
       }
       box.append(wrap);
-      if (n < 5) {
-        var mini = el('button', 'person');
-        mini.type = 'button';
-        mini.dataset.initial = row.dataset.initial;
-        var w = el('span', 'who');
-        w.append(el('bdi', 'name', p.person));
-        mini.append(w, balancesNode(p));
-        mini.addEventListener('click', function () { openAccount(p.key); });
-        short.append(mini);
-      }
       var opt = el('option');
       opt.value = p.person;
       options.append(opt);
     });
-    if (!list.length) short.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
+    // الرئيسية: قائمة محادثات، الأحدث حركة أولاً
+    var at = {};
+    state.entries.forEach(function (e, i) { at[L.nameKey(e.person)] = Math.max(at[L.nameKey(e.person)] || 0, i); });
+    list.slice().sort(function (a, b) {
+      return last[a.key] < last[b.key] ? 1 : last[a.key] > last[b.key] ? -1 : at[b.key] - at[a.key];
+    }).slice(0, 50).forEach(function (p) {
+      var mini = el('button', 'person');
+      mini.type = 'button';
+      setAvatar(mini, p.person);
+      var w = el('span', 'who');
+      w.append(el('bdi', 'name', p.person), lastNode(lastEntry[p.key]));
+      var side = el('span', 'side-col');
+      side.append(el('small', 'when', dayLabel(last[p.key])), balancesNode(p));
+      mini.append(w, side);
+      mini.addEventListener('click', function () { openAccount(p.key); });
+      short.append(mini);
+    });
+    if (!list.length) short.append(el('p', 'empty', 'لا يوجد أشخاص بعد. اضغط + لتسجّل أول مبلغ.'));
     listOnly.sort(function (a, b) { return a.person.localeCompare(b.person, 'ar'); }).forEach(function (p) {
       var row = el('button', 'person');
       row.type = 'button';
       row.dataset.person = p.person;
-      row.dataset.initial = Array.from(p.person)[0];
+      setAvatar(row, p.person);
       var who = el('span', 'who');
       who.append(el('bdi', 'name', p.person), el('span', 'count', 'في القوائم'));
       row.append(who);
@@ -671,7 +703,8 @@
       line.append(el('span', 'owe-t', 'عليك: '), num(sums[cur].owe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(sums[cur].owed, 'owed-t'), ' ' + L.CURRENCIES[cur]);
       return line;
     }));
-    bar.hidden = !shown.size;
+    // عند عرض الكل البطاقات تحت القائمة تكفي؛ الشريط للمجموع المفلتر فقط
+    bar.hidden = !shown.size || shown.size === $('people').querySelectorAll('.person-row').length;
   }
 
   function renderPersonView() {
@@ -685,7 +718,10 @@
       line.append('استلمت ', num(pair[1].in), ' · حوّلت ', num(pair[1].out), ' ' + L.CURRENCIES[pair[0]]);
       totalsLine.append(line);
     });
-    $('person-summary').replaceChildren(el('bdi', 'name', p.person), balancesNode(p), totalsLine);
+    var face = el('span', 'face', Array.from(p.person)[0]);
+    face.classList.add(avatarClass(p.person));
+    face.setAttribute('aria-hidden', 'true');
+    $('person-summary').replaceChildren(face, el('bdi', 'name', p.person), balancesNode(p), totalsLine);
     renderAfterSend(p);
     var account = L.accountFor(state, p.person);
     if (account) {
@@ -723,6 +759,8 @@
     $('entries-title').textContent = p ? 'كل حركات الشخص' : q ? 'نتائج البحث (كل الأشهر)' : 'حركات الشهر';
     // شاشة الحساب: الاسم في الأعلى، فلا نكرره ولا نعرض البحث
     $('entries').closest('section').classList.toggle('account', !!p);
+    document.body.toggleAttribute('data-account', !!p);
+    if (view === 'entries') markTab('entries');
     box.replaceChildren();
     if (!rows.length) {
       box.append(el('p', 'empty', q ? 'لا توجد نتائج.' : 'لا توجد حركات في هذا الشهر.'));
@@ -734,7 +772,8 @@
     }
     var listKey = [month, q, p && p.key].join('|');
     if (listKey !== rowsKey) { rowsKey = listKey; shownRows = PAGE_ROWS; }
-    rows.slice(0, shownRows).forEach(function (e) {
+    var visible = rows.slice(0, shownRows);
+    visible.forEach(function (e, i) {
       var row = el('div', 'entry' + (e.id === editingId ? ' editing' : ''));
       row.dataset.id = e.id;
       var top = el('div', 'top');
@@ -771,7 +810,10 @@
       del.setAttribute('aria-label', 'حذف' + label);
       acts.append(edit, del);
       row.append(acts);
+      if (p) row.classList.add(e.type === 'in' ? 'got' : 'gave');
+      else setAvatar(row, e.person);
       box.append(row);
+      if (p && (i === visible.length - 1 || visible[i + 1].date !== e.date)) box.append(el('div', 'day-sep', dayLabel(e.date)));
     });
     if (rows.length > shownRows) {
       var more = el('button', 'btn ghost more', 'عرض المزيد (' + (rows.length - shownRows) + ')');
@@ -1386,6 +1428,7 @@
     if (!keepMessage) $('acc-msg').textContent = '';
     go('entries');
     renderEntries();
+    window.scrollTo(0, document.documentElement.scrollHeight);
   }
 
   /* ---------- التقرير الشهري ---------- */
@@ -1451,11 +1494,11 @@
   }
 
   // لون الشريط العلوي لكل ثيم (يطابق --brand في style.css)
-  var COLORS = { green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
+  var COLORS = { teal: '#0f5e61', green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
   function applyPrefs() {
     var p = prefs();
     var root = document.documentElement;
-    if (p.color === 'green') root.removeAttribute('data-color');
+    if (p.color === 'teal') root.removeAttribute('data-color');
     else root.setAttribute('data-color', p.color);
     document.querySelector('meta[name=theme-color]').content = COLORS[p.color];
     document.querySelector('#colors input[value=' + p.color + ']').checked = true;
@@ -1466,6 +1509,7 @@
     root.classList.toggle('no-totals', !p.totals);
     $('eye').setAttribute('aria-pressed', String(p.hide));
     $('eye').replaceChildren(icon(p.hide ? 'eye-off' : 'eye'));
+    $('set-hide').checked = p.hide;
     $('pref-theme').value = p.theme;
     $('pref-late').value = p.late;
     $('pref-head').value = p.head;
@@ -1593,12 +1637,30 @@
   });
 
   $('quick-open').addEventListener('click', function () { openQuick(); });
-  $('acc-add').addEventListener('click', function () { var p = selectedPerson(); if (p) openQuick(p.person); });
+  [['acc-gave', 'out'], ['acc-took', 'in']].forEach(function (x) {
+    $(x[0]).addEventListener('click', function () { var p = selectedPerson(); if (p) openQuick(p.person, x[1]); });
+  });
+  [['h-gave', 'out'], ['h-took', 'in']].forEach(function (x) {
+    $(x[0]).addEventListener('click', function () { openQuick('', x[1]); });
+  });
+  [['h-owed', 'owed'], ['h-iowe', 'iowe']].forEach(function (x) {
+    $(x[0]).addEventListener('click', function () { go('people'); document.querySelector('#people-filter [data-f="' + x[1] + '"]').click(); });
+  });
+  $('set-hide').addEventListener('change', function () { $('eye').click(); });
   $('acc-wa').addEventListener('click', function () { if (selected) openWa(selected); });
   $('acc-close').addEventListener('click', function () { settleAccount(false); });
   $('acc-transfer').addEventListener('click', function () { settleAccount(true); });
-  $('q-out').addEventListener('click', function () { quickAdd('out'); });
-  $('q-in').addEventListener('click', function () { quickAdd('in'); });
+  $('q-save').addEventListener('click', function () {
+    var on = document.querySelector('#q-flow [aria-pressed="true"]');
+    if (on) quickAdd(on.id === 'q-in' ? 'in' : 'out');
+    else $('mv-error').textContent = 'اختر أولاً: أعطيت أم أخذت؟';
+  });
+  ['q-out', 'q-in'].forEach(function (id) {
+    $(id).addEventListener('click', function () {
+      ['q-out', 'q-in'].forEach(function (other) { $(other).setAttribute('aria-pressed', String(other === id)); });
+      $('mv-error').textContent = '';
+    });
+  });
   Array.prototype.forEach.call(document.querySelectorAll('#people-filter [data-f]'), function (b) {
     b.addEventListener('click', function () {
       peopleFilter = b.dataset.f;
@@ -2846,7 +2908,15 @@
     else history.back();
   });
   // أي تبويب يضيء لكل شاشة
-  var TAB_OF = { people: 'people', library: 'people', entries: 'people', projects: 'projects', section: 'projects', member: 'projects', reports: 'reports', home: 'home' };
+  var TAB_OF = { home: 'home', people: 'people', library: 'people', entries: 'entries', money: 'entries', settings: 'settings', custom: 'settings' };
+  function markTab(name) {
+    // حساب شخص معيّن يتبع «الأشخاص» لا «المعاملات»
+    var tab = name === 'entries' && selected ? 'people' : TAB_OF[name];
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
+      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+  }
   function go(name) {
     if (name !== view) {
       // مغادرة شاشة التعديل تلغيه، والرسائل القديمة لا ترافقنا
@@ -2863,11 +2933,8 @@
       if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    var tab = name === 'cat' ? book.parent() : TAB_OF[name];
-    Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
-      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    });
+    document.body.dataset.screen = name;
+    markTab(name);
     setMenu(false);
     window.scrollTo(0, 0);
   }
@@ -2932,7 +2999,7 @@
     openAccount: openAccount, masked: masked, balanceText: balanceText,
     fillAmount: fillAmount, isKept: isKept, amountOf: amountOf, refill: refill, monthName: monthName,
     showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); },
-    icon: icon, ltr: ltr, guard: guard
+    icon: icon, ltr: ltr, guard: guard, avatarClass: avatarClass
   });
   $('tab-add').addEventListener('click', function () {
     sync();

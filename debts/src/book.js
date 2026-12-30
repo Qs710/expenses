@@ -9,9 +9,9 @@ window.Book = function (c) {
   var found = [];      // حركات رسائل البنك بانتظار المراجعة
   var inbox = [];      // الرسائل المقروءة: {body, date, from, id, item}
   var preset = null;   // معرّف ثابت لحركة تُضاف يدوياً من رسالة
-  var WIDGETS = [['summary', 'المتاح للصرف'], ['bank', 'رسائل البنك'], ['wallet', 'دخل الشهر ومصروفه'], ['due', 'قريباً (المتكررة)'],
-    ['recent', 'آخر الحركات'], ['quick', 'أزرار الإضافة السريعة'], ['accounts', 'حسابات الناس'], ['cats', 'أكثر الفئات صرفاً']];
-  var DEFAULT_OFF = ['quick', 'accounts', 'cats'];
+  var WIDGETS = [['summary', 'المتاح للصرف'], ['debts', 'لي وعليّ'], ['due', 'قريباً (المتكررة)'], ['recent', 'أحدث المعاملات'], ['bank', 'رسائل البنك'], ['accounts', 'حسابات الناس'],
+    ['wallet', 'دخل الشهر ومصروفه'], ['quick', 'أزرار الإضافة السريعة'], ['cats', 'أكثر الفئات صرفاً']];
+  var DEFAULT_OFF = ['quick', 'cats'];
 
   function cats() { return c.state().cats || []; }
   function catName(id) {
@@ -315,9 +315,9 @@ window.Book = function (c) {
     $('add-move').hidden = debt;
     $('add-debt').hidden = !debt;
     $('mv-save').hidden = debt;
-    $('q-out').hidden = $('q-in').hidden = !debt;
-    $('q-out').className = 'btn wide' + (side === 'out' ? ' suggested' : side === 'in' ? ' other' : '');
-    $('q-in').className = 'btn wide' + (side === 'in' ? ' suggested' : side === 'out' ? ' other' : '');
+    $('q-flow').hidden = $('q-save').hidden = !debt;
+    $('q-out').setAttribute('aria-pressed', String(side === 'out'));
+    $('q-in').setAttribute('aria-pressed', String(side === 'in'));
     $('move-title').textContent = debt ? 'إضافة دين' : (editing ? 'تعديل ' : 'إضافة ') + L.KINDS[k];
     $('mv-save').textContent = debt ? '' : editing ? 'حفظ التعديل' : 'حفظ ' + (k === 'expense' ? 'المصروف' : 'الدخل');
     $('mv-error').textContent = '';
@@ -1093,8 +1093,9 @@ window.Book = function (c) {
   }
   // حوالة أو دين في «آخر الحركات»، بنفس تسمية شاشة الحساب
   function debtRow(e) {
-    var row = el('div', 'move'), info = el('div', 'info'), mark = el('span', 'ic');
-    mark.append(c.icon('users'));
+    var row = el('div', 'move'), info = el('div', 'info'), mark = el('span', 'ic face', Array.from(e.person)[0]);
+    mark.classList.add(c.avatarClass(e.person));
+    mark.setAttribute('aria-hidden', 'true');
     var date = el('bdi', '', e.date);
     date.dir = 'ltr';
     var meta = el('small');
