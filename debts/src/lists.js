@@ -322,7 +322,7 @@ window.Lists = function (c) {
   $('pd-contacts').addEventListener('click', function () {
     say('pd-msg', '');
     if (android) {
-      if (!A.contactsGranted() && !blocked && !confirm('لاختيار الأشخاص من هاتفك سيطلب «صافي» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
+      if (!A.contactsGranted() && !blocked && !confirm('لاختيار الأشخاص من هاتفك سيطلب «Wallet» إذن جهات الاتصال. تُقرأ الأسماء والأرقام على هاتفك فقط، ولا يُحفظ إلا من تختاره، ولا تُرفع القائمة لأي مكان.')) return;
       loadContacts(function (contacts, permanent) {
         blocked = permanent;
         if (contacts) { openContacts(contacts); return; }

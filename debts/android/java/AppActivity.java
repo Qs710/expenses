@@ -226,7 +226,7 @@ public class AppActivity extends Activity {
 
     private void applyColor(String hex) {
         if (hex == null || !hex.matches("#[0-9a-fA-F]{6}")) return;
-        // ألوان الإصدارات السابقة المحفوظة على الجهاز تتحول لألوان «صافي»
+        // ألوان الإصدارات السابقة المحفوظة على الجهاز تتحول لألوان «Wallet»
         String[][] old = { { "#0f766e", "#0d3b32" }, { "#1d4ed8", "#14286b" }, { "#6d28d9", "#3b1670" }, { "#92400e", "#4a2c0a" }, { "#334155", "#1f2937" } };
         for (String[] pair : old) if (pair[0].equalsIgnoreCase(hex)) hex = pair[1];
         int color = android.graphics.Color.parseColor(hex);
@@ -837,7 +837,7 @@ public class AppActivity extends Activity {
                 if (Build.VERSION.SDK_INT < 28) { biometricResult(false); return; }
                 try {
                     new BiometricPrompt.Builder(AppActivity.this)
-                        .setTitle(Disguise.on(AppActivity.this) ? "فتح القفل" : "صافي")
+                        .setTitle(Disguise.on(AppActivity.this) ? "فتح القفل" : "Wallet")
                         .setNegativeButton("استعمل الرمز", getMainExecutor(), (d, w) -> biometricResult(false))
                         .build()
                         .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {

@@ -63,7 +63,7 @@ final class Disguise {
 
     static String label(Context c) {
         int i = index(DisguiseList.ICONS, current(c)[0]);
-        if (i < 0) return "صافي";
+        if (i < 0) return "Wallet";
         String typed = typed(c);
         return typed.isEmpty() ? DisguiseList.NAMES[i] : typed;
     }

@@ -30,7 +30,7 @@ window.Custom = function (app) {
   ];
   var COLORS = [["red","#c0392b","أحمر"],["orange","#d35400","برتقالي"],["amber","#a86f12","عسلي"],["green","#2e7d32","أخضر"],["teal","#00796b","فيروزي"],["sky","#0277a8","سماوي"],["blue","#1e5bb8","أزرق"],["navy","#243b6b","كحلي"],["purple","#6a3ea1","بنفسجي"],["pink","#b0306f","وردي"],["brown","#795548","بني"],["slate","#455a64","رمادي"]];
   /* /gen:data */
-  var SAFI = ['safi', 'صافي', ICONS.filter(function (i) { return i[0] === 'wallet'; })[0][2]];
+  var SAFI = ['safi', 'Wallet', ICONS.filter(function (i) { return i[0] === 'wallet'; })[0][2]];
   var current = { icon: 'safi', color: 'blue', name: '' };
   var pick = { icon: 'safi', color: 'blue' };
 
@@ -65,7 +65,7 @@ window.Custom = function (app) {
     return b;
   }
   function typed() { return $('custom-name').value.replace(/\s+/g, ' ').trim(); }
-  function shownName() { return pick.icon === 'safi' ? 'صافي' : typed() || icon(pick.icon)[1]; }
+  function shownName() { return pick.icon === 'safi' ? 'Wallet' : typed() || icon(pick.icon)[1]; }
 
   function preview() {
     var safi = pick.icon === 'safi';
@@ -75,7 +75,7 @@ window.Custom = function (app) {
     $('custom-name').placeholder = safi ? 'اختر أيقونة أولاً' : icon(pick.icon)[1];
     $('custom-drawer').hidden = safi;
     $('custom-drawer').textContent = safi ? '' : 'قائمة التطبيقات تعرض «' + icon(pick.icon)[1] +
-      '»؛ الاسم الذي تكتبه يظهر على اختصار تضيفه للشاشة الرئيسية، وقد تظهر عليه شارة صغيرة بأيقونة صافي.';
+      '»؛ الاسم الذي تكتبه يظهر على اختصار تضيفه للشاشة الرئيسية، وقد تظهر عليه شارة صغيرة بأيقونة Wallet.';
   }
   function paint() {
     var safi = pick.icon === 'safi';
@@ -90,7 +90,7 @@ window.Custom = function (app) {
     }));
     $('custom-icons').replaceChildren.apply($('custom-icons'), [SAFI].concat(ICONS).map(function (i) {
       var key = i[0];
-      var b = button('glyph', key === 'safi' ? 'صافي (الأصلية)' : i[1], pick.icon === key, function () { pick.icon = key; repaint('custom-icons', key); });
+      var b = button('glyph', key === 'safi' ? 'Wallet (الأصلية)' : i[1], pick.icon === key, function () { pick.icon = key; repaint('custom-icons', key); });
       b.dataset.key = key;
       b.append(tile(key, pick.color));
       return b;
@@ -120,7 +120,7 @@ window.Custom = function (app) {
     var name = pick.icon === 'safi' || typed() === icon(pick.icon)[1] ? '' : typed();
     var same = pick.icon === current.icon && (pick.icon === 'safi' || (pick.color === current.color && name === current.name));
     if (same) return app.go('settings');
-    if (!confirm((pick.icon === 'safi' ? 'إرجاع اسم «صافي» وأيقونته؟' : 'إظهار التطبيق على الهاتف باسم «' + (name || icon(pick.icon)[1]) + '» وأيقونة جديدة؟') +
+    if (!confirm((pick.icon === 'safi' ? 'إرجاع اسم «Wallet» وأيقونته؟' : 'إظهار التطبيق على الهاتف باسم «' + (name || icon(pick.icon)[1]) + '» وأيقونة جديدة؟') +
       '\n• الاسم الحقيقي يبقى ظاهراً في إعدادات الهاتف ← التطبيقات، وقائمة الأدوات (Widgets)، وشاشة تثبيت التحديث.' +
       '\n• قد تتأخر الأيقونة بضع ثوانٍ أو تختفي من الشاشة الرئيسية: أضفها من جديد من قائمة التطبيقات. وغالباً سيُغلق التطبيق: افتحه من الأيقونة الجديدة.' +
       '\n• احذف أي اختصار قديم أضفته بالضغط المطوّل على الأيقونة، فقد يتوقف.' +

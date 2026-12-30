@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <!-- اختيار أشخاص القوائم من الهاتف: تُطلب عند أول استعمال؛ الرفض يبقي منتقي الجهة الواحدة والكتابة -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <application android:label="صافي" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
+    <application android:label="Wallet" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:supportsRtl="true" android:theme="@style/App">
         <activity android:name=".AppActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
@@ -21,7 +21,7 @@
         </activity>
         <!-- أيقونة الشاشة: واحد فقط من هذه مفعّل («التخفي»). لا تغيّر الأسماء: أندرويد يحفظ الاختيار بها عبر التحديثات -->
         <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:exported="true"
-            android:enabled="true" android:label="صافي" android:icon="@mipmap/ic_launcher">
+            android:enabled="true" android:label="Wallet" android:icon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

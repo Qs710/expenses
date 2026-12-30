@@ -1043,7 +1043,7 @@ test('search shows results in pages', async (page) => {
   assert.strictEqual(await page.locator('#entries .entry').count(), 200);
 });
 
-// ---------- صافي ----------
+// ---------- Wallet ----------
 const key = async (page, keys) => { for (const k of keys) await page.locator(`#keypad [data-k="${k}"]`).click(); };
 
 test('add screen: keypad, a typed category and type, a new project, then the project page', async (page) => {

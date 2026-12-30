@@ -52,7 +52,7 @@
     return {
       // سجلات أشخاص القوائم: المستحقات لا تظهر في أي ورقة أخرى
       lists: listRows(state, month),
-      title: 'صافي — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
+      title: 'Wallet — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
       summary: summary,
       people: [].concat.apply([], L.personBalances(state).map(function (p) {
         return L.currenciesOf(p).map(function (pair) {

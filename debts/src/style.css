@@ -223,7 +223,7 @@ textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(-
 .catrow b .name{flex:1;min-width:0}
 details>summary{min-height:44px;line-height:44px;cursor:pointer}
 
-/* ---------- صافي ---------- */
+/* ---------- Wallet ---------- */
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 .i{width:22px;height:22px;flex:none;vertical-align:middle}
 header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;gap:6px;padding:8px 12px}
@@ -235,7 +235,8 @@ h1{display:flex;align-items:center;gap:8px;font-size:20px;margin:0;flex:1 0 auto
 html[data-side=left] #menu-btn{order:9}
 .month{display:flex;align-items:center;margin:0;color:#fff}
 .month input{width:142px;margin:0;font-size:14px;padding:4px 8px;min-height:40px;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:20px;color-scheme:dark}
-@media (max-width:359px){h1 .logo{display:none}.month input{width:128px;font-size:13px}header{padding:8px;gap:4px}}
+@media (max-width:399px){h1 .logo{display:none}h1{font-size:18px}}
+@media (max-width:359px){h1{font-size:16px}header .month input{width:118px}.month input{width:128px;font-size:13px}header{padding:8px;gap:4px}}
 main{max-width:640px;margin:0 auto;padding:0 12px calc(110px + env(safe-area-inset-bottom))}
 .page{margin-top:6px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
