@@ -25,7 +25,7 @@
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
   <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">الرئيسية</span></button>
-  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">القوائم</span></button>
+  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المشاريع</span></button>
   <button type="button" data-go="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="mt">الناس والديون</span></button>
   <button type="button" data-go="library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="mt">المكتبة</span></button>
   <button type="button" data-go="reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="mt">التقارير</span></button>
@@ -151,21 +151,20 @@
   </section>
 
   <section class="page" data-view="projects" hidden>
-    <div class="head"><h2>القوائم</h2></div>
-    <p class="hint">أي شيء ترتّب مصاريفه وأشخاصه: البيت، سفرة، عرس، محل.</p>
-    <div id="proj-list"></div>
+    <div class="head"><h2>المشاريع</h2></div>
     <details id="proj-new" class="card">
-      <summary>قائمة جديدة</summary>
+      <summary><span class="sic"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span>مجموعة جديدة</summary>
       <form id="proj-form" novalidate>
-        <label>اسم القائمة <input type="text" id="p-name" maxlength="100" autocomplete="off" placeholder="مثال: البيت، سفرة العقبة، عرس أحمد"></label>
+        <label>اسم المشروع <input type="text" id="p-name" maxlength="100" autocomplete="off" placeholder="مثال: البيت، سفرة العقبة، عرس أحمد"></label>
         <details class="extra"><summary>خيارات إضافية</summary>
           <label>المبلغ المتوقع قبضه (اختياري) <input type="text" id="p-contract" inputmode="decimal" maxlength="20" autocomplete="off"></label>
           <label>ميزانية المصروف (اختياري) <input type="text" id="p-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
         </details>
-        <button type="submit" class="btn wide-block">إضافة القائمة</button>
+        <button type="submit" class="btn wide-block">إنشاء المجموعة</button>
         <p id="p-msg" class="msg" role="status"></p>
       </form>
     </details>
+    <div id="proj-list"></div>
   </section>
 
   <section class="card" data-view="salary" hidden>
@@ -204,7 +203,9 @@
 
   <section class="page" data-view="cat" hidden>
     <div class="head"><button type="button" id="cat-back" class="link"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span id="cat-back-text">كل الفئات</span></button></div>
+    <span id="grp-face" class="gface" aria-hidden="true" hidden><svg class="i"><use href="#i-users"/></svg></span>
     <h2 id="cat-title"></h2>
+    <p id="grp-names" class="grp-names" hidden></p>
     <p id="cat-type" class="hint"></p>
     <button type="button" id="cat-edit" class="btn ghost small" hidden>تعديل الفئة</button>
     <div class="trio card">
@@ -233,15 +234,15 @@
     </div>
     <button type="button" id="cat-person" class="btn ghost wide-block" hidden></button>
     <div id="list-people" hidden>
+      <div class="row list-add"><button type="button" id="list-add-person" class="btn wide"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>إضافة عضو</button><button type="button" id="list-add-section" class="btn ghost">+ قسم</button></div>
       <div id="proj-people"></div>
-      <div class="row list-add"><button type="button" id="list-add-section" class="btn ghost wide">+ قسم</button><button type="button" id="list-add-person" class="btn ghost wide">+ شخص أو محل</button></div>
     </div>
     <div class="card">
       <h3>الحركات</h3>
       <div id="cat-moves"></div>
     </div>
     <details class="card" id="cat-edit-box">
-      <summary id="cat-edit-title">تعديل القائمة</summary>
+      <summary id="cat-edit-title">تعديل المشروع</summary>
       <label>الاسم <input type="text" id="e-name" maxlength="100" autocomplete="off"></label>
       <label>النوع <input type="text" id="e-group" list="type-list" maxlength="40" autocomplete="off"></label>
       <label id="e-contract-row">المبلغ المتوقع قبضه (اختياري) <input type="text" id="e-contract" inputmode="decimal" maxlength="20" autocomplete="off"></label>
@@ -257,7 +258,7 @@
     <h2 id="sec-title"></h2>
     <p id="sec-roll" class="roll-top"></p>
     <div id="sec-people" class="card people-card"></div>
-    <div class="row list-add"><button type="button" id="sec-add-person" class="btn wide">+ شخص أو محل</button><button type="button" id="sec-add-expense" class="btn ghost wide">+ مصروف بلا شخص</button></div>
+    <div class="row list-add"><button type="button" id="sec-add-person" class="btn wide">+ إضافة عضو</button><button type="button" id="sec-add-expense" class="btn ghost wide">+ مصروف بلا شخص</button></div>
     <div id="sec-moves-box" class="card" hidden><h3>مصاريف بلا شخص</h3><div id="sec-moves"></div></div>
     <div class="row list-add"><button type="button" id="sec-rename" class="link">تغيير اسم القسم</button><button type="button" id="sec-delete" class="link owe-t">حذف القسم</button></div>
   </section>
@@ -265,25 +266,26 @@
   <section class="page" data-view="member" hidden>
     <div class="head"><button type="button" id="mb-back" class="link"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span id="mb-back-text"></span></button></div>
     <div class="card mb-top">
+      <span id="mb-face" class="face" aria-hidden="true"></span>
       <h2 id="mb-title"></h2>
       <p id="mb-where" class="hint"></p>
       <div id="mb-balance"></div>
       <div id="mb-sums" class="mb-sums"></div>
       <p id="mb-total" class="hint"></p>
-    </div>
-    <div id="mb-actions" class="row list-add"></div>
-    <button type="button" id="mb-more" class="link" aria-expanded="false" aria-controls="mb-other-box">المزيد</button>
-    <div id="mb-other-box" class="card" hidden>
-      <div id="mb-other" class="row"></div>
-      <label id="mb-section-row">القسم <select id="mb-section"></select></label>
-      <div class="row list-add"><button type="button" id="mb-rename" class="link">تغيير الاسم</button><button type="button" id="mb-remove" class="link owe-t">حذف من هنا</button></div>
-    </div>
-    <div class="card">
-      <div class="row send-row"><button type="button" id="mb-send" class="btn wide"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg> إرسال كشف</button><button type="button" id="mb-change" class="btn ghost">تغيير</button></div>
+      <div class="row send-row"><button type="button" id="mb-send" class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg> إرسال كشف</button><button type="button" id="mb-change" class="link">تغيير</button></div>
       <p id="mb-phone" class="hint"></p>
       <p id="mb-msg" class="msg" role="status"></p>
     </div>
-    <div class="card"><h3>السجل</h3><div id="mb-log"></div></div>
+    <button type="button" id="mb-more" class="link" aria-expanded="false" aria-controls="mb-other-box">خيارات أكثر</button>
+    <div id="mb-other-box" class="card" hidden>
+      <label id="mb-section-row">القسم <select id="mb-section"></select></label>
+      <div class="row list-add"><button type="button" id="mb-rename" class="link">تغيير الاسم</button><button type="button" id="mb-remove" class="link owe-t">حذف من هنا</button></div>
+    </div>
+    <div class="chat"><h3 class="sr">السجل</h3><div id="mb-log"></div></div>
+    <div class="mb-bar">
+      <div id="mb-other" class="row"></div>
+      <div id="mb-actions" class="row"></div>
+    </div>
   </section>
 
   <section class="card" data-view="bank" hidden>
@@ -663,6 +665,7 @@
 <nav id="tabs" aria-label="التنقل السريع">
   <button type="button" data-tab="home" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
   <button type="button" data-tab="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>الأشخاص</span></button>
+  <button type="button" data-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>المشاريع</span></button>
   <button type="button" id="tab-add" aria-label="إضافة"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <button type="button" data-tab="entries"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span>المعاملات</span></button>
   <button type="button" data-tab="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>الإعدادات</span></button>
@@ -729,9 +732,9 @@
         <div id="mv-types" class="chips"></div>
         <input type="text" id="mv-type" maxlength="40" autocomplete="off" placeholder="اكتب نوع الفئة" aria-label="نوع الفئة" hidden>
       </div>
-      <span class="cap">القائمة (اختياري)</span>
+      <span class="cap">المشروع (اختياري)</span>
       <div id="mv-projs" class="chips"></div>
-      <div id="mv-new-box" class="row" hidden><input type="text" id="mv-new" maxlength="100" autocomplete="off" placeholder="اسم القائمة" aria-label="اسم القائمة الجديدة"><button type="button" id="mv-new-add" class="btn">إضافة</button></div>
+      <div id="mv-new-box" class="row" hidden><input type="text" id="mv-new" maxlength="100" autocomplete="off" placeholder="اسم المشروع" aria-label="اسم المشروع الجديد"><button type="button" id="mv-new-add" class="btn">إضافة</button></div>
       <div id="mv-who" hidden>
         <div id="mv-secs-box"><span class="cap">القسم (اختياري)</span><div id="mv-secs" class="chips"></div></div>
         <div id="mv-mems-box"><span class="cap">الشخص (اختياري)</span><div id="mv-mems" class="chips"></div></div>
@@ -769,7 +772,7 @@
 
 <dialog id="person-dialog" aria-labelledby="pd-title">
   <form id="person-form" novalidate>
-    <h2 id="pd-title">إضافة شخص أو محل</h2>
+    <h2 id="pd-title">إضافة عضو (شخص أو محل)</h2>
     <p id="pd-where" class="hint"></p>
     <button type="button" id="pd-contacts" class="btn ghost wide-block">من جهات الهاتف</button>
     <label>الاسم <input type="text" id="pd-name" maxlength="100" autocomplete="off" placeholder="مثال: أبو خالد، مخبز الحي"></label>
@@ -816,7 +819,7 @@
     </fieldset>
     <p id="send-sms-hint" class="hint" hidden>الرسالة النصية نص فقط؛ لا تحمل ملف PDF أو صورة.</p>
     <div class="row">
-      <label class="wide">النطاق <select id="send-scope"><option value="list">هذه القائمة</option><option value="all">كل القوائم وديونه</option></select></label>
+      <label class="wide">النطاق <select id="send-scope"><option value="list">هذا المشروع</option><option value="all">كل المشاريع وديونه</option></select></label>
       <label class="wide">الفترة <select id="send-period"><option value="all">كل الفترة</option><option value="month">هذا الشهر</option><option value="quarter">آخر 3 أشهر</option></select></label>
     </div>
     <label class="check"><input type="checkbox" id="send-notes"> أرفق ملاحظاتي (قد تذكر غيره)</label>

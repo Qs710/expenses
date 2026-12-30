@@ -297,7 +297,7 @@
       line.append('لي ', num(x.owedToMe), ' · عليّ ', num(x.iOwe));
       return line;
     };
-    split.replaceChildren(part('ديون عامة', t), part('القوائم', lt));
+    split.replaceChildren(part('ديون عامة', t), part('المشاريع', lt));
     var choice = mainStat();
     // المتاح للصرف = متبقي الشهر ناقص المتكررة المستحقة للدفع حتى آخره
     var now = today(), held = L.reserved(state, month, now), free = m.remaining - held;
@@ -417,7 +417,7 @@
       if (linked) {
         var net = netNode(linked);
         wrap.dataset.side = sidesOf(linked.net);
-        wrap.append(el('small', 'split', 'ديون عامة أعلاه، وقوائمه:'), lists.memberLinks(linked), net);
+        wrap.append(el('small', 'split', 'ديون عامة أعلاه، ومشاريعه:'), lists.memberLinks(linked), net);
       }
       box.append(wrap);
       var opt = el('option');
@@ -448,7 +448,7 @@
       row.dataset.person = p.person;
       setAvatar(row, p.person);
       var who = el('span', 'who');
-      who.append(el('bdi', 'name', p.person), el('span', 'count', 'في القوائم'));
+      who.append(el('bdi', 'name', p.person), el('span', 'count', 'في المشاريع'));
       row.append(who);
       row.addEventListener('click', function () { lists.openMember(p.members[0].id); });
       var wrap = el('div', 'person-row list-only');
@@ -472,7 +472,7 @@
       var t = { iOwe: general.iOwe + lt.iOwe, owedToMe: general.owedToMe + lt.owedToMe };
       var line = el('span', '');
       line.append(el('span', 'owe-t', 'عليك: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
-      if (inList) line.append(' (منها القوائم: عليك ', num(lt.iOwe), '، لك ', num(lt.owedToMe), ')');
+      if (inList) line.append(' (منها المشاريع: عليك ', num(lt.iOwe), '، لك ', num(lt.owedToMe), ')');
       foot.append(line);
     });
     foot.hidden = !foot.childElementCount;
@@ -2012,7 +2012,7 @@
         (state.recurring && !res.state.recurring ? 'تنبيه: العناصر المتكررة غير موجودة في الملف وستُحذف. ' : '') +
         (state.moves && !res.state.moves ? 'تنبيه: المصاريف والدخل (' + state.moves.length + ') غير موجودة في الملف وستُحذف. ' : '') +
         (state.cats && !res.state.cats ? 'تنبيه: الفئات غير موجودة في الملف وستُحذف. ' : '') +
-        ([['sections', 'أقسام القوائم'], ['members', 'أشخاص القوائم'], ['dues', 'مستحقات القوائم']].filter(function (k) {
+        ([['sections', 'أقسام المشاريع'], ['members', 'أعضاء المشاريع'], ['dues', 'مستحقات المشاريع']].filter(function (k) {
           return state[k[0]] && !res.state[k[0]];
         }).map(function (k) { return 'تنبيه: ' + k[1] + ' (' + state[k[0]].length + ') غير موجودة في الملف وستُحذف. '; }).join('')) +
         (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
@@ -2908,10 +2908,10 @@
     else history.back();
   });
   // أي تبويب يضيء لكل شاشة
-  var TAB_OF = { home: 'home', people: 'people', library: 'people', entries: 'entries', money: 'entries', settings: 'settings', custom: 'settings' };
+  var TAB_OF = { home: 'home', people: 'people', library: 'people', entries: 'entries', money: 'entries', settings: 'settings', custom: 'settings', projects: 'projects', section: 'projects', member: 'projects' };
   function markTab(name) {
     // حساب شخص معيّن يتبع «الأشخاص» لا «المعاملات»
-    var tab = name === 'entries' && selected ? 'people' : TAB_OF[name];
+    var tab = name === 'entries' && selected ? 'people' : name === 'cat' ? book.parent() : TAB_OF[name];
     Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
       if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -2983,6 +2983,7 @@
     add: function (k, o) { book.add(k, o); guard(); },
     openList: function (id) { book.openCat(id); },
     currentList: function () { return book.current(); },
+    setAvatar: setAvatar, avatarClass: avatarClass,
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({

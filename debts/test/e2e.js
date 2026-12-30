@@ -1061,7 +1061,7 @@ test('add screen: keypad, a typed category and type, a new project, then the pro
   assert.match(await text(page, '#mv-sugg'), /إنشاء «دهان»/);
   await page.locator('#mv-types button', { hasText: 'اكتب نوع' }).click();
   await page.locator('#mv-type').fill('مواد');
-  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
   await page.locator('#mv-new').fill('مدرسة الزرقاء');
   await page.locator('#mv-new-add').click();
   await page.locator('#mv-save').click();
@@ -1237,7 +1237,7 @@ const empty = { version: 4, salaryFrom: {}, salaries: {}, entries: [] };
 
 test('add screen: a typed new project is not lost when saving without «إضافة»; Enter adds it', async (page) => {
   await addExpense(page, '12');
-  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
   await page.locator('#mv-new').fill('بيت');
   await page.locator('#mv-save').click();
   let s = await stored(page);
@@ -1245,13 +1245,13 @@ test('add screen: a typed new project is not lost when saving without «إضاف
   assert.strictEqual(s.moves[0].cat, s.cats[0].id);
 
   await addExpense(page, '5');
-  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
   await page.locator('#mv-new').fill('محل');
   await page.locator('#mv-new').press('Enter');
   assert.strictEqual(await page.locator('#mv-projs [aria-pressed="true"]').textContent(), 'محل');
   assert.strictEqual(await page.locator('#mv-new-box').isVisible(), false);
   // اختيار رقاقة بعد الكتابة يلغي المكتوب
-  await page.locator('#mv-projs button', { hasText: '+ قائمة' }).click();
+  await page.locator('#mv-projs button', { hasText: '+ مشروع' }).click();
   await page.locator('#mv-new').fill('متروك');
   await page.locator('#mv-projs button', { hasText: 'بيت' }).click();
   await page.locator('#mv-save').click();
@@ -1278,7 +1278,7 @@ test('add screen: a new category of type «مشروع» inside another project i
   await page.locator('#mv-types button', { hasText: 'اكتب نوع' }).click();
   await page.locator('#mv-type').fill('مشاريع');
   await page.locator('#mv-save').click();
-  assert.match(await text(page, '#mv-error'), /اسم قائمة/);
+  assert.match(await text(page, '#mv-error'), /اسم مشروع/);
   const s = await stored(page);
   assert.strictEqual(s.moves, undefined);
   assert.strictEqual(s.cats.length, 1);
@@ -1590,6 +1590,40 @@ async function android(page, opts = {}) {
 }
 const calls = (page) => page.evaluate(() => window.calls);
 
+test('groups: a project opens like a group with members, totals and a member chat', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.locator('#tabs [data-tab="projects"]').click();
+  await newList(page, 'عمارة');
+  await addPerson(page, '#list-add-person', 'نجار');
+  await addSection(page, 'كهرباء');
+  await page.click('#proj-people .sec');
+  await addPerson(page, '#sec-add-person', 'سباك');
+  await page.click('#sec-back');
+  // كل الأعضاء ظاهرون في المجموعة، ومنهم أعضاء الأقسام
+  assert.strictEqual(await page.locator('#proj-people .mem').count(), 2);
+  assert.match(await text(page, '#grp-names'), /عضوان/);
+  await page.locator('#proj-people .mem').filter({ hasText: 'سباك' }).click();
+  await page.click('#mb-actions [data-act=paid]');
+  await page.fill('#mv-amount', '25');
+  await page.click('#mv-save');
+  await expectAmount(page, '#mb-balance', '25.000');
+  assert.match(await text(page, '#mb-balance'), /باقي لي عنده/);
+  assert.strictEqual(await page.locator('#mb-log .log.gave').count(), 1);
+  await page.click('#mb-actions [data-act=got]');
+  await page.fill('#mv-amount', '10');
+  await page.click('#mv-save');
+  await expectAmount(page, '#mb-balance', '15.000');
+  assert.strictEqual(await page.locator('#mb-log .log.got').count(), 1);
+  assert.ok(await fits(page), 'member chat fits 360px');
+  await page.locator('#tabs [data-tab="projects"]').click();
+  const group = page.locator('#proj-list .grp').filter({ hasText: 'عمارة' });
+  assert.match(clean(await group.textContent()), /سباك: قبض 10\.000.*لي 15\.000/);
+  await group.click();
+  await expectAmount(page, '#proj-people [data-total="claim"]', '15.000');
+  await expectAmount(page, '#proj-people [data-total="owe"]', '0.000');
+  assert.ok(await fits(page), 'group fits 360px');
+});
+
 test('lists: section, person, bill then payment counts once, both directions, cash stays cash', async (page) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const month = await page.evaluate(() => new Date().toISOString().slice(0, 7));
@@ -1601,7 +1635,7 @@ test('lists: section, person, bill then payment counts once, both directions, ca
   await addPerson(page, '#sec-add-person', 'أبو علي', '0791234567');
   await page.click('#sec-people .mem');
   assert.match(await text(page, '#mb-where'), /البيت › السوبرماركت/);
-  assert.deepStrictEqual(await page.locator('#mb-actions button').allTextContents(), ['له عليّ', 'دفعت له']);
+  assert.deepStrictEqual(await page.locator('#mb-actions button').allTextContents(), ['أعطيت', 'أخذت']);
   await addDue(page, 'theirs', '100', 'فاتورة');
   await expectAmount(page, '#mb-balance', '100.000');
   assert.strictEqual(await text(page, '#sum-remaining').then((t) => amounts(t)[0]), '1,000.000', 'a due is not cash');
@@ -1630,7 +1664,7 @@ test('lists: section, person, bill then payment counts once, both directions, ca
   await page.click('#mb-more');
   await addDue(page, 'mine', '30');
   assert.match(await text(page, '#mb-balance'), /باقي لي عنده/);
-  assert.deepStrictEqual(await page.locator('#mb-actions button').allTextContents(), ['لي عليه', 'قبضت منه']);
+  assert.deepStrictEqual(await page.locator('#mb-actions button').allTextContents(), ['أعطيت', 'أخذت']);
   await addPayment(page, 'got', '30');
   assert.match(await text(page, '#mb-balance'), /مسدد/);
   await reveal(page.locator('#sum-remaining'));
@@ -1881,7 +1915,7 @@ test('lists: budget is measured by cost, people totals include lists, and an orp
   await page.click('#menu-btn');
   await page.click('#menu [data-go=people]');
   await expectAmount(page, '#sum-iowe', '75.000');
-  assert.match(await text(page, '#people-split'), /ديون عامة.*5\.000.*القوائم.*70\.000/);
+  assert.match(await text(page, '#people-split'), /ديون عامة.*5\.000.*المشاريع.*70\.000/);
   // حذف القائمة ثم تعديل الدفعة: تبقى على الشخص، ويمكن أن يُدفع له بعدها
   await goMenu(page, 'projects');
   await page.locator('#proj-list button', { hasText: 'البيت' }).first().click();
@@ -1927,7 +1961,7 @@ test('lists: deleting a section or the list keeps the records', async (page) => 
   await page.click('#menu-btn');
   await page.click('#menu [data-go=people]');
   await page.locator('#people .memlink').click();
-  assert.match(await text(page, '#mb-where'), /قائمة محذوفة/);
+  assert.match(await text(page, '#mb-where'), /مشروع محذوف/);
 });
 
 // ---------- runner ----------

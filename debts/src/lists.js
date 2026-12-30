@@ -3,7 +3,8 @@ window.Lists = function (c) {
   'use strict';
   var L = c.L, X = c.X, A = c.A, C = c.C, $ = c.$, el = c.el, num = c.num;
 
-  var listId = null;   // قائمة شاشة القسم
+  var listId = null;
+  var shown = '';      // سجل الشخص المعروض وعدد حركاته   // قائمة شاشة القسم
   var secId = null;    // القسم المفتوح
   var memId = null;    // سجل الشخص المفتوح
   var more = false;    // «المزيد» في سجل الشخص
@@ -57,8 +58,16 @@ window.Lists = function (c) {
     row.dataset.member = m.id;
     row.dataset.initial = Array.from(m.name)[0];
     var stats = L.memberStats(c.state(), m.id);
+    c.setAvatar(row, m.name);
     var who = el('span', 'who');
     who.append(el('bdi', 'name', m.name));
+    var records = L.memberRecords(c.state(), m.id), last = records[records.length - 1];
+    var line = el('small', 'last');
+    if (last) {
+      line.append(TYPES[last.type] + ' ', num(last.amount));
+      if (last.cur !== 'JOD') line.append(' ' + L.CURRENCIES[last.cur]);
+    } else line.textContent = 'لا حركات بعد';
+    who.append(line);
     if (stats.cost) { var s = el('small', 'hint-in'); s.append('الكلفة ', num(stats.cost)); who.append(s); }
     row.append(who, balancesNode(stats.cur));
     return row;
@@ -87,9 +96,18 @@ window.Lists = function (c) {
     box.replaceChildren();
     if (sections.length || members.length) {
       var roll = L.listRoll(state, id);
+      var cards = el('div', 'two grp-totals');
+      [['لي', roll.claim, 'owed-t', 'claim'], ['عليّ', roll.owe, 'owe-t', 'owe']].forEach(function (x) {
+        var card = el('div', 'sumcard');
+        var value = el('strong', x[2]);
+        value.dataset.total = x[3];
+        value.append(num(x[1]));
+        card.append(el('span', '', x[0]), value);
+        cards.append(card);
+      });
       var top = el('p', 'roll-top');
       top.append(totalsLine(roll));
-      box.append(top);
+      box.append(cards, top);
     }
     sections.forEach(function (s) {
       var r = L.sectionRoll(state, s.id);
@@ -99,6 +117,12 @@ window.Lists = function (c) {
       head.append(el('bdi', 'name', s.name), el('span', 'count', peopleCount(r.people)));
       card.append(head, totalsLine(r));
       box.append(card);
+      var inside = members.filter(function (m) { return m.sec === s.id; });
+      if (inside.length) {
+        var group = el('div', 'card sec-members');
+        inside.forEach(function (m) { group.append(personRow(m, function () { openMember(m.id); })); });
+        box.append(group);
+      }
     });
     var loose = members.filter(function (m) { return !m.sec; });
     if (loose.length) {
@@ -128,7 +152,7 @@ window.Lists = function (c) {
     }
     listId = s.proj;
     var state = c.state(), parent = cat(s.proj);
-    $('sec-back-text').textContent = parent ? parent.name : 'القائمة';
+    $('sec-back-text').textContent = parent ? parent.name : 'المشروع';
     $('sec-title').textContent = s.name;
     $('sec-roll').replaceChildren(totalsLine(L.sectionRoll(state, s.id)));
     var box = $('sec-people');
@@ -148,7 +172,7 @@ window.Lists = function (c) {
   $('sec-rename').addEventListener('click', function () { openSecDialog(secId); });
   $('sec-delete').addEventListener('click', function () {
     var s = byId('sections', secId);
-    if (!s || !confirm('حذف القسم «' + s.name + '»؟ أشخاصه ومصاريفه تبقى في القائمة بلا قسم.')) return;
+    if (!s || !confirm('حذف القسم «' + s.name + '»؟ أشخاصه ومصاريفه تبقى في المشروع بلا قسم.')) return;
     c.sync();
     var gone = secId;
     secId = null;
@@ -426,13 +450,10 @@ window.Lists = function (c) {
     say('mb-msg', '');
     renderMember();
     c.go('member');
+    toLatest();
   }
-  // الزران الظاهران حسب آخر حركة: اتجاه «لي» أو اتجاه «له»
-  function actions(records) {
-    var last = records[records.length - 1];
-    var mine = !!last && (last.type === 'mine' || last.type === 'got');
-    return mine ? [['mine', 'got'], ['theirs', 'paid']] : [['theirs', 'paid'], ['mine', 'got']];
-  }
+  // كالمحادثة: الأحدث في الأسفل
+  function toLatest() { window.scrollTo(0, document.documentElement.scrollHeight); }
   function act(type) {
     c.sync();
     var m = byId('members', memId);
@@ -453,7 +474,7 @@ window.Lists = function (c) {
     var parent = m.proj && cat(m.proj), section = m.sec && byId('sections', m.sec);
     $('mb-back-text').textContent = section ? section.name : parent ? parent.name : 'الناس';
     $('mb-title').textContent = m.name;
-    $('mb-where').textContent = parent ? [parent.name, section && section.name].filter(Boolean).join(' › ') : 'قائمة محذوفة';
+    $('mb-where').textContent = parent ? [parent.name, section && section.name].filter(Boolean).join(' › ') : 'مشروع محذوف';
     $('mb-balance').replaceChildren(balancesNode(stats.cur));
     var sumBox = $('mb-sums');
     sumBox.replaceChildren();
@@ -474,20 +495,21 @@ window.Lists = function (c) {
     total.replaceChildren();
     if (person && (person.members.length > 1 || person.general)) {
       var keys = Object.keys(person.net).filter(function (k) { return person.net[k]; });
-      total.append('مع كل قوائمه' + (person.general ? ' وديونه العامة' : '') + ': ');
+      total.append('مع كل مشاريعه' + (person.general ? ' وديونه العامة' : '') + ': ');
       if (!keys.length) total.append(balanceNode(0));
       keys.forEach(function (k, i) { if (i) total.append(' · '); total.append(balanceNode(person.net[k], k)); });
     }
-    var pairs = actions(records);
-    var fill = function (box, types, cls) {
-      box.replaceChildren.apply(box, types.map(function (t) {
-        var b = button(cls, TYPES[t], function () { act(t); });
-        b.dataset.act = t;
+    var fill = function (box, buttons) {
+      box.replaceChildren.apply(box, buttons.map(function (x) {
+        var b = button(x[2], x[1], function () { act(x[0]); });
+        b.dataset.act = x[0];
         return b;
       }));
     };
-    fill($('mb-actions'), pairs[0], 'btn wide');
-    fill($('mb-other'), pairs[1], 'btn ghost wide');
+    fill($('mb-actions'), [['paid', 'أعطيت', 'act gave'], ['got', 'أخذت', 'act took']]);
+    fill($('mb-other'), [['theirs', '+ له عليّ', 'btn ghost wide'], ['mine', '+ لي عليه', 'btn ghost wide']]);
+    $('mb-face').textContent = Array.from(m.name)[0];
+    $('mb-face').className = 'face ' + c.avatarClass(m.name);
     $('mb-other-box').hidden = !more;
     $('mb-more').setAttribute('aria-expanded', String(more));
     var move = $('mb-section');
@@ -513,16 +535,20 @@ window.Lists = function (c) {
     });
     rows.reverse().slice(0, 300).forEach(function (x) { log.append(logRow(x.r, x.after)); });
     if (!rows.length) empty(log, 'لا حركات بعد. سجّل ما له أو ما دفعت له.');
+    // حركة جديدة في المحادثة المفتوحة: ننزل إليها
+    var now = m.id + ':' + rows.length, added = shown.split(':')[0] === m.id && shown !== now;
+    shown = now;
+    if (added && c.view() === 'member') toLatest();
   }
   function logRow(r, after) {
-    var row = el('div', 'move log'), info = el('div', 'info'), date = el('bdi', '', r.date), meta = el('small');
+    var row = el('div', 'move log ' + (r.type === 'paid' || r.type === 'mine' ? 'gave' : 'got') + (r.source === 'due' ? ' due' : '')), info = el('div', 'info'), date = el('bdi', '', r.date), meta = el('small');
     row.dataset.type = r.type;
     date.dir = 'ltr';
     meta.append(date);
     if (r.note) meta.append(' · ', c.masked(L.cut(r.note, 80)));
     info.append(el('span', 'name', TYPES[r.type]), meta);
     var side = el('div', 'sum-side');
-    var sum = el('span', 'amt ' + (r.type === 'theirs' || r.type === 'mine' ? '' : r.type === 'paid' ? 'owe-t' : 'owed-t'));
+    var sum = el('span', 'amt ' + (r.type === 'theirs' || r.type === 'mine' ? '' : r.type === 'paid' ? 'owed-t' : 'owe-t'));
     sum.append(num(r.amount));
     if (r.cur !== 'JOD') sum.append(' ' + L.CURRENCIES[r.cur]);
     var then = el('small', 'running');
@@ -552,7 +578,7 @@ window.Lists = function (c) {
     c.sync();
     var m = byId('members', memId);
     if (!m) return;
-    c.ask('الاسم الجديد (يتغير في كل القوائم والديون):', m.name, function (to) { rename(m.id, to); });
+    c.ask('الاسم الجديد (يتغير في كل المشاريع والديون):', m.name, function (to) { rename(m.id, to); });
   });
   function rename(id, to) {
     c.sync();
@@ -791,7 +817,7 @@ window.Lists = function (c) {
     person.members.forEach(function (m) {
       var parent = m.proj && cat(m.proj), section = m.sec && byId('sections', m.sec);
       var b = button('memlink', '', function () { openMember(m.id); });
-      b.append(el('bdi', '', parent ? [parent.name, section && section.name].filter(Boolean).join(' › ') : 'قائمة محذوفة'),
+      b.append(el('bdi', '', parent ? [parent.name, section && section.name].filter(Boolean).join(' › ') : 'مشروع محذوف'),
         balancesNode(L.memberStats(c.state(), m.id).cur));
       box.append(b);
     });

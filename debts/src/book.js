@@ -116,7 +116,7 @@ window.Book = function (c) {
     return Object.keys(L.GROUPS).concat(own);
   }
   // اسم النوع كما يكتبه المستخدم
-  function typeName(g) { return g === 'project' ? 'قائمة' : g === 'merchant' ? 'تاجر' : g === 'general' ? 'عام' : g; }
+  function typeName(g) { return g === 'project' ? 'مشروع' : g === 'merchant' ? 'تاجر' : g === 'general' ? 'عام' : g; }
 
   function fillCats(select, chosen) {
     var options = [new Option('بدون فئة', '')];
@@ -245,7 +245,7 @@ window.Book = function (c) {
     list.forEach(function (x) {
       box.append(chip(x.name, proj === x.id, function () { pick(x.id); }));
     });
-    var add = button('dash', '+ قائمة', 'قائمة جديدة', function () {
+    var add = button('dash', '+ مشروع', 'مشروع جديد', function () {
       $('mv-new-box').hidden = false;
       $('mv-new').focus();
     });
@@ -403,7 +403,7 @@ window.Book = function (c) {
     }
     // من الحالة الجديدة: قد تكون الفئة المكتوبة أُنشئت الآن بنوع «مشروع»
     var asProject = (state.cats || []).some(function (x) { return x.id === catId && x.group === 'project'; });
-    if (asProject && link && link !== catId) { error.textContent = '«' + name + '» اسم قائمة. اكتب فئة أخرى أو اختر نفس القائمة.'; return; }
+    if (asProject && link && link !== catId) { error.textContent = '«' + name + '» اسم مشروع. اكتب فئة أخرى أو اختر نفس المشروع.'; return; }
     // بدون فئة: المشروع هو الفئة، كما في الإصدارات السابقة
     // ربط قديم بفئة لم تعد مشروعاً لا يصير هو الفئة
     if (!catId && link && (state.cats || []).some(function (x) { return x.id === link && x.group === 'project'; })) catId = link;
@@ -690,37 +690,64 @@ window.Book = function (c) {
     var key = L.nameKey(name);
     return L.personBalances(c.state()).filter(function (p) { return p.key === key; })[0];
   }
+  // المشاريع كقائمة مجموعات: آخر حركة ورصيد الأعضاء
+  function lastOf(id, p) {
+    var members = (c.state().members || []).filter(function (m) { return m.proj === id; });
+    var names = new Map(members.map(function (m) { return [m.id, m.name]; }));
+    var all = p.moves.map(function (m) { return { item: m, what: m.kind === 'income' ? 'قبض' : 'دفعة', mem: m.mem }; })
+      .concat((c.state().dues || []).filter(function (d) { return names.has(d.mem); })
+        .map(function (d) { return { item: d, what: d.kind === 'income' ? 'لي عليه' : 'له عليّ', mem: d.mem }; }));
+    var last = all.sort(function (a, b) {
+      return a.item.date < b.item.date ? 1 : a.item.date > b.item.date ? -1 : added(b.item) - added(a.item);
+    })[0];
+    return { last: last, members: members, names: names };
+  }
   function renderProjects() {
     var box = $('proj-list');
     box.replaceChildren();
-    var list = projects();
-    if (!list.length) empty(box, 'لا قوائم بعد. أضف أول قائمة لترتّب مصاريفها وأشخاصها.');
-    list.forEach(function (x) {
-      var p = L.projectStats(c.state(), x.id);
-      var row = button('proj', '', '', function () { openCat(x.id); });
-      var top = el('b'), info = el('small'), cash = el('span'), spent = el('span');
-      var profit = amount(el('span', p.cash < 0 ? 'owe-t' : 'owed-t'), p.cash);
-      var title = el('span', 'name');
-      title.append(dot(x), el('bdi', '', x.name));
-      top.append(title, profit);
-      spent.append('صرفت ', num(p.spent));
-      // الميزانية تُقاس بالكلفة: ما دُفع أو استحق
-      if (p.budget) spent.append(' · الكلفة ', num(p.cost), ' من ', num(p.budget));
-      if (p.owe) spent.append(' · باقي للناس ', num(p.owe, 'owe-t'));
-      Object.keys(p.foreignCost).forEach(function (k) {
-        spent.append(' · الكلفة ', num(p.foreignCost[k]), ' ' + L.CURRENCIES[k]);
-        if (p.foreign[k] && p.foreign[k].owe) spent.append(' · باقي للناس ', num(p.foreign[k].owe, 'owe-t'), ' ' + L.CURRENCIES[k]);
-      });
-      cash.textContent = 'الصافي النقدي';
-      info.append(spent, cash);
-      row.append(top);
-      if (p.budget) row.append(meter(p.cost, p.budget));
-      row.append(info);
+    var list = projects().map(function (x) {
+      var p = L.projectStats(c.state(), x.id), info = lastOf(x.id, p);
+      return { x: x, p: p, info: info, date: info.last ? info.last.item.date : '' };
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    if (!list.length) empty(box, 'لا مشاريع بعد. أنشئ أول مجموعة وأضف أعضاءها.');
+    list.forEach(function (it) {
+      var x = it.x, p = it.p, info = it.info, last = info.last;
+      var row = button('proj grp k-' + L.catColor(x), '', '', function () { openCat(x.id); });
+      var face = el('span', 'gface');
+      face.append(c.icon('users'));
+      var who = el('span', 'who'), line = el('small', 'last');
+      who.append(el('bdi', 'name', x.name));
+      if (last) {
+        if (info.names.has(last.mem)) line.append(el('bdi', '', info.names.get(last.mem)), ': ');
+        line.append(last.what + ' ', num(last.item.amount));
+        if (last.item.cur) line.append(' ' + L.CURRENCIES[last.item.cur]);
+      } else line.textContent = info.members.length ? members(info.members.length) : 'مجموعة جديدة';
+      who.append(line);
+      if (p.budget) {
+        if (p.cost > p.budget) who.append(el('span', 'late', 'تجاوز الميزانية'));
+        who.append(meter(p.cost, p.budget, 'الميزانية'));
+      }
+      var side = el('span', 'side-col');
+      var when = el('small', 'when');
+      if (it.date) { when.textContent = it.date.slice(5); when.dir = 'ltr'; }
+      side.append(when);
+      var roll = L.listRoll(c.state(), x.id);
+      var sum = function (label, value, cls) {
+        var node = el('span', 'bal ' + cls);
+        node.append(el('span', 'w', label), num(value));
+        side.append(node);
+      };
+      if (roll.claim) sum('لي ', roll.claim, 'owed-t');
+      if (roll.owe) sum('عليّ ', roll.owe, 'owe-t');
+      // بلا أرصدة أعضاء: الصافي النقدي
+      if (!roll.claim && !roll.owe) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : 'owed-t');
+      row.append(face, who, side);
       box.append(row);
     });
     // أول مرة: النموذج مفتوح
     if (!list.length) $('proj-new').open = true;
   }
+  function members(n) { return n === 1 ? 'عضو واحد' : n === 2 ? 'عضوان' : n + (n <= 10 ? ' أعضاء' : ' عضواً'); }
   function meter(value, max, label) {
     var bar = el('progress', value > max ? 'over' : '');
     bar.max = max;
@@ -746,10 +773,17 @@ window.Book = function (c) {
     var p = project ? L.projectStats(c.state(), x.id) : null;
     var list = project ? p.moves : L.movesList(c.state(), null, x.id), t = L.moveTotals(list);
     $('cat-title').replaceChildren(dot(x), x.name);
+    var view = $('cat-title').closest('section');
+    view.classList.toggle('group', project);
+    $('grp-face').className = 'gface k-' + L.catColor(x);
+    $('grp-face').toggleAttribute('hidden', !project);
+    var names = (c.state().members || []).filter(function (m) { return m.proj === x.id; }).map(function (m) { return m.name; });
+    $('grp-names').hidden = !project;
+    $('grp-names').textContent = names.length ? members(names.length) + ': ' + names.join('، ') : 'لا أعضاء بعد';
     $('cat-type').textContent = project ? '' : flowLabel(x) + (x.group === 'general' ? '' : ' · النوع: ' + typeName(x.group));
     $('cat-edit').hidden = project;
     $('cat-edit-box').hidden = !project;
-    $('cat-back-text').textContent = project ? 'كل القوائم' : 'كل الفئات';
+    $('cat-back-text').textContent = project ? 'المشاريع' : 'كل الفئات';
     $('cat-income-label').textContent = project ? 'المقبوض' : 'دخل';
     $('cat-expense-label').textContent = project ? 'المصروف' : 'صرفت';
     $('cat-net-label').textContent = project ? 'الصافي النقدي' : 'الصافي';
@@ -803,7 +837,7 @@ window.Book = function (c) {
     moves.replaceChildren();
     moves.classList.toggle('timeline', project);
     list.slice(0, 300).forEach(function (m) { moves.append(moveRow(m, true, x.id)); });
-    if (!list.length) empty(moves, project ? 'لا حركات على هذه القائمة بعد.' : 'لا حركات على هذه الفئة بعد.');
+    if (!list.length) empty(moves, project ? 'لا حركات على هذا المشروع بعد.' : 'لا حركات على هذه الفئة بعد.');
     if (fill) {
       choose('e-color', L.catColor(x));
       $('e-name').value = x.name;
@@ -846,7 +880,7 @@ window.Book = function (c) {
   });
   function removeShown() {
     var project = isProject(cat), back = parent();
-    if (!confirm(project ? 'حذف القائمة «' + catName(cat) + '»؟ حركاتها تبقى ويُفك ربطها بها، وسجلات أشخاصها تبقى في صفحة «الناس».'
+    if (!confirm(project ? 'حذف المشروع «' + catName(cat) + '»؟ حركاتها تبقى ويُفك ربطها بها، وسجلات أعضائه تبقى في صفحة «الناس».'
       : 'حذف الفئة «' + catName(cat) + '»؟ حركاتها تبقى بدون فئة.')) return;
     c.sync();
     var gone = cat;
