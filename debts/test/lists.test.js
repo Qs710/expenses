@@ -380,3 +380,52 @@ test('amount in words', () => {
     [1250500, 'ألف ومئتان وخمسون ديناراً و500 فلس'], [3000000, 'ثلاثة آلاف دينار'], [500, '500 فلس'], [0, '']];
   for (const [fils, words] of cases) assert.strictEqual(L.amountWords(fils), words, String(fils));
 });
+
+test('الاتفاق: الإجمالي من الكمية وسعر الوحدة بالفلس، أو مقطوع، والباقي بعد الدفعات', () => {
+  assert.equal(L.dealTotal(2500, 333), 833); // 832.5 فلس: النصف للأعلى
+  assert.equal(L.dealTotal(1001, 1), 1);
+  assert.equal(L.dealTotal(1e12, 1e12), null);
+  const { s: s0, list, mem } = house();
+  const save = (s, deal, amount = '') => L.saveDue(s, { mem, kind: 'expense', amount, date: '2026-03-01', deal });
+  let r = save(s0, { item: 'أبواب', qty: '١٢٫٥', unit: 'متر', price: '40' }, '1');
+  let s = ok(r);
+  assert.deepEqual(s.dues[0].deal, { item: 'أبواب', qty: 12500, unit: 'متر', price: 40000 });
+  assert.equal(s.dues[0].amount, 500000);
+  s = pay(s, mem, list, '200');
+  assert.equal(L.memberStats(s, mem).cur.JOD.balance, 300000);
+  assert.equal(L.listRoll(s, list).owe, 300000);
+  s = pay(s, mem, list, '350');
+  assert.equal(L.memberStats(s, mem).cur.JOD.balance, -50000);
+  assert.equal(L.listRoll(s, list).claim, 50000);
+  // مقطوع
+  assert.equal(ok(save(s0, { item: 'دهان' }, '750')).dues[0].amount, 750000);
+  assert.equal(save(s0, { item: 'x', price: '5' }, '5').ok, false);
+  assert.equal(save(s0, { item: 'x', qty: 'abc' }, '5').ok, false);
+  assert.equal(save(s0, { item: 'x' }, '').ok, false);
+  assert.equal(L.saveDue(s0, { mem, kind: 'income', amount: '5', date: '2026-03-01', deal: { item: 'x' } }).ok, false);
+});
+
+test('الاتفاق: يُحفظ ويُستورد ويُدمج ويظهر في الفاتورة والإكسل، والبيانات القديمة كما هي', () => {
+  const { s: s0, list, mem } = house();
+  const plain = due(s0, mem, '10');
+  assert.equal(JSON.parse(L.serialize(plain)).version, 5);
+  const s = ok(L.saveDue(plain, { mem, kind: 'expense', date: '2026-03-02', deal: { item: 'بلاط', qty: '3', unit: 'متر', price: '7.5' } }));
+  assert.equal(JSON.parse(L.serialize(s)).version, 6);
+  assert.deepEqual(roundTrip(s), s);
+  for (const spoil of [(d) => { d.version = 5; }, (d) => { d.dues[1].deal.price += 1; }, (d) => { d.dues[1].deal.extra = 1; }, (d) => { d.dues[1].deal = 'x'; }]) {
+    const d = JSON.parse(L.serialize(s));
+    spoil(d);
+    assert.equal(L.deserialize(JSON.stringify(d)).ok, false);
+  }
+  const merged = L.mergeStates(plain, pay(plain, mem, list, '4'), s);
+  assert.deepEqual(merged.dues.find((d) => d.deal).deal, s.dues[1].deal);
+  assert.equal(merged.moves.length, 1);
+  assert.equal(L.sameData(s, plain), false);
+  // تعديل المستحق بلا تفاصيل يبقيها
+  const kept = ok(L.saveDue(s, { id: s.dues[1].id, kind: 'expense', amount: '22.5', date: '2026-03-03' }));
+  assert.deepEqual(kept.dues[1].deal, s.dues[1].deal);
+  const key = L.nameKey('أبو علي');
+  const text = JSON.stringify(X.invoice(s, key, {}).groups[0].rows);
+  for (const part of ['بلاط', 'الكمية: 3 متر', 'سعر الوحدة: 7.500', 'الإجمالي: 22.500']) assert.ok(text.includes(part), part);
+  assert.ok(JSON.stringify(X.report(s, null).lists).includes('سعر الوحدة: 7.500'));
+});

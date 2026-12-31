@@ -24,10 +24,9 @@
     <label class="month" data-view="home entries money reports salary cats"><span class="sr">الشهر</span> <input type="month" id="month"></label>
     <button type="button" id="eye" class="hbtn" data-view="home" aria-label="إخفاء المبالغ" hidden><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
     <button type="button" id="search-btn" class="hbtn" data-view="people" aria-label="بحث"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
-    <button type="button" id="acc-wa" class="hbtn" aria-label="تذكير واتساب"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
+    <button type="button" id="inv-btn" class="hbtn" aria-label="فاتورة" title="فاتورة"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg></button>
     <a id="acc-call" class="hbtn" aria-label="اتصال" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg></a>
     <button type="button" id="mb-send" class="hbtn" aria-label="إرسال كشف"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span class="sr">إرسال كشف</span></button>
-    <button type="button" id="inv-btn" class="hbtn" aria-label="فاتورة" title="فاتورة"><svg class="i" aria-hidden="true"><use href="#i-invoice"/></svg></button>
     <button type="button" id="menu-btn" class="hbtn" aria-label="القائمة" aria-controls="menu" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
   </div>
   <nav id="tabs" aria-label="التنقل السريع">
@@ -40,10 +39,12 @@
 <nav id="menu" aria-label="الأقسام" hidden>
   <div id="menu-chat"></div>
   <button type="button" id="menu-eye"><span>إخفاء المبالغ</span></button>
+  <hr>
   <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">حسابي</span></button>
   <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المجموعات</span></button>
   <button type="button" data-go="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="mt">الناس والديون</span></button>
   <button type="button" data-go="library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="mt">المكتبة</span></button>
+  <hr>
   <button type="button" data-go="reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="mt">التقارير</span></button>
   <button type="button" data-go="money"><svg class="i" aria-hidden="true"><use href="#i-cash"/></svg><span class="mt">المصاريف والدخل</span></button>
   <button type="button" data-go="cats"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="mt">الفئات</span></button>
@@ -223,6 +224,7 @@
     <p id="grp-names" class="grp-names" hidden></p>
     <p id="cat-type" class="hint"></p>
     <button type="button" id="cat-edit" class="btn ghost small" hidden>تعديل الفئة</button>
+    <h3 id="grp-cash-h" class="grp-h" hidden>صندوق المشروع</h3>
     <div class="trio card">
       <div><span id="cat-income-label">دخل</span><strong id="cat-income" class="owed-t"></strong></div>
       <div><span id="cat-expense-label">صرفت</span><strong id="cat-expense" class="owe-t"></strong></div>
@@ -249,7 +251,7 @@
     </div>
     <button type="button" id="cat-person" class="btn ghost wide-block" hidden></button>
     <div id="list-people" hidden>
-      <div class="row list-add"><button type="button" id="list-add-person" class="btn wide"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>إضافة عضو</button><button type="button" id="list-add-section" class="btn ghost">+ قسم</button></div>
+      <div class="row list-add"><h3 class="grp-h">الأعضاء <span id="proj-count"></span></h3><button type="button" id="list-add-person" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>إضافة عضو</button><button type="button" id="list-add-section" class="btn ghost small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>قسم</button></div>
       <div id="proj-people"></div>
     </div>
     <div class="card">
@@ -291,6 +293,7 @@
       <p id="mb-phone" class="hint"></p>
       <p id="mb-msg" class="msg" role="status"></p>
     </div>
+    <div id="mb-agree" class="card mb-agree" hidden></div>
     <button type="button" id="mb-more" class="link" aria-expanded="false" aria-controls="mb-other-box">خيارات أكثر</button>
     <div id="mb-other-box" class="card" hidden>
       <label id="mb-section-row">القسم <select id="mb-section"></select></label>
@@ -380,25 +383,29 @@
     <div id="person-view" class="person-view" hidden>
       <button type="button" id="person-clear" class="link"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>رجوع للناس</button>
       <div class="pcard">
+        <p id="acc-foot" class="acc-totals" hidden></p>
         <div id="person-summary"></div>
-      </div>
-      <div id="after-send" class="after-send" hidden>
-        <span>أرسل له إشعاراً بآخر مبلغ:</span>
-        <div class="row"><button type="button" id="after-wa" class="btn">واتساب</button><button type="button" id="after-sms" class="btn ghost">رسالة نصية</button></div>
-      </div>
-      <details id="acc-more">
-        <summary>خيارات أكثر</summary>
-        <div class="row wrap">
-          <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
-          <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
-          <button type="button" id="acc-opts" class="btn ghost">الدفتر والسقف</button>
-          <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
+        <div class="ptools">
+          <button type="button" id="acc-wa" class="ptool"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>تذكير واتساب</button>
+          <details id="acc-more">
+            <summary>خيارات الحساب</summary>
+            <div class="row wrap">
+              <a id="acc-sms" class="btn ghost" rel="noopener noreferrer">رسالة نصية</a>
+              <a id="acc-confirm" class="btn ghost" rel="noopener noreferrer">مصادقة بواتساب</a>
+              <button type="button" id="acc-opts" class="btn ghost">الدفتر والسقف</button>
+              <button type="button" id="acc-close" class="btn ghost">إغلاق الرصيد</button>
+            </div>
+          </details>
         </div>
-      </details>
-      <p id="acc-msg" class="msg" role="status"></p>
+      </div>
     </div>
     <div id="entries"></div>
-    <p id="acc-foot" class="acc-totals" hidden></p>
+    <p id="acc-msg" class="msg" role="status"></p>
+    <div id="after-send" class="after-send" hidden>
+      <span>إرسال إشعار بالمبلغ</span>
+      <button type="button" id="after-wa" class="btn">واتساب</button>
+      <button type="button" id="after-sms" class="btn ghost">رسالة نصية</button>
+    </div>
     <div id="acc-bar" class="acc-bar" hidden>
       <span id="acc-bar-sum" class="bar-sum"></span>
       <button type="button" id="acc-gave" class="act gave"><i aria-hidden="true">↑</i>أعطيت</button>
@@ -408,13 +415,19 @@
   </section>
 
   <section class="card" data-view="reports" hidden>
+    <div class="rcard">
     <h2>الإحصائيات</h2>
     <div id="stats"></div>
+    </div>
+    <div class="rcard">
     <h2>الدخل والمصاريف (6 أشهر)</h2>
     <div id="six"></div>
+    </div>
+    <div class="rcard">
     <h2>التقرير الشهري</h2>
     <p class="hint">مجموع ما استلمته وما حوّلته كل شهر، ولكل عملة وحدها.</p>
     <div id="reports"></div>
+    </div>
     <button type="button" id="rep-export" class="btn ghost wide-block">تصدير تقرير (PDF / إكسل / صورة)</button>
   </section>
 
@@ -595,7 +608,7 @@
     <p id="lock-state" class="msg"></p>
     <div class="row wrap">
       <button type="button" id="lock-set-pin" class="btn">رمز سري</button>
-      <button type="button" id="lock-set-pattern" class="btn">نمط</button>
+      <button type="button" id="lock-set-pattern" class="btn ghost">نمط</button>
       <button type="button" id="lock-now" class="btn ghost">اقفل الآن</button>
       <button type="button" id="lock-off" class="btn ghost">إلغاء القفل</button>
     </div>
@@ -612,8 +625,10 @@
 
   <section class="card" data-view="about" hidden>
     <h2>حول التطبيق</h2>
-    <p>Wallet — سجل الديون والمصاريف</p>
-    <p>رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
+    <svg class="about-logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <p class="about-name">Wallet</p>
+    <p class="about-sub">سجل الديون والمصاريف</p>
+    <p class="about-ver">رقم الإصدار: <bdi dir="ltr" id="about-version"></bdi></p>
     <div class="row wrap">
       <button type="button" id="update-check" class="btn">البحث عن تحديثات</button>
       <button type="button" id="update-install" class="btn" hidden>تحديث الآن</button>
@@ -655,6 +670,7 @@
   </section>
 </main>
 <dialog id="update-dialog" aria-labelledby="up-title">
+  <svg class="about-logo" aria-hidden="true"><use href="#i-logo"/></svg>
   <h2 id="up-title">تحديث جديد</h2>
   <p id="up-text"></p>
   <div class="row">
@@ -805,6 +821,27 @@
   <div class="row dlg-actions"><button type="button" id="cl-cancel" class="link">إلغاء</button><button type="button" id="cl-add" class="btn">أضف المحدد</button></div>
 </dialog>
 
+<dialog id="agree-dialog" aria-labelledby="ag-title">
+  <form id="agree-form" novalidate>
+    <h2 id="ag-title"></h2>
+    <p class="hint">يُسجَّل ديناً له عليك، ويُخصم منه كل ما تدفعه له.</p>
+    <label>الوصف <input type="text" id="ag-item" maxlength="500" autocomplete="off" placeholder="مثال: أبواب المطبخ"></label>
+    <div class="row">
+      <label class="wide">الكمية <input type="text" id="ag-qty" inputmode="decimal" dir="ltr" maxlength="20" autocomplete="off"></label>
+      <label class="wide">الوحدة <input type="text" id="ag-unit" maxlength="30" autocomplete="off" list="ag-units" placeholder="متر، حبة، يوم"></label>
+    </div>
+    <datalist id="ag-units"><option value="متر"></option><option value="متر مربع"></option><option value="متر مكعب"></option><option value="حبة"></option><option value="يوم"></option><option value="طن"></option></datalist>
+    <label>سعر الوحدة <input type="text" id="ag-price" inputmode="decimal" dir="ltr" maxlength="20" autocomplete="off" placeholder="0.000"></label>
+    <label>الإجمالي (أو المبلغ المقطوع) <input type="text" id="ag-total" inputmode="decimal" dir="ltr" maxlength="20" autocomplete="off" placeholder="0.000"></label>
+    <div class="row">
+      <label class="wide">التاريخ <input type="date" id="ag-date"></label>
+      <label class="wide">العملة <select id="ag-cur"><option value="JOD">دينار أردني</option><option value="USD">دولار</option><option value="SAR">ريال سعودي</option></select></label>
+    </div>
+    <p id="ag-msg" class="msg error" role="alert"></p>
+    <div class="row dlg-actions"><button type="button" id="ag-cancel" class="link">تخطي</button><button type="submit" class="btn">حفظ الاتفاق</button></div>
+  </form>
+</dialog>
+
 <dialog id="due-dialog" aria-labelledby="due-title">
   <form id="due-form" novalidate>
     <h2 id="due-title"></h2>
@@ -854,7 +891,7 @@
     </div>
     <label class="check"><input type="checkbox" id="inv-notes"> أرفق ملاحظاتي (قد تذكر غيره)</label>
     <p class="hint">أرسل الفاتورة بصيغة:</p>
-    <div class="row wrap"><button type="submit" class="btn" value="pdf">PDF</button><button type="submit" class="btn" value="png">صورة</button></div>
+    <div class="row wrap"><button type="submit" class="btn" value="pdf">PDF</button><button type="submit" class="btn ghost" value="png">صورة</button></div>
     <p id="inv-msg" class="msg" role="status"></p>
     <div class="row dlg-actions"><button type="button" id="inv-close" class="link">إغلاق</button></div>
   </form>

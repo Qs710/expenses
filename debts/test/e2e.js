@@ -2107,6 +2107,66 @@ test('invoice: without a number it takes one (typed or picked), saves it, then s
   assert.strictEqual((await sent(page))[0][4], '962781234567');
 });
 
+test('agreement: popup on a new member, skip is remembered, auto total, remaining in chat, group and invoice', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await android(page, {});
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'نجار', '0791111111');
+  await addPerson(page, '#list-add-person', 'حداد');
+  const open = page.locator('#agree-dialog[open]');
+  const mem = (name) => page.locator('#proj-people .mem').filter({ hasText: name });
+  await mem('حداد').click();
+  await open.waitFor();
+  await page.click('#ag-cancel');
+  await page.click('#chat-back');
+  await mem('حداد').click();
+  assert.strictEqual(await open.count(), 0, 'no nagging after skip');
+  await page.click('#chat-back');
+  await mem('نجار').click();
+  await open.waitFor();
+  await page.fill('#ag-item', 'أبواب المطبخ');
+  await page.fill('#ag-qty', '12.5');
+  await page.fill('#ag-unit', 'متر');
+  await page.fill('#ag-price', '40');
+  assert.strictEqual(await page.inputValue('#ag-total'), '500.000');
+  await page.locator('#ag-total:read-only').waitFor();
+  await page.click('#agree-form button[type=submit]');
+  assert.strictEqual(await open.count(), 0);
+  await page.click('#mb-actions [data-act=paid]');
+  await page.fill('#mv-amount', '200');
+  await page.click('#mv-save');
+  await expectAmount(page, '#mb-agree [data-agree=total]', '500.000');
+  await expectAmount(page, '#mb-agree [data-agree=paid]', '200.000');
+  await expectAmount(page, '#mb-agree [data-agree=left]', '300.000');
+  // اتفاق ثانٍ مقطوع، ثم تعديل الأول
+  await page.click('#mb-other [data-act=agree]');
+  await page.fill('#ag-item', 'تركيب');
+  await page.fill('#ag-total', '50');
+  await page.click('#agree-form button[type=submit]');
+  await expectAmount(page, '#mb-agree [data-agree=left]', '350.000');
+  await page.locator('#mb-agree .agree-row').filter({ hasText: 'المطبخ' }).click();
+  await page.fill('#ag-qty', '2');
+  assert.strictEqual(await page.inputValue('#ag-total'), '80.000');
+  await page.click('#agree-form button[type=submit]');
+  await expectAmount(page, '#mb-agree [data-agree=left]', '70.000');
+  assert.match(await text(page, '#mb-agree [data-agree=left]'), /لي عنده/);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  const s = await stored(page);
+  assert.strictEqual(s.version, 6);
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  await page.click('#inv-form button[value=png]');
+  const drawn = await drawnText(page);
+  for (const want of ['أبواب', 'سعر', '40.000', '80.000']) assert.ok(drawn.includes(want), `${want}: ${drawn}`);
+  await page.click('#inv-close');
+  await page.click('#chat-back');
+  const row = clean(await mem('نجار').textContent());
+  assert.match(row, /باقي لي عنده 70\.000/);
+  await expectAmount(page, '#proj-people [data-total=claim]', '70.000');
+  await page.reload();
+  assert.strictEqual((await stored(page)).dues.filter((d) => d.deal).length, 2);
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }
@@ -2120,6 +2180,10 @@ test('invoice: without a number it takes one (typed or picked), saves it, then s
     context.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) external.push(r.url()); });
     const page = await context.newPage();
     autoNavigate(page);
+    // نافذة الاتفاق تظهر لكل عضو جديد: نتخطاها، إلا في اختباراتها
+    if (!t.name.startsWith('agreement')) {
+      await page.addLocatorHandler(page.locator('#agree-dialog[open]'), () => page.locator('#ag-cancel').click());
+    }
     page.setDefaultTimeout(4000);
     page.external = external;
     page.dialogs = [];

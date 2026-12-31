@@ -25,7 +25,8 @@
       L.memberRecords(state, m.id).forEach(function (r) {
         if (month && r.date.slice(0, 7) !== month) return;
         rows.push({ list: name('cats', m.proj), section: name('sections', m.sec), person: m.name, date: r.date,
-          type: types[r.type] + curSuffix(r.cur), amount: r.amount, note: r.note });
+          type: (r.deal ? 'اتفاق' : types[r.type]) + curSuffix(r.cur), amount: r.amount,
+          note: [r.deal && L.dealText(r.deal, r.amount), r.note].filter(Boolean).join(' — ') });
       });
     });
     return rows;
@@ -132,6 +133,7 @@
       opening: Object.keys(before).filter(function (cur) { return before[cur]; }).map(function (cur) { return side(before[cur], cur); }),
       rows: shown.map(function (r) {
         var parts = [LOG_TYPES[r.type]];
+        if (r.deal) parts.push(L.dealText(r.deal, r.amount));
         if (lists.length > 1 && where(r)) parts.push(where(r));
         if (o.notes && r.note) parts.push(r.note);
         return { date: r.date, type: parts.join(' — '), amount: r.amount, cur: r.cur, after: r.after };
@@ -157,6 +159,7 @@
       var g = { cur: cur, debit: 0, credit: 0, balance: mine[mine.length - 1].after };
       g.rows = mine.map(function (r) {
         var parts = [LOG_TYPES[r.type]];
+        if (r.deal) parts.push(L.dealText(r.deal, r.amount));
         var place = [r.list, r.section].filter(Boolean).join(' › ');
         if (where.length > 1 && place) parts.push(place);
         if (o.notes && r.note) parts.push(r.note);

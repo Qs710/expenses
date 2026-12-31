@@ -648,9 +648,11 @@
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
     // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو اتجاه أو لون لفئة أو حركة مربوطة بمشروع
-    var v = needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    var v = hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
+
+  function hasDeals(state) { return Array.isArray(state.dues) && state.dues.some(function (d) { return !!(d && d.deal); }); }
 
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
@@ -690,7 +692,7 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 5) {
+    if (isObject(d) && d.version > 6) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
@@ -701,7 +703,7 @@
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
     ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if ([1, 2, 3, 4, 5].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4, 5, 6].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
     if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
@@ -712,7 +714,7 @@
     if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
-    if (needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
+    if (hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -1073,11 +1075,49 @@
   function buildDue(o) {
     var d = { id: o.id, mem: o.mem, kind: o.kind, amount: o.amount, date: o.date, note: typeof o.note === 'string' ? o.note.trim() : '' };
     if (o.cur && o.cur !== 'JOD') d.cur = o.cur;
+    if (o.deal) d.deal = buildDeal(o.deal);
     return d;
+  }
+  // اتفاق مع عضو: «له عليّ» بتفاصيل اختيارية. qty بالأجزاء من ألف، price سعر الوحدة بالفلس
+  var MAX_UNIT = 30;
+  function buildDeal(o) {
+    var x = { item: typeof o.item === 'string' ? o.item.trim() : '' };
+    if (o.qty !== undefined) x.qty = o.qty;
+    if (typeof o.unit === 'string' && o.unit.trim()) x.unit = o.unit.trim();
+    if (o.price !== undefined) x.price = o.price;
+    return x;
+  }
+  // الكمية × سعر الوحدة، بأقرب فلس (النصف للأعلى). null إن خرج عن الحد
+  function dealTotal(qty, price) {
+    var v = qty * price;
+    if (!(v <= Number.MAX_SAFE_INTEGER)) return null;
+    var total = Math.floor(v / 1000) + (v % 1000 >= 500 ? 1 : 0);
+    return total <= MAX_FILS ? total : null;
+  }
+  // نص التفاصيل للكشف والفاتورة والإكسل
+  function dealText(deal, amount) {
+    var parts = [];
+    if (deal.item) parts.push(deal.item);
+    if (deal.qty) parts.push('الكمية: ' + deal.qty / 1000 + (deal.unit ? ' ' + deal.unit : ''));
+    if (deal.price) parts.push('سعر الوحدة: ' + formatAmount(deal.price));
+    parts.push((deal.price ? 'الإجمالي: ' : 'مبلغ مقطوع: ') + formatAmount(amount));
+    return parts.join('، ');
+  }
+  function checkDeal(d) {
+    var x = d.deal;
+    if (x === undefined) return null;
+    if (d.kind !== 'expense' || !isObject(x) || !hasExactKeys(x, Object.keys(buildDeal(x))) || typeof x.item !== 'string') return 'الاتفاق غير صحيح';
+    if (x.item.length > MAX_NOTE || (x.unit !== undefined && (typeof x.unit !== 'string' || x.unit.length > MAX_UNIT))) return 'وصف الاتفاق طويل جداً';
+    var positive = function (v) { return v === undefined || (Number.isInteger(v) && v > 0 && v <= MAX_FILS); };
+    if (!positive(x.qty)) return 'الكمية غير صحيحة';
+    if (!positive(x.price)) return 'سعر الوحدة غير صحيح';
+    if (x.price !== undefined && x.qty === undefined) return 'اكتب الكمية مع سعر الوحدة';
+    if (x.price !== undefined && dealTotal(x.qty, x.price) !== d.amount) return 'الإجمالي لا يطابق الكمية وسعر الوحدة';
+    return null;
   }
   function checkDue(d) {
     if (typeof d.mem !== 'string' || !ID_RE.test(d.mem)) return 'الشخص غير صحيح';
-    return checkMove({ kind: d.kind, amount: d.amount, date: d.date, note: d.note, cat: '', cur: d.cur });
+    return checkMove({ kind: d.kind, amount: d.amount, date: d.date, note: d.note, cat: '', cur: d.cur }) || checkDeal(d);
   }
   // مفاتيح السجل هي نفسها التي يبنيها build، فلا حقول زائدة ولا فارغة
   function isRecords(list, max, build, check) {
@@ -1225,7 +1265,20 @@
     if (!old && list.length >= MAX_DUES) return fail(state, 'وصلت للحد الأقصى من السجلات');
     var mem = old ? old.mem : f.mem;
     if (!old && !(state.members || []).some(function (x) { return x.id === mem; })) return fail(state, 'الشخص غير موجود');
-    var d = buildDue({ id: old ? old.id : newId(list), mem: mem, kind: f.kind, amount: parseAmount(f.amount), date: f.date, note: f.note, cur: f.cur });
+    var amount = parseAmount(f.amount), deal = old && old.deal;
+    if (f.deal) {
+      // الحقول تصل نصوصاً كما كتبها المستخدم
+      deal = { item: f.deal.item, unit: f.deal.unit };
+      var fields = ['qty', 'price'];
+      for (var i = 0; i < fields.length; i++) {
+        var raw = String(f.deal[fields[i]] || '').trim();
+        if (!raw) continue;
+        deal[fields[i]] = parseAmount(raw);
+        if (deal[fields[i]] === null) return fail(state, i ? 'سعر الوحدة غير صحيح' : 'الكمية غير صحيحة');
+      }
+      if (deal.qty && deal.price) amount = dealTotal(deal.qty, deal.price);
+    }
+    var d = buildDue({ id: old ? old.id : newId(list), mem: mem, kind: f.kind, amount: amount, date: f.date, note: f.note, cur: f.cur, deal: deal });
     var err = checkDue(d);
     if (err) return fail(state, err);
     return withId(success(withList(state, 'dues', old ? list.map(function (x) { return x === old ? d : x; }) : list.concat([d]))), d.id);
@@ -1242,7 +1295,10 @@
     var rows = [];
     [['due', state.dues], ['move', state.moves]].forEach(function (p) {
       (p[1] || []).forEach(function (x) {
-        if (x.mem === id) rows.push({ source: p[0], item: x, type: TYPE_OF[p[0]][x.kind], date: x.date, amount: x.amount, cur: x.cur || 'JOD', note: x.note });
+        if (x.mem !== id) return;
+        var row = { source: p[0], item: x, type: TYPE_OF[p[0]][x.kind], date: x.date, amount: x.amount, cur: x.cur || 'JOD', note: x.note };
+        if (x.deal) row.deal = x.deal;
+        rows.push(row);
       });
     });
     return rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
@@ -1356,8 +1412,10 @@
       // own: حساب الشخص العام وحده، بلا القوائم
       if (o.own || nameKey(x.name) !== key || (o.proj && x.proj !== o.proj)) return;
       memberRecords(state, x.id).forEach(function (r) {
-        rows.push({ date: r.date, type: r.type, amount: r.amount, cur: r.cur, note: r.note,
-          list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: SIGN[r.type] });
+        var row = { date: r.date, type: r.type, amount: r.amount, cur: r.cur, note: r.note,
+          list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: SIGN[r.type] };
+        if (r.deal) row.deal = r.deal;
+        rows.push(row);
       });
     });
     if (o.general && !o.proj) state.entries.forEach(function (e) {
@@ -1714,6 +1772,8 @@
     renamePerson: renamePerson,
     memberCount: memberCount,
     saveDue: saveDue,
+    dealTotal: dealTotal,
+    dealText: dealText,
     removeDue: removeDue,
     memberRecords: memberRecords,
     memberStats: memberStats,

@@ -64,11 +64,11 @@ window.Lists = function (c) {
     var records = L.memberRecords(c.state(), m.id), last = records[records.length - 1];
     var line = el('small', 'last');
     if (last) {
-      line.append(TYPES[last.type] + ' ', num(last.amount));
+      line.append((last.deal ? 'اتفاق' : TYPES[last.type]) + ' ', num(last.amount));
       if (last.cur !== 'JOD') line.append(' ' + L.CURRENCIES[last.cur]);
     } else line.textContent = 'لا حركات بعد';
+    if (stats.cost) line.append(' · الكلفة ', num(stats.cost));
     who.append(line);
-    if (stats.cost) { var s = el('small', 'hint-in'); s.append('الكلفة ', num(stats.cost)); who.append(s); }
     row.append(who, balancesNode(stats.cur));
     return row;
   }
@@ -94,19 +94,21 @@ window.Lists = function (c) {
     var sections = list('sections').filter(function (x) { return x.proj === id; });
     var members = list('members').filter(function (x) { return x.proj === id; });
     box.replaceChildren();
+    $('proj-count').textContent = members.length || '';
     if (sections.length || members.length) {
       var roll = L.listRoll(state, id);
       var cards = el('div', 'two grp-totals');
       [['لي', roll.claim, 'owed-t', 'claim'], ['عليّ', roll.owe, 'owe-t', 'owe']].forEach(function (x) {
         var card = el('div', 'sumcard');
-        var value = el('strong', x[2]);
+        var value = el('strong', x[1] ? x[2] : 'zero-t');
         value.dataset.total = x[3];
         value.append(num(x[1]));
         card.append(el('span', '', x[0]), value);
         cards.append(card);
       });
+      // الأرصدة في البطاقتين، فلا تتكرر هنا: الكلفة، والعملات الأخرى
       var top = el('p', 'roll-top');
-      top.append(totalsLine(roll));
+      top.append(totalsLine({ cost: roll.cost, foreignCost: roll.foreignCost, owe: 0, claim: 0, foreign: roll.foreign }));
       box.append(cards, top);
     }
     sections.forEach(function (s) {
@@ -114,8 +116,11 @@ window.Lists = function (c) {
       var card = button('proj sec', '', function () { openSection(s.id); });
       card.dataset.section = s.id;
       var head = el('b');
-      head.append(el('bdi', 'name', s.name), el('span', 'count', peopleCount(r.people)));
-      card.append(head, totalsLine(r));
+      // قسم فارغ: سطر واحد بلا أصفار
+      var bare = !r.people && !r.cost && !r.owe && !r.claim && !Object.keys(r.foreignCost).length && !Object.keys(r.foreign).length;
+      head.append(el('bdi', 'name', s.name), el('span', 'count', r.people ? peopleCount(r.people) : 'لا أشخاص بعد'));
+      card.append(head);
+      if (!bare) card.append(totalsLine(r));
       box.append(card);
       var inside = members.filter(function (m) { return m.sec === s.id; });
       if (inside.length) {
@@ -451,6 +456,8 @@ window.Lists = function (c) {
     renderMember();
     c.go('member');
     toLatest();
+    // أول فتح لعضو بلا حركات: نعرض الاتفاق، ومن تخطّاه لا نعيده في هذه الجلسة
+    if (!skipped.has(id) && !L.memberRecords(c.state(), id).length) openAgree(null, true);
   }
   // كالمحادثة: الأحدث في الأسفل
   function toLatest() { window.scrollTo(0, document.documentElement.scrollHeight); }
@@ -458,7 +465,8 @@ window.Lists = function (c) {
     c.sync();
     var m = byId('members', memId);
     if (!m) return;
-    if (type === 'theirs' || type === 'mine') openDue(null, type === 'theirs' ? 'expense' : 'income');
+    if (type === 'agree') openAgree();
+    else if (type === 'theirs' || type === 'mine') openDue(null, type === 'theirs' ? 'expense' : 'income');
     // ومن حُذفت قائمته تُسجَّل دفعته باسمه بلا قائمة
     else c.add(type === 'paid' ? 'expense' : 'income', { cat: m.proj || '', mem: m.id });
   }
@@ -507,7 +515,8 @@ window.Lists = function (c) {
       }));
     };
     fill($('mb-actions'), [['paid', 'أعطيت', 'act gave'], ['got', 'أخذت', 'act took']]);
-    fill($('mb-other'), [['theirs', '+ له عليّ', 'btn ghost wide'], ['mine', '+ لي عليه', 'btn ghost wide']]);
+    fill($('mb-other'), [['theirs', '+ له عليّ', 'btn ghost wide'], ['mine', '+ لي عليه', 'btn ghost wide'], ['agree', 'اتفاق', 'btn ghost wide']]);
+    renderAgreement(stats, records);
     $('mb-face').textContent = Array.from(m.name)[0];
     $('mb-face').className = 'face ' + c.avatarClass(m.name);
     $('mb-other-box').hidden = !more;
@@ -548,8 +557,14 @@ window.Lists = function (c) {
     row.dataset.type = r.type;
     date.dir = 'ltr';
     meta.append(date);
-    if (r.note) meta.append(' · ', c.masked(L.cut(r.note, 80)));
-    info.append(el('span', 'name', TYPES[r.type]), meta);
+    date.className = 'd';
+      if (r.deal) {
+      var deal = el('span', 'note');
+      if (r.deal.item) deal.append(c.masked(L.cut(r.deal.item, 80)), ' · ');
+      deal.append(dealLine(r.deal));
+      meta.append(el('span', 'sep', ' · '), deal);
+    } else if (r.note) meta.append(el('span', 'sep', ' · '), el('span', 'note', c.masked(L.cut(r.note, 80))));
+    info.append(el('span', 'name', r.deal ? 'اتفاق' : TYPES[r.type]), meta);
     var side = el('div', 'sum-side');
     var sum = el('span', 'amt ' + (r.type === 'theirs' || r.type === 'mine' ? '' : r.type === 'paid' ? 'owed-t' : 'owe-t'));
     sum.append(num(r.amount));
@@ -559,7 +574,8 @@ window.Lists = function (c) {
     side.append(sum, then);
     var acts = el('span', 'acts'), what = TYPES[r.type] + ' ' + r.date;
     acts.append(button('edit', '✎', function () {
-      if (r.source === 'due') openDue(r.item.id);
+      if (r.deal) openAgree(r.item.id);
+      else if (r.source === 'due') openDue(r.item.id);
       else c.add(r.item.kind, { move: r.item });
     }, 'تعديل ' + what), button('del owe-t', '✕', function () {
       if (!confirm('حذف ' + what + '؟')) return;
@@ -629,6 +645,111 @@ window.Lists = function (c) {
     else c.go('projects');
   }
 
+  /* ---------- الاتفاق ---------- */
+  function dealLine(deal) {
+    var line = el('span', 'deal-line');
+    if (deal.qty) line.append(el('bdi', '', String(deal.qty / 1000)), deal.unit ? ' ' + deal.unit : '');
+    if (deal.price) line.append(' × ', num(deal.price));
+    else line.append(deal.qty ? ' · مقطوع' : 'مبلغ مقطوع');
+    return line;
+  }
+  // بطاقة التفاصيل والملخص: الاتفاق، وصله، باقي له (لكل عملة)
+  function renderAgreement(stats, records) {
+    var box = $('mb-agree'), deals = records.filter(function (r) { return r.deal; });
+    box.replaceChildren();
+    box.hidden = !deals.length;
+    if (!deals.length) return;
+    box.append(el('h3', '', deals.length > 1 ? 'الاتفاقات' : 'الاتفاق'));
+    deals.forEach(function (r) {
+      var row = button('agree-row', '', function () { openAgree(r.item.id); });
+      var what = el('span', 'who');
+      what.append(el('bdi', 'name', r.deal.item || 'اتفاق'), dealLine(r.deal));
+      var total = el('strong');
+      total.append(num(r.amount));
+      if (r.cur !== 'JOD') total.append(' ' + L.CURRENCIES[r.cur]);
+      row.append(what, total, el('span', 'sr', 'تعديل'));
+      box.append(row);
+    });
+    Object.keys(stats.cur).forEach(function (cur) {
+      var t = stats.cur[cur];
+      var agreed = deals.reduce(function (sum, r) { return sum + (r.cur === cur ? r.amount : 0); }, 0);
+      if (!agreed) return;
+      var cells = el('div', 'agree-sum');
+      var cell = function (label, value, cls) {
+        var item = el('div');
+        item.dataset.agree = cls;
+        item.append(el('small', '', label + (cur === 'JOD' ? '' : ' (' + L.CURRENCIES[cur] + ')')), value);
+        cells.append(item);
+      };
+      cell('الاتفاق', num(agreed), 'total');
+      cell('وصله', num(t.paid), 'paid');
+      cell(t.balance < 0 ? 'لي عنده' : 'باقي له', num(Math.abs(t.balance), t.balance > 0 ? 'owe-t' : t.balance < 0 ? 'owed-t' : ''), 'left');
+      box.append(cells);
+      // ما يفسّر الفرق إن وُجد غير الاتفاق والدفعات
+      var rest = [['له غير الاتفاق', t.theirs - agreed], ['لي عليه', t.mine], ['قبضت منه', t.got]].filter(function (x) { return x[1]; });
+      if (!rest.length) return;
+      var note = el('p', 'hint');
+      rest.forEach(function (x, i) { note.append((i ? ' · ' : '') + x[0] + ' ', num(x[1])); });
+      box.append(note);
+    });
+  }
+
+  var skipped = new Set(), agreeEdit = '', agreeSnapshot = '', agreeMem = '', agreeAuto = false;
+  function openAgree(id, intro) {
+    var d = id && byId('dues', id), m = byId('members', memId);
+    if (!m || (id && !d)) return;
+    var deal = (d && d.deal) || {};
+    agreeEdit = d ? d.id : '';
+    agreeSnapshot = d ? JSON.stringify(d) : '';
+    agreeMem = m.id;
+    $('ag-title').textContent = (d ? 'تعديل الاتفاق — ' : 'اتفاق مع ') + m.name;
+    $('ag-item').value = deal.item || '';
+    $('ag-qty').value = deal.qty ? String(deal.qty / 1000) : '';
+    $('ag-unit').value = deal.unit || '';
+    c.fillAmount($('ag-price'), deal.price || 0);
+    c.fillAmount($('ag-total'), d ? d.amount : 0);
+    $('ag-date').value = d ? d.date : c.today();
+    $('ag-cur').value = (d && d.cur) || 'JOD';
+    $('ag-cancel').textContent = intro ? 'تخطي' : 'إلغاء';
+    agreeAuto = !!deal.price;
+    $('ag-total').readOnly = agreeAuto;
+    say('ag-msg', '');
+    $('agree-dialog').showModal();
+    c.guard();
+    $(intro || !d ? 'ag-item' : 'ag-qty').focus();
+  }
+  // الإجمالي يُحسب وحده حين تُكتب الكمية وسعر الوحدة
+  function agreeTotal() {
+    var qty = L.parseAmount($('ag-qty').value), price = L.parseAmount(c.amountOf($('ag-price')));
+    var total = qty && price ? L.dealTotal(qty, price) : null;
+    var auto = !!(qty && price);
+    if (auto) c.fillAmount($('ag-total'), total || 0);
+    else if (agreeAuto) c.fillAmount($('ag-total'), 0);
+    agreeAuto = auto;
+    $('ag-total').readOnly = auto;
+  }
+  $('ag-qty').addEventListener('input', agreeTotal);
+  $('ag-price').addEventListener('input', agreeTotal);
+  $('ag-cancel').addEventListener('click', function () { $('agree-dialog').close(); });
+  // التخطي والإلغاء وزر الرجوع سواء
+  $('agree-dialog').addEventListener('close', function () { skipped.add(agreeMem); });
+  $('agree-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    c.sync();
+    if (agreeEdit && JSON.stringify(byId('dues', agreeEdit) || null) !== agreeSnapshot) {
+      say('ag-msg', 'تغيّر السجل من جهاز أو نافذة ثانية. أغلق وافتحه من جديد.', true);
+      return;
+    }
+    var price = c.amountOf($('ag-price')), total = c.amountOf($('ag-total')), cur = $('ag-cur').value;
+    var res = L.saveDue(c.state(), { id: agreeEdit || undefined, mem: agreeMem, kind: 'expense', amount: total,
+      date: $('ag-date').value, cur: cur, note: agreeEdit ? byId('dues', agreeEdit).note : '',
+      deal: { item: $('ag-item').value, qty: $('ag-qty').value, unit: $('ag-unit').value, price: price } });
+    if (res.ok && !c.confirmThousands(agreeAuto ? price : total, cur)) return;
+    var err = apply(res);
+    if (err) { say('ag-msg', err, true); return; }
+    $('agree-dialog').close();
+  });
+
   /* ---------- «له عليّ» و«لي عليه» ---------- */
   var dueEdit = '', dueKind = 'expense', dueSnapshot = '';
   function openDue(id, kind) {
@@ -645,6 +766,7 @@ window.Lists = function (c) {
     $('due-cur').value = (d && d.cur) || 'JOD';
     $('due-note').value = d ? d.note : '';
     say('due-msg', '');
+    $('due-dialog').dataset.kind = dueKind;
     $('due-dialog').showModal();
     c.guard();
     $('due-amount').focus();
@@ -834,7 +956,7 @@ window.Lists = function (c) {
     memberLinks: memberLinks,
     back: back,
     currentMember: function () { return byId('members', memId); },
-    refill: function () { c.refill($('due-amount')); },
+    refill: function () { ['due-amount', 'ag-price', 'ag-total'].forEach(function (id) { c.refill($(id)); }); },
     render: function () {
       renderSection();
       renderMember();

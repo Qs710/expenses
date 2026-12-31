@@ -312,6 +312,7 @@ window.Book = function (c) {
       b.setAttribute('aria-pressed', String(b.dataset.kind === k));
       b.disabled = !!editing && b.dataset.kind === 'debt';
     });
+    $('move-dialog').dataset.kind = k;
     $('add-move').hidden = debt;
     $('add-debt').hidden = !debt;
     $('mv-save').hidden = debt;
@@ -729,7 +730,7 @@ window.Book = function (c) {
       }
       var side = el('span', 'side-col');
       var when = el('small', 'when');
-      if (it.date) { when.textContent = it.date.slice(5); when.dir = 'ltr'; }
+      if (it.date) { when.textContent = +it.date.slice(8) + '/' + +it.date.slice(5, 7); when.dir = 'ltr'; }
       side.append(when);
       var roll = L.listRoll(c.state(), x.id);
       var sum = function (label, value, cls) {
@@ -740,7 +741,7 @@ window.Book = function (c) {
       if (roll.claim) sum('لي ', roll.claim, 'owed-t');
       if (roll.owe) sum('عليّ ', roll.owe, 'owe-t');
       // بلا أرصدة أعضاء: الصافي النقدي
-      if (!roll.claim && !roll.owe) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : 'owed-t');
+      if (!roll.claim && !roll.owe) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : p.cash > 0 ? 'owed-t' : 'zero-t');
       row.append(face, who, side);
       box.append(row);
     });
@@ -779,6 +780,7 @@ window.Book = function (c) {
     $('grp-face').toggleAttribute('hidden', !project);
     var names = (c.state().members || []).filter(function (m) { return m.proj === x.id; }).map(function (m) { return m.name; });
     $('grp-names').hidden = !project;
+    $('grp-cash-h').hidden = !project;
     $('grp-names').textContent = names.length ? members(names.length) + ': ' + names.join('، ') : 'لا أعضاء بعد';
     $('cat-type').textContent = project ? '' : flowLabel(x) + (x.group === 'general' ? '' : ' · النوع: ' + typeName(x.group));
     $('cat-edit').hidden = project;
@@ -814,7 +816,8 @@ window.Book = function (c) {
       if (used !== t.expense) text.append(' · تشمل المستحق غير المدفوع');
     }
 
-    $('proj-types-box').hidden = !(project && p.types.length);
+    // «بدون نوع» وحده يكرر رقم المصروف
+    $('proj-types-box').hidden = !(project && p.types.some(function (pair) { return pair[0]; }));
     var types = $('proj-types');
     types.replaceChildren();
     if (project) p.types.forEach(function (pair) {
@@ -1137,7 +1140,7 @@ window.Book = function (c) {
     if (e.note) meta.append(' · ', c.masked(L.cut(e.note, 80)));
     info.append(el('bdi', 'name', e.person), meta);
     var sum = amount(el('span', 'amt ' + (e.type === 'in' ? 'owe-t' : 'owed-t')), e.amount, e.cur);
-    sum.prepend(e.type === 'in' ? '▲ له ' : '▼ عليه ');
+    sum.prepend(el('small', 'dir', e.type === 'in' ? '▲ له ' : '▼ عليه '));
     row.append(mark, info, sum);
     return row;
   }

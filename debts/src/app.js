@@ -242,6 +242,12 @@
     return d;
   }
   // آخر حركة، كسطر معاينة تحت الاسم
+  function listDay(d) {
+    var label = dayLabel(d);
+    if (label !== d) return label;
+    var x = d.split('-');
+    return +x[2] + '/' + +x[1] + (x[0] === today().slice(0, 4) ? '' : '/' + x[0]);
+  }
   function lastNode(e) {
     var line = el('span', 'last');
     line.append(e.type === 'in' ? 'استلمت منه ' : 'حوّلت له ', num(e.amount), e.cur ? ' ' + L.CURRENCIES[e.cur] : '');
@@ -354,9 +360,9 @@
     box.replaceChildren();
     options.replaceChildren();
     if (!list.length && !listOnly.length) box.append(el('p', 'empty', 'لا يوجد أشخاص بعد.'));
-    var pref = prefs(), days = {}, last = {};
+    var pref = prefs(), days = {}, last = Object.create(null);
     list.forEach(function (p) { days[p.key] = L.overdueDays(state, p.key, today()); });
-    var lastEntry = {};
+    var lastEntry = Object.create(null);
     state.entries.forEach(function (e) {
       var k = L.nameKey(e.person);
       if (!last[k] || e.date >= last[k]) { last[k] = e.date; lastEntry[k] = e; }
@@ -384,7 +390,7 @@
       var badge = el('span', 'badge', String(p.count));
       badge.setAttribute('aria-hidden', 'true');
       var info = el('span', 'side-col');
-      info.append(el('small', 'when', lastEntry[p.key] ? dayLabel(last[p.key]) : ''), balancesNode(p));
+      info.append(el('small', 'when', lastEntry[p.key] ? listDay(last[p.key]) : ''), balancesNode(p));
       row.append(who, badge, info);
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
@@ -687,6 +693,12 @@
     } else if (A && A.openChat) A.openChat(c.phone, c.app, text);
     else window.open('https://wa.me/' + c.phone + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
   }
+  // رسالة النجاح تختفي وحدها؛ رسالة الخطأ تبقى
+  var msgTimer = 0;
+  new MutationObserver(function () {
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { if (!$('acc-msg').classList.contains('error')) $('acc-msg').textContent = ''; }, 5000);
+  }).observe($('acc-msg'), { childList: true });
   $('after-wa').addEventListener('click', function () { sendNotice('wa'); });
   $('after-sms').addEventListener('click', function () { sendNotice('sms'); });
 
@@ -717,7 +729,7 @@
     if (!p) selected = null;
     $('person-view').hidden = !p;
     if (!p) return null;
-    var totalsLine = el('div', 'meta');
+    var totalsLine = el('div', 'meta sumline');
     L.currenciesOf(p).forEach(function (pair) {
       var line = el('div', '');
       line.append('استلمت ', num(pair[1].in), ' · حوّلت ', num(pair[1].out), ' ' + L.CURRENCIES[pair[0]]);
@@ -1280,8 +1292,13 @@
     $('acc-bar-sum').replaceChildren(balancesNode(p));
     L.currenciesOf(p).forEach(function (pair) {
       var line = el('span', '');
-      line.append(el('span', 'owed-t', 'عليه: '), num(pair[1].out, 'owed-t'), ' · ', el('span', 'owe-t', 'له: '), num(pair[1].in, 'owe-t'),
-        ' · الصافي: ', balanceNode(pair[1].balance, pair[0]));
+      line.className = 'line';
+      var unit = pair[0] === 'JOD' ? '' : ' (' + L.CURRENCIES[pair[0]] + ')';
+      [['أعطيته', pair[1].out, 'owed-t'], ['أخذت منه', pair[1].in, 'owe-t']].forEach(function (x) {
+        var cell = el('span', 'cell');
+        cell.append(el('small', '', x[0] + unit), num(x[1], x[2]));
+        line.append(cell);
+      });
       foot.append(line);
     });
   }
@@ -1509,8 +1526,12 @@
       var row = el('div', 'entry');
       var top = el('div', 'top');
       top.append(el('bdi', 'name', r.month), el('span', '', L.CURRENCIES[r.cur]));
-      var line = el('div', 'meta');
-      line.append('استلمت ', num(r.in, 'owe-t'), ' · حوّلت ', num(r.out, 'owed-t'), ' · الفرق ', num(r.in - r.out));
+      var line = el('div', 'meta rsum');
+      [['استلمت ', num(r.in, 'owe-t')], ['حوّلت ', num(r.out, 'owed-t')], ['الفرق ', num(r.in - r.out)]].forEach(function (x) {
+        var cell = el('span');
+        cell.append(x[0], x[1]);
+        line.append(cell);
+      });
       row.append(top, line);
       box.append(row);
     });

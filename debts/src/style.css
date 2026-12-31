@@ -1048,3 +1048,568 @@ body[data-head=chat] section.group:not([hidden]){min-height:calc(100dvh - 70px);
 [data-view=projects]>.head,body[data-head=sub] :is([data-view=settings],[data-view=salary],[data-view=money])>h2:first-child,body[data-head=sub] :is([data-view=library],[data-view=cats],[data-view=settings])>.head h2{display:none}
 #proj-people .people-card>.cap{display:block;padding:8px 14px 0}
 #proj-people button.sec{width:calc(100% + 24px);padding:8px 14px}
+
+/* ---------- نظام التصميم ---------- */
+:root{--fs-xs:12px;--fs-s:14px;--fs-m:16px;--fs-l:18px;--fs-xl:22px;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;
+--r-s:8px;--r-m:12px;--r-l:20px;--r-pill:999px;
+--h:48px;--h-s:40px;--surface:#fff;--band:#f0f2f5;--on-btn:#fff;--shadow:0 6px 24px rgba(11,20,26,.24)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--surface:#233138;--band:#0b141a}}
+:root[data-theme=dark]{--surface:#233138;--band:#0b141a}
+
+/* العناوين */
+h2{font-size:var(--fs-l);line-height:1.4;margin:0 0 var(--s3)}
+h3{font-size:var(--fs-m);line-height:1.4}
+.hint{font-size:13px;line-height:1.6}
+
+/* الأزرار: أساسي مملوء، ثانوي .ghost بإطار، نصي .link، خطر .danger */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--h);padding:var(--s2) var(--s5);border-radius:var(--r-pill);font-size:15px;line-height:1.3;text-align:center}
+.btn.ghost{background:var(--accl);color:var(--acc);border-color:transparent}
+.btn.small{min-height:var(--h-s);padding:var(--s1) var(--s4);font-size:var(--fs-s)}
+.btn.danger{background:transparent;color:var(--red);border-color:var(--red)}
+a.btn{min-height:var(--h);border-radius:var(--r-pill)}
+.pay{border-radius:var(--r-pill)}
+.btn:active,.pay:active{filter:brightness(.92)}
+button:disabled{opacity:.45;cursor:default}
+.link{min-height:var(--h-s);font-size:var(--fs-s)}
+
+/* الحقول: إطار واحد وزاوية واحدة، والعنوان فوق الحقل */
+input,select{min-height:var(--h);padding:var(--s2) var(--s3);border-radius:var(--r-m)}
+textarea{border-radius:var(--r-m);padding:var(--s3)}
+input,select,textarea{background:var(--card);border:1px solid var(--field)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+label{font-size:var(--fs-s);margin-bottom:var(--s3)}
+label input,label select,label textarea{margin-top:var(--s1)}
+input::file-selector-button{font:inherit;font-size:var(--fs-s);font-weight:700;color:var(--acc);background:var(--accl);border:0;border-radius:var(--r-pill);min-height:30px;padding:0 var(--s3);margin-inline-end:var(--s3)}
+
+/* النوافذ المنبثقة */
+dialog{background:var(--surface);border-radius:var(--r-l);padding:var(--s5) var(--s4) var(--s4);box-shadow:var(--shadow)}
+:root[data-theme=dark] dialog{background:var(--surface)}
+dialog h2{font-size:var(--fs-l)}
+dialog input,dialog select,dialog textarea{background:var(--fill)}
+dialog::backdrop{background:rgba(11,20,26,.6)}
+
+/* قائمة ⋮ */
+#menu{width:264px;padding:var(--s2) 0;border-radius:var(--r-m);background:var(--surface);box-shadow:var(--shadow)}
+:root[data-theme=dark] #menu{background:var(--surface)}
+#menu button{gap:var(--s4);min-height:44px;padding:var(--s1) var(--s4);font-size:15px}
+#menu .i{display:block;width:22px;height:22px;color:var(--mut)}
+#menu #menu-eye,#menu #menu-chat button{padding-inline-start:54px}
+#menu button[aria-current=page]{background:var(--fill)}
+#menu button[aria-current=page] :is(.i,.mt){color:var(--acc)}
+#menu hr{margin:var(--s1) 0}
+
+/* صفحات فرعية مسطّحة: الإعدادات وحول والنسخ والقفل */
+body[data-head=sub] [data-view=settings]>.head,body[data-head=sub] :is([data-view=about],[data-view=backup],[data-view=lock])>h2:first-child{display:none}
+[data-view=settings].page{margin:0 -12px}
+.set-h{margin:0;padding:var(--s4) var(--s4) var(--s1);font-size:var(--fs-s);color:var(--acc);border-top:8px solid var(--band)}
+[data-view=settings]>.head+.set-h{border-top:0}
+.set-g{background:none;border:0;border-radius:0;padding:0}
+.set-g>*{border-top:0}
+details.set{border-top:0}
+.set-g>.setrow,details.set>summary{min-height:56px;padding:0 var(--s4);gap:var(--s4);border:0;font-size:var(--fs-m);font-weight:500;color:var(--ink)}
+.set-g .sic{width:24px;height:24px;border-radius:0;background:none;color:var(--mut)}
+details.set[open]>summary{color:var(--acc);font-weight:700}
+details.set[open]>summary .sic{color:var(--acc)}
+details.set[open]{padding-bottom:var(--s3);background:var(--card)}
+details.set>:not(summary){margin-inline:56px var(--s4)}
+details.set>summary::after,button.setrow::after{content:"";flex:none;width:7px;height:7px;margin-inline-start:auto;border-left:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg)}
+details.set[open]>summary::after{transform:rotate(-45deg)}
+.cur-row{padding:var(--s3) 0}
+
+/* مفتاح تشغيل بدل مربع الاختيار */
+:is([data-view=settings],[data-view=backup],[data-view=lock]) input[type=checkbox]{-webkit-appearance:none;appearance:none;order:2;flex:none;width:40px;height:24px;min-height:24px;margin:0;margin-inline-start:auto;padding:0;border:0;border-radius:var(--r-pill);background:radial-gradient(circle closest-side,#fff 90%,transparent) right 3px center/18px 18px no-repeat,var(--field);transition:background-position .15s}
+:is([data-view=settings],[data-view=backup],[data-view=lock]) input[type=checkbox]:checked{background:radial-gradient(circle closest-side,#fff 90%,transparent) left 3px center/18px 18px no-repeat,var(--btn)}
+:is([data-view=settings],[data-view=backup],[data-view=lock]) .check{min-height:var(--h);gap:var(--s3);margin-block:0;color:var(--ink);font-size:15px;line-height:1.5}
+
+/* ألوان التطبيق: دوائر */
+#colors{margin-inline:56px var(--s4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+#colors legend{font-size:var(--fs-s);color:var(--mut);padding:0}
+#colors label{position:relative;flex-direction:column;justify-content:center;gap:var(--s1);min-height:72px;padding:var(--s2) 2px;border:1px solid transparent;border-radius:var(--r-m);font-size:var(--fs-xs);text-align:center;color:var(--ink)}
+#colors input{position:absolute;top:0;right:0;width:100%;height:100%;min-height:0;opacity:0}
+#colors i{width:32px;height:32px}
+#colors label:has(input:checked){border-color:var(--acc);background:var(--accl);font-weight:700}
+#colors label:has(input:focus-visible){outline:3px solid #f59e0b;outline-offset:2px}
+
+#custom-row .btn{margin-bottom:var(--s2)}
+#custom-row .hint{margin:0 0 var(--s2)}
+
+/* حول التطبيق */
+section.card[data-view=about],section.card[data-view=backup],section.card[data-view=lock]{margin:0 -12px;padding:var(--s4);border:0;border-radius:0}
+section.card[data-view=about]{text-align:center}
+.about-logo{display:block;width:96px;height:96px;margin:var(--s5) auto var(--s3)}
+.about-name{margin:0;font-size:var(--fs-xl);font-weight:700}
+.about-sub,.about-ver{margin:0;color:var(--mut);font-size:var(--fs-s)}
+[data-view=about] .row{flex-direction:column;margin-top:var(--s5)}
+[data-view=about] .msg{margin-top:var(--s3)}
+[data-view=about] .row:has(#update-install:not([hidden])) #update-check{background:var(--accl);color:var(--acc);border-color:transparent}
+
+/* النسخ الاحتياطي والقفل */
+[data-view=backup]>.row .btn,[data-view=backup]>.btn{width:100%}
+[data-view=backup]>.btn{margin-top:var(--s2)}
+#auto-box,[data-view=backup]>details,[data-view=backup]>.file{margin:var(--s4) -16px 0;padding:var(--s3) var(--s4) 0;border-top:8px solid var(--band)}
+[data-view=backup]>details>summary{font-weight:700}
+[data-view=backup]>.file{font-size:var(--fs-m);font-weight:700;color:var(--ink)}
+[data-view=backup]>.file input{margin-top:var(--s2);font-size:var(--fs-s);font-weight:400}
+[data-view=lock] .row{flex-direction:column;margin:var(--s3) 0}
+#lock-state{font-weight:700;font-size:var(--fs-m)}
+
+/* نافذتا التحديث والقفل */
+#update-dialog{width:min(320px,calc(100% - 48px));text-align:center}
+#update-dialog .about-logo{width:64px;height:64px;margin:0 auto var(--s3)}
+#update-dialog .row{flex-direction:column}
+#update-dialog .btn.ghost{border-color:transparent}
+#lock-dialog{width:min(320px,calc(100% - 32px))}
+#lock-dialog label{text-align:center}
+#lock-pin{min-height:56px}
+#lock-cancel{border-color:transparent}
+
+
+/* ---------- قائمة المحادثات والمجموعات: تنسيق احترافي ---------- */
+.av0{--av:#2f7d72}.av1{--av:#4a5fa8}.av2{--av:#7d5295}.av3{--av:#a8603a}.av4{--av:#35708f}.av5{--av:#a04a6a}
+
+/* الشريط العلوي */
+header{box-shadow:none}
+.hbar{min-height:56px;padding:4px 8px}
+.hbar h1{font-size:21px;font-weight:700}
+#tabs button{position:relative;min-height:44px;border-bottom:0;font-size:14px}
+#tabs [aria-current]{border-bottom:0}
+#tabs [aria-current]::after{content:"";position:absolute;bottom:0;inset-inline:22px;height:3px;border-radius:3px 3px 0 0;background:var(--tab)}
+
+/* الترتيب: بحث، مجاميع، تصفية، قائمة */
+section[data-view=people]:not([hidden]){column-gap:6px}
+[data-view=people]>#acc-search{order:0;min-height:44px;margin:10px 0 0;padding:8px 16px;padding-inline-start:44px;font-size:15px;border:0;border-radius:22px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%237b8b93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat right 16px center}
+
+/* بطاقة المجاميع الواحدة */
+[data-view=people]>.owes{order:1;display:flex;gap:0;margin:10px 0 0;padding:10px 0 8px;background:var(--fill);border-radius:14px 14px 0 0}
+[data-view=people]>.owes .stat{flex:1;min-width:0;display:block;padding:0 8px;background:none;border:0;border-radius:0;text-align:center}
+[data-view=people]>.owes .stat+.stat{border-inline-start:1px solid var(--line)}
+[data-view=people]>.owes .stat span{display:block;font-size:12px;line-height:1.5;color:var(--mut)}
+[data-view=people]>.owes .stat strong{display:block;font-size:20px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-view=people]>.net{order:1;margin:0;padding:6px 12px;background:var(--fill);border-top:1px solid var(--line);border-radius:0 0 14px 14px;font-size:12.5px;line-height:1.5;text-align:center;color:var(--mut)}
+[data-view=people]>.net strong{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+:root[data-theme=dark] [data-view=people]>:is(.owes .stat+.stat,.net){border-color:#34434c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) [data-view=people]>.owes .stat+.stat,:root:not([data-theme=light]) [data-view=people]>.net{border-color:#34434c}}
+
+/* سطر التصفية + زر الترتيب */
+[data-view=people]>#people-filter,[data-view=people]>#group-chips{order:2;margin:10px 0 6px;gap:6px}
+[data-view=people]>#people-filter{flex-wrap:nowrap}
+[data-view=people] #people-filter button,[data-view=people] .groups button{min-height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--fill);color:var(--mut);font-size:13px;font-weight:600;box-shadow:none}
+[data-view=people] #people-filter button[aria-pressed=true],[data-view=people] .groups button[aria-pressed=true]{background:var(--accl);color:var(--acc);box-shadow:none;font-weight:700}
+[data-view=people] .groups .add-group{background:none;color:var(--acc);padding:0 8px}
+[data-view=people]>#acc-sort{order:2;flex:0 0 auto;-webkit-appearance:none;appearance:none;width:36px;min-height:34px;height:34px;margin:10px 0 6px;margin-inline-start:auto;padding:0;border:0;border-radius:17px;font-size:13px;color:transparent;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%237b8b93' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M7 12h10M10 17h4'/%3E%3C/svg%3E") no-repeat center}
+#acc-sort option{color:var(--ink);background:var(--card)}
+[data-view=people]>#group-edit{order:2;flex:0 0 100%;text-align:start;min-height:32px;font-size:13px}
+[data-view=people]>#people{order:3}
+
+/* الصفوف */
+#people .person-row .person,.people-card .person,.sec-members .person{min-height:72px;padding:10px 16px;gap:12px}
+#people .person::before{width:48px;height:48px;font-size:19px;font-weight:600}
+#people .person-row+.person-row::before,#proj-list .grp+.grp::before{inset-inline:76px 0}
+#people .name,#proj-list .name{font-size:16px;font-weight:600;line-height:1.55}
+#people .last,#proj-list .last{font-size:13.5px;line-height:1.5;color:var(--mut)}
+#people .late{font-size:11.5px}
+:is(#people,#proj-list) .side-col{align-self:center;align-items:flex-end;gap:1px;max-width:44%;padding:0}
+:is(#people,#proj-list) .side-col .when{font-size:11.5px;line-height:1.5;color:var(--mut);font-variant-numeric:tabular-nums}
+:is(#people,#proj-list) .side-col .bals{gap:2px;max-width:100%}
+:is(#people,#proj-list) .side-col .bal{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:4px;row-gap:0;min-height:0;padding:0;border-radius:0;background:none;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+#people .side-col .bal .w{order:2;flex:0 0 100%;font-size:11px;line-height:1.3;font-weight:400;text-align:end;color:var(--mut)}
+#people .side-col .bal.zero-t{font-size:12px;font-weight:600;color:var(--mut)}
+#people .person-row .links,#people .person-row>.split,#people .person-row .net{padding-inline:76px 16px;margin:0;font-size:12px;text-align:start}
+#people>.empty{padding:24px 16px}
+
+/* مجموع التصفية */
+#people-bar{background:var(--fill);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.18);border-radius:14px;padding:8px 14px;font-size:13px;bottom:8px}
+#people-bar .owe-t{color:var(--red)}#people-bar .owed-t{color:var(--pos)}
+
+/* المجموعات */
+#proj-new{padding:4px 16px}
+#proj-new>summary{min-height:64px;gap:12px;font-size:16px;font-weight:600;color:var(--acc)}
+#proj-new>summary .sic{width:48px;height:48px;border-radius:16px;background:var(--accl);color:var(--acc)}
+#proj-list .proj.grp{min-height:72px;padding:10px 16px;gap:12px}
+#proj-list .gface{width:48px;height:48px;border-radius:16px;background:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 72%,#14252c)}
+#proj-list .gface .i{width:24px;height:24px}
+#proj-list .side-col .bal{flex-wrap:nowrap;align-items:baseline;font-size:14px}
+#proj-list .side-col .bal .w{font-size:11px;font-weight:400;color:var(--mut)}
+#proj-list .side-col .bal.zero-t{color:var(--mut);font-weight:400}
+
+/* الزر العائم */
+#tab-add{width:56px;height:56px;border-radius:18px;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 3px 10px rgba(0,0,0,.24)}
+#tab-add .i{width:26px;height:26px}
+
+/* الحالة الفارغة */
+[data-view=people]:has(>#first-hint:not([hidden]))>:is(.owes,.net,#people-filter,#group-chips){display:none}
+[data-view=people]:has(>#first-hint:not([hidden]))>#people>.empty{padding:0 24px;margin-top:22vh;font-size:17px;font-weight:600;color:var(--ink);background:none}
+[data-view=people]:has(>#first-hint:not([hidden]))>#people>.empty::before{content:"";display:block;width:88px;height:88px;margin:0 auto 14px;border-radius:50%;background:var(--accl) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2300916f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.8-3.8 3.3-5.500 6.500-5.500s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200'/%3E%3C/svg%3E") no-repeat center}
+[data-view=people]>#first-hint{order:4;margin:4px 0;font-size:14px}
+#proj-list>.empty{padding:40px 24px;font-size:14px;text-align:center}
+#acc-search:focus-visible{outline:2px solid var(--acc);outline-offset:0}
+
+/* صف مفتوح (ضغط مطوّل) وروابط المشاريع */
+#people .person-row.open .wa{margin:0 0 10px;margin-inline-start:16px;border:0;background:var(--card)}
+#people .person-row.open .pay{margin:0 8px 10px;margin-inline-end:16px}
+#people .person-row.open .plus{margin:0 0 10px}
+#people .person-row>.split{display:none}
+#people .person-row .links{padding-bottom:4px;gap:4px}
+#people .person-row .links>*{min-height:36px;padding-block:2px;border:0;border-radius:10px;background:var(--fill);font-size:12.5px}
+#people .person-row .links+.net{padding-bottom:8px}
+
+/* ===== شاشة المحادثة (شخص) ===== */
+.account #person-view{gap:0;margin:8px 0 0}
+.account #person-view>.pcard{width:100%;max-width:100%;margin:0;padding:0;overflow:hidden;border-radius:12px;background:var(--in);font-size:12.5px}
+.account #person-view>.pcard #acc-foot{margin:0;padding:8px 0 6px;border:0;border-radius:0;background:none;box-shadow:none;font-size:12px}
+.account #acc-foot>.line{display:grid;grid-template-columns:1fr 1fr}
+.account #acc-foot>.line+.line{margin-top:6px}
+#acc-foot .cell{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.35}
+#acc-foot .cell+.cell{border-inline-start:1px solid var(--line)}
+#acc-foot small{color:var(--mut);font-size:11.5px}
+#acc-foot .cell>:last-child{font-size:17px;font-weight:700}
+#person-summary>.sumline{display:none}
+#person-summary>.meta{margin:0;padding:0 10px 6px;color:var(--mut);font-size:12px}
+#person-summary>:is(.links,.net){padding:0 10px}
+.ptools{display:flex;flex-wrap:wrap;border-top:1px solid var(--line)}
+.ptool,.ptools #acc-more summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;color:var(--acc);font-size:13.5px;font-weight:700}
+.ptool{flex:1 1 0;border:0;border-radius:0;background:none}
+.ptool .i{width:18px;height:18px}
+.ptools #acc-more,.ptools #acc-more[open]{flex:1 1 0;width:auto;margin:0;padding:0;border:0;border-inline-start:1px solid var(--line);border-radius:0;background:none;scroll-margin-top:72px}
+.ptools #acc-more summary{list-style:none}
+.ptools #acc-more summary::-webkit-details-marker{display:none}
+.ptools #acc-more summary::after{content:"▾";font-size:11px}
+.ptools #acc-more[open]{order:1;flex:1 0 100%;border-inline-start:0;border-top:1px solid var(--line)}
+.ptools #acc-more[open] summary::after{content:"▴"}
+.ptools #acc-more .row{padding:0 8px 8px;margin:0;gap:6px}
+.ptools #acc-more .row .btn{flex:1 1 40%;min-height:44px;justify-content:center;font-size:13.5px}
+
+.account #entries{gap:6px}
+.account #entries .entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;min-width:min(264px,84%);max-width:86%;padding:6px 10px}
+.account #entries .entry>*{grid-column:1/-1;min-width:0}
+.account #entries .entry .amt{font-size:21px;line-height:1.35}
+.account #entries .entry .meta{color:var(--mut);line-height:1.5}
+.account #entries .entry>.running{grid-column:1;align-self:center;margin:2px 0 0;border:0;padding:0;line-height:1.4}
+.account #entries .entry>.acts{grid-column:2;align-self:end;margin:0;margin-inline:4px -8px;margin-bottom:-6px;gap:0}
+.account #entries .entry .acts button{display:flex;align-items:center;justify-content:center;width:40px;min-width:40px;min-height:40px;padding:0;border-radius:50%}
+.account #entries .entry .acts button::after,.account #entries .entry .acts button.del::after{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.account #entries .entry .acts button{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/%3E%3C/svg%3E")}
+.account #entries .entry .acts button.del{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 3h4M6 7l1 14h10l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E")}
+.account #entries .entry .acts button:active{background:var(--fill)}
+
+/* رسالة النجاح وعرض الإشعار فوق شريط الكتابة */
+.account #acc-msg{order:2;align-self:center;max-width:94%;margin:0 0 4px;padding:3px 12px;border-radius:8px;background:var(--note);box-shadow:0 1px 1px rgba(0,0,0,.14);font-size:12px;text-align:center}
+.account #acc-msg:empty{display:none}
+.account #after-send{order:3;display:flex;align-items:center;gap:6px;margin:0;padding:4px 10px;border-radius:12px;background:var(--in);box-shadow:0 1px 2px rgba(0,0,0,.16);font-size:12.5px}
+.account #after-send[hidden],[data-view=entries]:not(.account) :is(#after-send,#acc-msg){display:none}
+#after-send>span{flex:1;min-width:0;line-height:1.35}
+#after-send .btn{flex:none;min-height:40px;padding:0 12px;border-radius:20px;font-size:13px}
+
+.account #acc-bar{padding-top:4px}
+.account #acc-bar .act{min-height:46px;font-size:15.5px}
+.account #acc-bar .round{flex:none;width:46px;height:46px;min-height:46px;font-size:20px}
+
+/* ---------- محادثة العضو ونوافذ الإضافة: تنسيق احترافي ---------- */
+:root{--give:#127a4a;--take:#c0392b;--compose:#f0f2f5;--key:#fff}
+:root[data-theme=dark]{--compose:#111b21;--key:#2a3942}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--compose:#111b21;--key:#2a3942}}
+
+/* ترويسة المحادثة: تتسع لأيقونة الفاتورة دون قص الاسم */
+body[data-head=chat] .hbar{gap:0;padding-inline:2px 4px}
+body[data-head=chat] .hbtn{width:36px}
+body[data-head=chat] #chat-back{width:30px}
+body[data-head=chat] #chat-face{width:38px;height:38px;flex:none}
+body[data-head=chat] .htitle{padding-inline-start:8px}
+body[data-head=chat] #chat-name{font-size:16.5px}
+
+/* بطاقة الرصيد */
+[data-view=member]>.mb-top{width:100%;max-width:330px;padding:10px 14px 4px;border-radius:14px;background:var(--in);box-shadow:0 1px 2px rgba(11,20,26,.16)}
+.mb-top #mb-balance .bal{font-size:21px;font-weight:800;line-height:1.4}
+.mb-top .mb-sums{margin-top:4px}
+.mb-top .mb-sums .line{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:4px}
+.mb-top .mb-sums .line>span{background:var(--fill);border-radius:8px;padding:2px 4px;font-size:11.5px;line-height:1.5}
+.mb-top .mb-sums .money{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+.mb-top .send-row{border-top:1px solid var(--line);margin-top:8px}
+.mb-top .send-row .link{min-height:40px}
+.mb-top #mb-phone{margin:-6px 0 4px;font-size:11.5px}
+#mb-more{background:var(--in);box-shadow:0 1px 1px rgba(11,20,26,.14);border-radius:18px;color:var(--mut)}
+
+/* شارة اليوم */
+#mb-log .day-sep{margin:6px 0 2px;padding:3px 12px;font-weight:700;font-size:11.5px}
+
+/* الفقاعات */
+#mb-log{gap:4px}
+#mb-log .move.log{display:grid;grid-template-columns:auto auto;grid-template-areas:"name name" "amt amt" "note note" "run acts";column-gap:12px;align-items:center;min-width:min(220px,80%);max-width:82%;margin:0 8px;padding:6px 10px 2px;border-radius:12px}
+#mb-log .move.log.got{border-start-start-radius:0}
+#mb-log .move.log.gave{border-start-end-radius:0}
+#mb-log .info,#mb-log .info small,#mb-log .sum-side{display:contents}
+#mb-log .info .d,#mb-log .info .sep{display:none}
+#mb-log .info .name{grid-area:name;font-size:12.5px;line-height:1.5}
+#mb-log .move.log[data-type=got] .name{color:var(--take)}
+#mb-log .move.log[data-type=mine] .name,#mb-log .move.log[data-type=theirs] .name{color:var(--ink)}
+:root[data-theme=dark] #mb-log .move.log[data-type=got] .name{color:#ff8a80}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #mb-log .move.log[data-type=got] .name{color:#ff8a80}}
+#mb-log .amt{grid-area:amt;font-size:24px;font-weight:700;line-height:1.35;justify-self:start}
+#mb-log .note{grid-area:note;font-size:14.5px;line-height:1.5;color:var(--ink)}
+#mb-log .running{grid-area:run;justify-self:start;font-size:11.5px}
+#mb-log .acts{grid-area:acts;justify-self:end;margin:0;margin-inline-end:-6px;gap:0}
+#mb-log .acts button{min-width:36px;min-height:30px;font-size:14px;opacity:.75}
+#mb-log .acts button.del{color:var(--mut)}
+/* قيد مستحق (فاتورة): بطاقة بحدّ ذهبي وشارة بدل الإطار المتقطع */
+#mb-log .move.log.due{outline:0;border-inline-start:4px solid var(--gold)}
+#mb-log .move.log.due .name::after{content:"مستحق";float:left;margin-inline-start:12px;padding:0 8px;border-radius:9px;background:var(--note);color:var(--ink);font-size:10.5px;line-height:18px}
+
+/* شريط الإجراءات */
+.account #acc-bar,[data-view=member] .mb-bar{margin:0 -12px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--compose);border-top:1px solid var(--line)}
+[data-view=member] .mb-bar{display:flex;flex-direction:column;gap:6px}
+.mb-bar .row+.row{margin-top:0}
+.mb-bar .row{gap:8px}
+.mb-bar #mb-other .btn{flex:1;min-height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px}
+:root[data-theme=dark] .mb-bar #mb-other .btn{background:var(--fill)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mb-bar #mb-other .btn{background:var(--fill)}}
+.account #acc-bar .act,.mb-bar #mb-actions .act{display:flex;flex:1;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:26px;color:#fff;font-size:18px;font-weight:700;background:var(--give);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.account #acc-bar .act.took,.mb-bar #mb-actions .act.took{background:var(--take)}
+.mb-bar .act[data-act]::before,.account #acc-bar .act i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-style:normal;font-size:15px}
+
+/* نافذة إضافة الحركة */
+#move-dialog .add-head{background:var(--bar);color:#fff;padding:4px 12px 10px}
+#move-dialog .add-title h2{font-size:18px;font-weight:600}
+#move-dialog .add-head .x{color:#fff}
+#move-dialog .add-head .seg{background:rgba(0,0,0,.22);border-radius:12px;padding:3px}
+#move-dialog .add-head .seg button{color:rgba(255,255,255,.85);border-radius:10px}
+#move-dialog .add-head .seg button[aria-pressed=true]{background:#fff;color:#0b4f41}
+#move-dialog .amount{margin:8px 0 6px;padding:2px 14px;border-radius:16px;background:var(--fill)}
+#move-dialog .amount input{font-size:42px;border:0;background:none}
+.add-body .opts select,.add-body .opts input,.add-body #mv-note,.add-body #mv-cat{min-height:var(--h);border-radius:var(--r-m);background:var(--fill)}
+.add-body input:focus{border-color:var(--acc)}
+.add-body .amount input:focus{border-color:transparent;border-bottom:2px solid var(--hi)}
+#move-dialog .add-foot{padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--compose);border-top:1px solid var(--line)}
+#move-dialog #keypad,#move-dialog .calc{gap:6px}
+#move-dialog #keypad button,#move-dialog .calc button{border-radius:10px;background:var(--key);font-size:24px;font-weight:500;box-shadow:0 1px 1px rgba(0,0,0,.18)}
+#move-dialog #keypad button:active,#move-dialog .calc button:active{background:var(--line)}
+#move-dialog #keypad button[data-k=del]{background:none;box-shadow:none}
+#move-dialog .add-foot .row .btn{min-height:50px;border-radius:25px}
+#move-dialog[data-kind=expense] #mv-save{background:var(--give);border-color:var(--give)}
+#move-dialog[data-kind=income] #mv-save{background:var(--take);border-color:var(--take)}
+
+/* نوافذ سفلية: المستحق والعضو والقسم */
+#due-dialog,#person-dialog,#sec-dialog{width:100%;max-width:640px;margin:auto auto 0;border-radius:20px 20px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
+#due-dialog h2,#person-dialog h2,#sec-dialog h2{margin:0 0 6px;padding:6px 0;font-size:18px;text-align:center}
+#due-title::before,#pd-title::before,#sd-title::before{content:"";display:block;width:40px;height:4px;margin:0 auto 10px;border-radius:2px;background:var(--field);opacity:.5}
+#due-dialog input,#due-dialog select,#person-dialog input,#sec-dialog input{min-height:var(--h);border-radius:var(--r-m);background:var(--fill)}
+#due-dialog input:focus,#due-dialog select:focus,#person-dialog input:focus,#sec-dialog input:focus{border-color:var(--acc)}
+#due-hint{text-align:center}
+#due-dialog #due-amount{min-height:68px;text-align:center;font-size:36px;font-weight:800}
+#due-dialog .dlg-actions,#person-dialog .dlg-actions,#sec-dialog .dlg-actions{gap:8px;margin-top:8px}
+.dlg-actions .link,.dlg-actions .btn{flex:1;min-height:48px;border-radius:24px}
+#due-dialog .dlg-actions .link,#person-dialog .dlg-actions .link,#sec-dialog .dlg-actions .link{background:var(--fill);font-size:15px}
+
+/* نموذج «إضافة مع رقم واتساب» */
+#entry-form input,#entry-form select{min-height:var(--h);border-radius:var(--r-m);background:var(--fill)}
+#entry-form input:focus,#entry-form select:focus{border-color:var(--acc)}
+#entry-form #f-amount{font-size:28px;font-weight:800;text-align:center}
+#entry-form>.row:last-child{position:sticky;bottom:0;margin:0 -4px;padding:8px 4px;background:var(--card)}
+#entry-form>.row:last-child .btn{min-height:52px;border-radius:26px}
+
+@media (max-height:640px){#move-dialog #keypad button{min-height:40px}#move-dialog .amount input{font-size:32px}}
+/* شريط الإجراءات يلتصق بأسفل الشاشة، ورقاقات المجاميع تظهر في الداكن */
+body[data-screen=member] main,body[data-screen=entries][data-account] main{padding-bottom:0}
+[data-view=member]:not([hidden]){min-height:calc(100dvh - 58px)}
+body[data-screen=entries][data-account] section.card[data-view=entries]:not([hidden]){min-height:calc(100dvh - 58px)}
+:root[data-theme=dark] .mb-top .mb-sums .line>span{background:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mb-top .mb-sums .line>span{background:var(--bg)}}
+
+
+/* صفحة المجموعة: كتل بيضاء فوق خلفية، ملخص ثم أعضاء ثم صندوق ثم حركات */
+body[data-head=chat][data-screen=cat]{background:var(--band)}
+body[data-head=chat] section.group>*{flex:none}
+body[data-head=chat] section.group .grp-h{margin:0;padding:0;border:0;font-size:13px;font-weight:700;color:var(--mut)}
+body[data-head=chat] section.group>#grp-cash-h{order:5;margin:8px -12px 0;padding:10px 16px 0;background:var(--card)}
+body[data-head=chat] section.group>.trio{order:5;margin:0 -12px;padding:6px 8px 10px;border:0;border-radius:0;box-shadow:none;background:var(--card);gap:0}
+body[data-head=chat] section.group>.trio>div+div{border-inline-start:1px solid var(--line)}
+body[data-head=chat] section.group>.trio span{font-size:12px}
+body[data-head=chat] section.group>.trio strong{font-size:clamp(13px,4.1vw,16px)}
+body[data-head=chat] section.group>.card{margin:8px -12px 0;padding:10px 16px;border:0;border-radius:0;box-shadow:none;background:var(--card)}
+body[data-head=chat] section.group>.trio.card{margin-top:0;padding:6px 8px 10px}
+body[data-head=chat] section.group>.card>h3{margin:0 0 4px;font-size:13px;color:var(--mut)}
+body[data-head=chat] section.group>#cat-foreign{margin:0 -12px;padding:0 16px;background:var(--card)}
+body[data-head=chat] section.group>#cat-foreign:empty{display:none}
+body[data-head=chat] section.group>#cat-person{margin:8px -12px 0;width:calc(100% + 24px);min-height:44px;border:0;border-radius:0;text-align:start;padding-inline:16px}
+
+/* الملخص ثم رأس الأعضاء ثم القائمة */
+body[data-head=chat] #list-people:not([hidden]){display:flex;flex-direction:column;margin:0 -12px;background:var(--card)}
+body[data-head=chat] #proj-people{display:contents}
+body[data-head=chat] #proj-people>*{order:2;margin:0}
+body[data-head=chat] #proj-people>.grp-totals{order:0;gap:0;padding:10px 0 0}
+#proj-people .grp-totals .sumcard{padding:0 8px;border:0;border-radius:0;background:none;box-shadow:none}
+#proj-people .grp-totals .sumcard+.sumcard{border-inline-start:1px solid var(--line)}
+#proj-people .grp-totals span{font-size:12px}
+#proj-people .grp-totals strong{font-size:20px;line-height:1.35}
+.sumcard strong.zero-t{color:var(--mut)}
+body[data-head=chat] #proj-people>.roll-top{order:0;padding:2px 12px 10px;border-bottom:8px solid var(--band)}
+#proj-people .roll-top .roll{font-size:12px}
+body[data-head=chat] #list-people .list-add{order:1;align-items:center;gap:6px;margin:0;padding:6px 16px 2px}
+#list-people .list-add .grp-h{flex:1;min-width:0}
+#list-people .list-add .btn{flex:none;gap:4px;min-height:40px;padding:0 14px;font-size:13px;border-radius:20px}
+#list-people .list-add .btn.ghost{border-color:var(--line)}
+#list-people .list-add .i{width:16px;height:16px}
+
+/* القسم: سطر عنوان صغير */
+body[data-head=chat] #proj-people button.sec{width:100%;min-height:44px;padding:6px 16px;background:var(--card);border-top:1px solid var(--line)}
+#proj-people .sec b{align-items:center;flex-wrap:nowrap;justify-content:flex-start;font-size:14px;color:var(--acc)}
+#proj-people .sec b .name{flex:1;min-width:0}
+#proj-people .sec b .count{font-size:12px;font-weight:400;color:var(--mut)}
+#proj-people .sec b::after{content:"‹";font-size:18px;line-height:1;color:var(--mut)}
+#proj-people .sec .roll{font-size:12px}
+body[data-head=chat] #proj-people .people-card,body[data-head=chat] #proj-people .sec-members{margin:0;background:var(--card)}
+#proj-people .people-card>.cap{padding:8px 16px 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+
+/* صف العضو: سطران، والرصيد عمود بلا شارة */
+.mem .who .last{font-size:12.5px}
+.people-card .person.mem,.sec-members .person.mem{min-height:64px;padding:8px 16px;gap:12px}
+.people-card .person.mem::before,.sec-members .person.mem::before{width:44px;height:44px;font-size:18px}
+.mem .bals{max-width:40%;gap:2px}
+.mem .bals .bal,.mem .bals .bal.owe-t,.mem .bals .bal.owed-t{display:block;min-height:0;padding:0;border-radius:0;background:none;font-size:11px;font-weight:400;line-height:1.35;text-align:end}
+.mem .bals .bal>*{display:block;font-size:15px;font-weight:700}
+
+/* الحركات */
+body[data-head=chat] section.group #cat-moves.timeline .move{display:flex;align-items:center;gap:8px;margin:0;padding:8px 0;border:0;min-height:56px}
+body[data-head=chat] section.group #cat-moves.timeline .move+.move{border-top:1px solid var(--line)}
+body[data-head=chat] section.group #cat-moves.timeline .move::before{content:"↓";position:static;flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--pos);font-weight:700}
+body[data-head=chat] section.group #cat-moves.timeline .move:has(.amt.owe-t)::before{content:"↑";color:var(--red)}
+#cat-moves.timeline .move .info{flex:1;min-width:0}
+#cat-moves.timeline .move .info .name{display:block;font-size:14.5px}
+#cat-moves.timeline .move .info small{display:block;font-size:12px;color:var(--mut)}
+#cat-moves.timeline .move .amt{flex:none;font-size:15px;white-space:nowrap}
+body[data-head=chat] section.group #cat-moves.timeline .acts{flex:none;gap:0;margin:0 0 0 0;margin-inline-end:-10px}
+body[data-head=chat] section.group #cat-moves.timeline .acts button{min-width:36px;min-height:40px;padding:0;border:0;background:none;font-size:14px;color:var(--mut)}
+
+/* شريط سفلي خفيف */
+body[data-head=chat] [data-view=cat].group .row.cat-actions{gap:8px;margin:auto -12px 0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+body[data-head=chat] [data-view=cat].group .cat-actions .btn{min-height:40px;margin:0;font-size:14.5px;border-radius:20px}
+body[data-head=chat] section.group>#cat-moves,body[data-head=chat] section.group>.card:has(#cat-moves){margin-bottom:8px}
+#proj-people .mem .last,#sec-people .mem .last{white-space:normal;overflow:visible}
+#cat-moves.timeline .move .info .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- حسابي والمعاملات والتقارير: تنسيق احترافي ---------- */
+body:is([data-screen=home],[data-screen=reports],[data-screen=entries]:not([data-account])){background:var(--band)}
+.month input{width:148px}
+
+/* بطاقة الرصيد */
+main>.hero[data-view=home]{margin:12px 0 0;padding:12px 18px 14px;border-radius:20px;background:linear-gradient(160deg,rgba(0,0,0,0),rgba(0,0,0,.3)),var(--brand);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.hero .big{column-gap:8px;margin:2px 0}
+.hero .big strong{font-size:clamp(28px,8.6vw,38px);min-width:0;font-variant-numeric:tabular-nums}
+.hero .big strong.neg{color:#ffd2cc}
+.hero small{opacity:.92;font-size:12px}
+#hero-pace p{margin-top:6px}
+
+/* لي / عليّ بطاقة واحدة مقسومة */
+.home-debts .two:first-child{gap:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.home-debts .sumcard{border:0;border-radius:0;background:none;padding:12px 6px}
+.home-debts .sumcard+.sumcard{border-inline-start:1px solid var(--line)}
+.home-debts .sumcard strong{font-size:clamp(16px,5.2vw,22px);white-space:normal;line-height:1.4;font-variant-numeric:tabular-nums}
+.home-debts .act{border:0;min-height:52px;border-radius:26px}
+.home-debts .act.gave{background:rgba(28,138,80,.14);color:var(--pos)}
+.home-debts .act.took{background:rgba(201,65,47,.13);color:var(--red)}
+.home-debts .act i{border-radius:50%}
+
+/* البطاقات */
+main>.card[data-view=home],main>.card.banner,main>.plain[data-widget=wallet]{margin:12px 0 0;border:0;border-radius:18px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+main>[data-widget=recent],main>[data-widget=accounts]{padding:4px 0!important}
+[data-widget=recent] .head,[data-widget=accounts] .head{padding:0 14px}
+main [data-widget=recent] h2,main [data-widget=accounts] h2{font-size:15px;color:var(--ink)}
+[data-widget=recent] .empty{padding:0 14px 10px}
+
+/* أحدث المعاملات: صورة، اسم، مبلغ؛ والتفاصيل تحتهما */
+#w-recent .move{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:12px;row-gap:0;align-items:center;min-height:68px;padding:10px 14px;border:0;position:relative}
+#w-recent .move+.move::before{content:"";position:absolute;top:0;inset-inline:70px 0;border-top:1px solid var(--line)}
+#w-recent .move .ic{grid-column:1;grid-row:1/span 2}
+#w-recent .move>.info{display:contents}
+#w-recent .move .name{grid-column:2;grid-row:1;min-width:0;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#w-recent .move small{grid-column:2/4;grid-row:2;display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);font-size:12.5px}
+#w-recent .move .amt{grid-column:3;grid-row:1;text-align:end;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.move .amt .dir{display:block;font-size:11px;font-weight:400}
+
+/* الحسابات: سطران كواتساب */
+#w-people .person{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center}
+#w-people .person::before{grid-column:1;grid-row:1/span 3}
+#w-people .who,#w-people .side-col{display:contents}
+#w-people .name{grid-column:2/4;grid-row:1;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#w-people .last{grid-column:2/4;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:13px}
+#w-people .late{grid-column:2/4;grid-row:4}
+#w-people .count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#w-people .when{grid-column:2;grid-row:3;justify-self:start}
+#w-people .bals{grid-column:3;grid-row:3;justify-self:end}
+
+/* دخل ومصروف */
+main>.plain[data-widget=wallet]{padding:4px 0}
+[data-widget=wallet] .two{gap:0}
+[data-widget=wallet] .stat{border:0;border-radius:0;background:none;padding:10px 14px}
+[data-widget=wallet] .stat+.stat{border-inline-start:1px solid var(--line)}
+[data-widget=wallet] .mini{display:grid;grid-template-columns:1fr 1fr;margin:0;border-top:1px solid var(--line)}
+[data-widget=wallet] .mini>div{padding:8px 6px}
+[data-widget=wallet] .mini strong{white-space:normal;font-size:14px}
+
+/* المعاملات: قائمة محادثات */
+main>section.card[data-view=entries]:not(.account){margin:0 -12px;padding:8px 0 0;border:0;border-radius:0;background:var(--card)}
+section.card[data-view=entries]:not(.account) :is(#entries-title,#filter){margin:0 12px 8px}
+section.card[data-view=entries]:not(.account) #entries-title{font-size:13px;color:var(--mut)}
+section.card[data-view=entries]:not(.account) #filter{width:calc(100% - 24px);border:0}
+section.card[data-view=entries]:not(.account) .entry[data-initial]{grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;row-gap:0;padding:10px 12px;border:0;position:relative}
+section.card[data-view=entries]:not(.account) .entry[data-initial]+.entry::after{content:"";position:absolute;top:0;inset-inline:72px 0;border-top:1px solid var(--line)}
+section.card[data-view=entries]:not(.account) .entry[data-initial]::before{grid-row:1/span 3}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .top{display:contents}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .name{grid-column:2;grid-row:1;align-self:center;min-width:0;line-height:1.45}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .sum{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .amt{font-size:15.5px;font-variant-numeric:tabular-nums}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .side{font-size:11px}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .meta{grid-column:2/4;grid-row:2;font-size:12.5px}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .note{grid-column:2;grid-row:3;align-self:center;font-size:13px}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .acts{grid-column:3;grid-row:3;justify-self:end;gap:4px;margin:0 0 -4px}
+section.card[data-view=entries]:not(.account) .entry[data-initial] .acts button{width:44px;min-height:40px;padding:0;font-size:0;color:var(--mut)}
+section.card[data-view=entries]:not(.account) .entry .acts button::after{content:"✎";font-size:17px}
+section.card[data-view=entries]:not(.account) .entry .acts button.del::after{content:"✕"}
+section.card[data-view=entries]:not(.account) .entry.editing{background:var(--accl)}
+section.card[data-view=entries]:not(.account)>#entries>.more{width:calc(100% - 24px);margin:8px 12px 12px}
+
+/* التقارير: بطاقة لكل قسم */
+main>section.card[data-view=reports]{margin:0;padding:0;border:0;background:none}
+.rcard{margin-top:12px;padding:14px;border-radius:18px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.rcard h2{font-size:15px}
+.rcard h3{border-top:1px solid var(--line)}
+.rcard .donut{width:150px}
+.rcard #stats:empty::after{content:"لا توجد حركات بعد.";display:block;text-align:center;color:var(--mut)}
+#reports .rsum{margin-top:6px;padding:4px 10px;border-radius:12px;background:var(--band)}
+#reports .rsum>span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:2px 0}
+#reports .rsum bdi{color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+#reports .rsum bdi.owe-t{color:var(--red)}
+#reports .rsum bdi.owed-t{color:var(--pos)}
+section.card[data-view=reports] #rep-export{margin-top:12px}
+
+/* أيقونة تعديل وحذف واحدة في كل الحركات (كما في محادثة الشخص) */
+#mb-log .move .acts button,#cat-moves .move .acts button,section.card[data-view=entries] .entry .acts button{display:inline-flex;align-items:center;justify-content:center;font-size:0;color:var(--mut)}
+#mb-log .move .acts button::after,#cat-moves .move .acts button::after,section.card[data-view=entries] .entry .acts button::after,section.card[data-view=entries]:not(.account) .entry .acts button.del::after{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:var(--ic-edit) center/contain no-repeat;mask:var(--ic-edit) center/contain no-repeat}
+#mb-log .move .acts button.del::after,#cat-moves .move .acts button.del::after,section.card[data-view=entries] .entry .acts button.del::after,section.card[data-view=entries]:not(.account) .entry .acts button.del::after{-webkit-mask-image:var(--ic-del);mask-image:var(--ic-del)}
+:root{--ic-edit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/%3E%3C/svg%3E");--ic-del:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 3h4M6 7l1 14h10l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E")}
+[data-view=section] .row .btn{font-size:var(--fs-s);padding-inline:var(--s2);white-space:nowrap}
+
+/* الاتفاق مع العضو */
+#agree-dialog{width:100%;max-width:640px;margin:auto auto 0;border-radius:var(--r-l) var(--r-l) 0 0;padding:var(--s4) var(--s4) calc(14px + env(safe-area-inset-bottom));max-height:92dvh}
+#agree-dialog h2{text-align:center}
+#agree-dialog .hint{margin:0 0 var(--s3);text-align:center}
+#agree-dialog .row{margin:0;flex-wrap:nowrap}
+#agree-dialog .row label{min-width:0}
+#agree-dialog input,#agree-dialog select{width:100%;min-width:0}
+#ag-total{font-size:var(--fs-xl);font-weight:700;text-align:center}
+#ag-total:read-only{border-style:dashed;color:var(--acc)}
+#agree-dialog .dlg-actions{gap:var(--s2);margin-top:var(--s2)}
+.mb-agree:not([hidden]){width:100%;max-width:330px;align-self:center;margin:var(--s2) auto 0;padding:var(--s3);border-radius:14px;background:var(--in);border-inline-start:4px solid var(--gold)}
+.mb-agree h3{margin:0 0 var(--s1);font-size:var(--fs-s);color:var(--mut)}
+.agree-row{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:var(--h);padding:var(--s1) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);text-align:start;font:inherit}
+.agree-row .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.agree-row .name{font-weight:700;overflow-wrap:anywhere}
+.agree-row .deal-line{font-size:var(--fs-xs);color:var(--mut)}
+.agree-row strong{font-size:var(--fs-m);white-space:nowrap}
+.agree-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--s2);text-align:center}
+.agree-sum>div+div{border-inline-start:1px solid var(--line)}
+.agree-sum small{display:block;color:var(--mut);font-size:var(--fs-xs)}
+.agree-sum bdi{font-weight:700;font-size:15px}
+.mb-agree .hint{margin:var(--s1) 0 0;text-align:center}
+.mb-bar #mb-other .btn{padding-inline:var(--s1);white-space:nowrap}
+body[data-head=chat] section.group #cat-moves.timeline .move .acts button{font-size:0}
