@@ -2,16 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-Uzp8HODrRYTK7L+FAc2GPhKzyUJ1Q6H4uaccbon1vEU=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-HgyrMPsoT5hQh7BV6JhLAgd9AXEr1excnajROIpH+b4=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-Ulvq/PIZOxvcklAYpOxp2LJXhMiX9UMGVHfIzJnUlF4=' 'sha256-yG+wnnqwCB342YJk86ZIn46F7cOlkEYJi5kyDM/qBEk='; style-src 'sha256-j9aITLETbeFj/vRrIZQdMevJsY0ZjhMP/c/TEExlOEc='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-Uzp8HODrRYTK7L+FAc2GPhKzyUJ1Q6H4uaccbon1vEU=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-HgyrMPsoT5hQh7BV6JhLAgd9AXEr1excnajROIpH+b4=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-q17glbAeQHaEjy/p2w4fTkcyhqlMhhiaS5jL5qsKsB8=' 'sha256-jmYaa5E37whgdSQHr9zqrlgDcifr9NWn6Bvb95gnOmE='; style-src 'sha256-H/xCcZcb5dNYDF1cqMj65JlVyaj/vfFZ0gLy/XIW4fs='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0f5e61">
+<meta name="theme-color" content="#008069">
 <title>Wallet</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<style>:root{--bg:#f5f7f8;--card:#fff;--ink:#12262b;--mut:#56686e;--line:#e3eaec;--acc:#0f6a6c;--accl:#e2f0ef;--pos:#167a44;--red:#c0362c;--redl:#fbeae7;--field:#758a90;--brand:#0f5e61;--btn:#0f6a6c;--hi:#138a86;--mint:#f4d285;--gold:#d9a441;color-scheme:light dark}
+<style>:root{--bg:#f5f7f8;--card:#fff;--ink:#12262b;--mut:#56686e;--line:#e3eaec;--acc:#008069;--accl:#e7f3ef;--pos:#167a44;--red:#c0362c;--redl:#fbeae7;--field:#758a90;--brand:#008069;--btn:#008069;--hi:#00a884;--mint:#d9fdd3;--gold:#d9a441;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--acc:#5ccfc8;--accl:#143a3d;--pos:#5fd394;--red:#ff8a80;--redl:#3a1c1a;--card:#18262e;--ink:#e9f0f2;--mut:#9db0b8;--line:#28383f;--field:#66808a}}
 :root[data-theme=dark]{--acc:#5ccfc8;--accl:#143a3d;--pos:#5fd394;--red:#ff8a80;--redl:#3a1c1a;--card:#18262e;--ink:#e9f0f2;--mut:#9db0b8;--line:#28383f;--field:#66808a;color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
@@ -93,12 +93,6 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 dialog .row+.hint{margin-top:10px}
 
 #sync-flag{display:block;width:100%;margin-bottom:12px;background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
-html[data-side=left] #menu-btn{order:9}
-#menu-shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);z-index:10}
-#menu{position:fixed;top:0;bottom:0;right:0;width:min(300px,82vw);background:var(--card);z-index:11;padding:14px 8px;overflow:auto;box-shadow:0 0 24px rgba(0,0,0,.3)}
-html[data-side=left] #menu{right:auto;left:0}
-#menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;margin-bottom:2px}
-#menu button[aria-current=page]{background:var(--accl);font-weight:700}
 .dlg-head .btn{flex:none;white-space:nowrap}
 .check input{flex:none}
 #form-card{scroll-margin-top:80px}
@@ -154,7 +148,6 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
 .account .entry .sum{font-size:18px}
 .entry .acts button{border:0;color:var(--acc);padding:2px 10px}
 .x{flex:none;background:none;border:0;width:44px;font-size:20px;color:var(--mut)}
-#menu hr{border:0;border-top:1px solid var(--line);margin:8px 0}
 
 /* الاسم لا ينعصر: الرصيد ينزل لسطر ثانٍ */
 .person{flex-wrap:wrap}
@@ -199,7 +192,7 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
 #colors{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px}#colors legend{margin-bottom:6px}
 #colors label{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;margin:0;width:auto}
 #colors input{width:auto;margin:0}#colors i{width:18px;height:18px;border-radius:50%;display:inline-block}
-.c-teal{background:linear-gradient(135deg,#0f5e61 55%,#d9a441 55%)}.c-green{background:#0d3b32}.c-blue{background:#14286b}.c-purple{background:#3b1670}.c-gold{background:#4a2c0a}.c-slate{background:#1f2937}
+.c-teal{background:#008069}.c-green{background:#0d3b32}.c-blue{background:#14286b}.c-purple{background:#3b1670}.c-gold{background:#4a2c0a}.c-slate{background:#1f2937}
 #update-flag{display:block;width:100%;margin-bottom:8px;color:var(--acc);background:var(--accl);border:1px solid currentColor;border-radius:10px;padding:8px;font-weight:700}
 #update-flag[hidden]{display:none}
 
@@ -242,17 +235,6 @@ details>summary{min-height:44px;line-height:44px;cursor:pointer}
 /* ---------- Wallet ---------- */
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 .i{width:22px;height:22px;flex:none;vertical-align:middle}
-header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;gap:6px;padding:8px 12px}
-h1{display:flex;align-items:center;gap:8px;font-size:20px;margin:0;flex:1 0 auto;white-space:nowrap}
-.logo{width:30px;height:30px;border-radius:10px;background:var(--mint);color:var(--brand);display:flex;align-items:center;justify-content:center}
-.logo .i{width:19px;height:19px}
-#menu-btn,#eye{background:rgba(255,255,255,.1);border:0;color:#fff;width:40px;min-height:40px;height:40px;border-radius:50%;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
-#menu-btn{order:-1}
-html[data-side=left] #menu-btn{order:9}
-.month{display:flex;align-items:center;margin:0;color:#fff}
-.month input{width:142px;margin:0;font-size:14px;padding:4px 8px;min-height:40px;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:20px;color-scheme:dark}
-@media (max-width:399px){h1 .logo{display:none}h1{font-size:18px}}
-@media (max-width:359px){h1{font-size:16px}header .month input{width:118px}.month input{width:128px;font-size:13px}header{padding:8px;gap:4px}}
 main{max-width:640px;margin:0 auto;padding:0 12px calc(110px + env(safe-area-inset-bottom))}
 .page{margin-top:6px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
@@ -354,14 +336,6 @@ progress::-moz-progress-bar{background:var(--hi)}
 .tile{background:var(--accl);border:0;color:var(--acc);padding:8px 2px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .tile span{display:block;font-size:12px;font-weight:700}
 /* القائمة والتبويبات */
-#menu button{display:flex;align-items:center;gap:10px}
-#menu .i{color:var(--acc)}
-#tabs{position:fixed;bottom:0;left:0;right:0;z-index:4;display:flex;align-items:stretch;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-#tabs button{flex:1;min-width:0;background:none;border:0;border-radius:0;color:var(--mut);min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;line-height:1.3}
-#tabs span{font-size:11px;white-space:nowrap;font-weight:600}
-#tabs [aria-current]{color:var(--acc)}
-#tabs [aria-current] span{font-weight:800}
-#tabs #tab-add{flex:none;width:64px;height:64px;margin:-24px 6px 8px;border-radius:22px;background:var(--hi);color:#fff;border:4px solid var(--card);box-shadow:0 6px 16px rgba(0,0,0,.25)}
 #tab-add .i{width:30px;height:30px}
 /* شاشة الإضافة */
 #move-dialog{width:100%;max-width:640px;height:100%;max-height:100%;margin:auto;padding:0;border:0;border-radius:0;overflow:hidden}
@@ -592,9 +566,6 @@ input[type=checkbox],input[type=radio]{border-radius:4px;padding:0}
 dialog{border-radius:24px;padding:18px;border:0}
 
 /* الشريط العلوي */
-header{box-shadow:0 1px 6px rgba(0,0,0,.18)}
-.logo{border-radius:50%}
-h1{font-size:22px}
 
 /* الملخص: شريط حالة مدمج */
 .hero{border-radius:0;margin:0 -12px;padding:2px 18px 10px}
@@ -720,17 +691,9 @@ section.card[data-view=entries].account{background:none;border:0;padding:0;margi
 .card{border-radius:var(--r)}
 
 /* التنقل السفلي */
-#tabs{min-height:var(--tabs-h)}
-#tabs button{min-height:66px}
-#tabs [data-tab] .i{width:56px;height:30px;padding:4px 17px;border-radius:16px}
-#tabs [data-tab][aria-current] .i{background:var(--accl)}
-#tabs #tab-add{width:54px;height:54px;min-height:54px;margin:6px 4px;border-radius:18px;border:0;box-shadow:0 3px 10px rgba(0,0,0,.25);background:var(--btn)}
 .book-add{bottom:calc(var(--tabs-h) + 14px)}
 
 /* القائمة الجانبية */
-#menu{padding:10px 8px}
-#menu button{border-radius:26px;min-height:52px;padding:6px 10px;gap:14px}
-#menu .i{width:38px;height:38px;padding:8px;border-radius:50%;background:var(--accl)}
 
 /* النماذج */
 .add-head{background:var(--brand);color:#fff}
@@ -774,14 +737,6 @@ details.set[open]{padding-bottom:10px}
 #w-people .name,#people .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* ---------- تصميم الفيروزي والذهبي ---------- */
-header{background:var(--bg);color:var(--ink);box-shadow:none}
-header #menu-btn,header #eye{background:var(--card);color:var(--ink)}
-header .month input{background:var(--card);color:var(--ink);color-scheme:inherit}
-h1 .logo{width:32px;height:32px;border-radius:0;background:none}
-@media (max-width:399px){h1 .logo{display:flex;width:28px;height:28px}header{gap:4px;padding-inline:8px}h1{gap:5px}header .month input{width:142px;font-size:13px;padding-inline:6px}}
-@media (max-width:359px){h1 .logo{display:none}header .month input{width:118px}}
-body[data-screen=entries][data-account] header{background:var(--brand);color:#fff}
-body[data-screen=entries][data-account] header :is(#menu-btn,#eye,.month input){background:rgba(255,255,255,.14);color:#fff;color-scheme:dark}
 .card,.proj{border-color:var(--line);border-radius:16px}
 .btn,.pay{border-radius:12px}
 .head h2{font-size:21px}
@@ -854,9 +809,6 @@ section.card[data-view=entries].account{position:relative;z-index:0}
 #q-save{background:var(--brand);border-color:var(--brand)}
 
 /* التنقل السفلي */
-#tabs button{gap:0}
-#tabs [aria-current]{color:var(--acc)}
-#tabs #tab-add{width:48px;height:48px;min-height:48px;margin:auto 4px;border-radius:50%;background:var(--brand);color:var(--mint);flex:none}
 
 /* الإعدادات */
 .set-h{border:0;margin:14px 4px 6px;padding:0;font-size:13px;color:var(--mut)}
@@ -876,9 +828,6 @@ button.setrow::after{content:"‹";margin-inline-start:auto;color:var(--mut);fon
 @media (max-width:399px){#people .person-row .links,#people .person-row>.split{padding-inline-start:8px}.flowseg button{min-height:44px}#move-dialog #keypad button{min-height:40px}}
 
 /* ---------- المشاريع كمجموعات ---------- */
-#tabs [data-tab] .i{width:48px;padding-inline:13px}
-#tabs #tab-add{margin-inline:2px}
-#tabs span{font-size:10.5px}
 #proj-new>summary{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--acc);list-style:none}
 #proj-new>summary::-webkit-details-marker{display:none}
 #proj-new{padding:6px 12px}
@@ -916,8 +865,6 @@ section.group>.trio{order:5;margin-top:16px}
 .mem .bal{white-space:normal;text-align:end}
 
 /* محادثة العضو */
-body[data-screen=member] header{background:var(--brand);color:#fff}
-body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba(255,255,255,.14);color:#fff;color-scheme:dark}
 [data-view=member]:not([hidden]){display:flex;flex-direction:column;position:relative;z-index:0;margin-top:0;min-height:calc(100dvh - 130px - var(--tabs-h))}
 [data-view=member]>.head{order:0}
 [data-view=member] #mb-back{color:#fff}
@@ -949,21 +896,200 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
 .mb-bar .act[data-act=paid]::before{content:"↑";background:#1c8a50}
 .mb-bar .act[data-act=got]::before{content:"↓";background:#c9412f}
 .mb-top .send-row{margin-top:4px}
+
+/* ---------- تخطيط واتساب ---------- */
+:root{--bg:#fff;--card:#fff;--ink:#111b21;--mut:#667781;--line:#e9edef;--fill:#f0f2f5;--bar:var(--brand);--fab:var(--hi);--chat:#efeae2;--in:#fff;--out:#d9fdd3;--note:#fff5c4;--tab:#fff;--doodle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 fill=%22none%22 stroke=%22%23d6cdc2%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 18h30v20H26l-8 8v-8h-4zM78 14l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2zM132 20h34v24h-34zM132 28h34M190 30a14 14 0 1 0 .1 0M184 30h12M190 24v12M22 80c10-14 30-4 14 12-14 12-14 12-14 12S8 92 8 92C-2 78 14 68 22 80zM70 78h24l4 30H66zM74 78c0-14 16-14 16 0M128 76l30 30M158 76l-30 30M188 72v34M178 82l10-10 10 10M16 140h36v26H16zM34 153h.1M82 136c20 0 20 30 0 30s-20-30 0-30zM82 144v8h7M128 150l8 9 18-20M184 136l14 26h-28zM184 146v7M20 190h22a8 8 0 0 1 0 16H20zM74 186l24 10-24 10 5-10zM130 188c8-8 16 8 24 0M130 202c8-8 16 8 24 0M192 184v14a6 6 0 1 1-6-6M58 46h.1M112 62h.1M110 122h.1M60 124h.1M168 124h.1M112 176h.1M208 176h.1%22/%3E%3C/svg%3E");--tabs-h:0px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111b21;--card:#111b21;--ink:#e9edef;--mut:#8696a0;--line:#222d34;--fill:#202c33;--field:#54656f;--chat:#0b141a;--in:#202c33;--out:#005c4b;--note:#182229;--doodle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 fill=%22none%22 stroke=%22%2317232b%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 18h30v20H26l-8 8v-8h-4zM78 14l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2zM132 20h34v24h-34zM132 28h34M190 30a14 14 0 1 0 .1 0M184 30h12M190 24v12M22 80c10-14 30-4 14 12-14 12-14 12-14 12S8 92 8 92C-2 78 14 68 22 80zM70 78h24l4 30H66zM74 78c0-14 16-14 16 0M128 76l30 30M158 76l-30 30M188 72v34M178 82l10-10 10 10M16 140h36v26H16zM34 153h.1M82 136c20 0 20 30 0 30s-20-30 0-30zM82 144v8h7M128 150l8 9 18-20M184 136l14 26h-28zM184 146v7M20 190h22a8 8 0 0 1 0 16H20zM74 186l24 10-24 10 5-10zM130 188c8-8 16 8 24 0M130 202c8-8 16 8 24 0M192 184v14a6 6 0 1 1-6-6M58 46h.1M112 62h.1M110 122h.1M60 124h.1M168 124h.1M112 176h.1M208 176h.1%22/%3E%3C/svg%3E")}:root:not([data-theme=light]):not([data-color]){--bar:#1f2c34;--fab:#00a884;--tab:#00a884;--acc:#00a884;--accl:#103529;--btn:#008069}}
+:root[data-theme=dark]{--bg:#111b21;--card:#111b21;--ink:#e9edef;--mut:#8696a0;--line:#222d34;--fill:#202c33;--field:#54656f;--chat:#0b141a;--in:#202c33;--out:#005c4b;--note:#182229;--doodle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 fill=%22none%22 stroke=%22%2317232b%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 18h30v20H26l-8 8v-8h-4zM78 14l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2zM132 20h34v24h-34zM132 28h34M190 30a14 14 0 1 0 .1 0M184 30h12M190 24v12M22 80c10-14 30-4 14 12-14 12-14 12-14 12S8 92 8 92C-2 78 14 68 22 80zM70 78h24l4 30H66zM74 78c0-14 16-14 16 0M128 76l30 30M158 76l-30 30M188 72v34M178 82l10-10 10 10M16 140h36v26H16zM34 153h.1M82 136c20 0 20 30 0 30s-20-30 0-30zM82 144v8h7M128 150l8 9 18-20M184 136l14 26h-28zM184 146v7M20 190h22a8 8 0 0 1 0 16H20zM74 186l24 10-24 10 5-10zM130 188c8-8 16 8 24 0M130 202c8-8 16 8 24 0M192 184v14a6 6 0 1 1-6-6M58 46h.1M112 62h.1M110 122h.1M60 124h.1M168 124h.1M112 176h.1M208 176h.1%22/%3E%3C/svg%3E")}
+:root[data-theme=dark]:not([data-color]){--bar:#1f2c34;--fab:#00a884;--tab:#00a884;--acc:#00a884;--accl:#103529;--btn:#008069}
+main{padding:0 12px calc(96px + env(safe-area-inset-bottom))}
+
+/* الشريط الأخضر والتبويبات */
+header{position:sticky;top:0;z-index:5;background:var(--bar);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.hbar{display:flex;align-items:center;gap:2px;min-height:58px;padding:6px 8px}
+.htitle{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-inline-start:8px;line-height:1.3}
+h1{margin:0;font-size:22px;font-weight:600;white-space:nowrap;line-height:1.5}
+#page-title,#chat-name{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#chat-sub{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+#chat-sub :is(.bals,.bal,.w){display:inline;color:inherit;font-size:inherit;margin-inline-end:4px}
+.hbtn{flex:none;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:none;color:#fff;display:flex;align-items:center;justify-content:center}
+.hbtn:active{background:rgba(255,255,255,.15)}
+.month{display:flex;align-items:center;margin:0;flex:none;color:#fff}
+.month input{width:132px;min-height:36px;margin:0;padding:2px 8px;font-size:13px;background:rgba(255,255,255,.14);border:0;border-radius:18px;color:#fff;color-scheme:dark}
+#chat-face{width:40px;height:40px;font-size:18px}
+#chat-face .i{width:22px;height:22px}
+body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
+body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
+body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
+body:not([data-screen=member]) #mb-send{display:none}
+#tabs{display:flex}
+#tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
+#tabs [aria-current]{color:var(--tab);border-bottom-color:var(--tab)}
+
+/* قائمة ⋮ المنسدلة */
+#menu{position:fixed;top:8px;left:8px;right:auto;bottom:auto;z-index:11;width:250px;max-height:calc(100% - 16px);overflow:auto;padding:6px 0;background:var(--card);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.35)}
+:root[data-theme=dark] #menu,:root[data-theme=dark] dialog{background:#233138}
+#menu-shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.25);z-index:10}
+#menu button{display:flex;align-items:center;width:100%;min-height:46px;margin:0;padding:6px 18px;border:0;border-radius:0;background:none;text-align:start;font-size:15.5px}
+#menu button[hidden]{display:none}
+#menu button[aria-current=page]{background:var(--fill);font-weight:700}
+#menu .i{display:none}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#menu-chat:not(:empty){border-bottom:1px solid var(--line)}
+
+/* الزر العائم */
+#tab-add{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:4;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--fab);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#tab-add .i{width:28px;height:28px}
+body:not([data-screen=home],[data-screen=people],[data-screen=projects],[data-screen=cat]:not([data-head=chat]),[data-screen=money],[data-screen=entries]) #tab-add,body[data-account][data-screen=entries] #tab-add{display:none}
+
+/* صفوف المحادثات: مسطّحة وبفواصل بعد الصورة */
+#people,#proj-list,#sec-people,.people-card,.sec-members,#proj-people .sec{margin:0 -12px;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}
+[data-view=people]{margin-top:0}
+#acc-search{margin:10px 0 4px;background:var(--fill);border:0}
+#people-filter{margin:8px 0}
+.chips button{border-radius:18px;background:var(--fill);border:0;color:var(--mut)}
+.chips button[aria-pressed=true]{background:var(--out);color:var(--ink)}
+#people .person-row,#people .person-row:first-child{display:flex;flex-wrap:wrap;align-items:center;position:relative;gap:0;padding:0;margin:0;border:0;border-radius:0;background:none}
+#people .person-row+.person-row::before,.people-card .person+.person::after,#proj-list .grp+.grp::before,.sec-members .person+.person::after{content:"";position:absolute;top:0;inset-inline:78px 0;border-top:1px solid var(--line)}
+#people .person-row .person{flex:1 0 100%;width:100%;min-height:74px;padding:9px 14px;gap:14px}
+.person .who>.name{order:-2}.person .who>.last{order:-1}
+#people .person-row .count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#people .last,#people .name,.people-card .last,.sec-members .last,#proj-list .last,#proj-list .name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#people .who,#proj-list .who,.people-card .who,.sec-members .who{align-items:stretch;text-align:start}
+.last{font-size:14px}
+.side-col{align-self:flex-start;padding-top:2px;gap:4px;max-width:46%}
+.person-row .side-col .when,#proj-list .when{font-size:12px}
+.side-col .bal,.mem .bals .bal{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:0 8px;min-height:22px;border-radius:11px;background:var(--fill);font-size:13px;font-weight:700;line-height:22px}
+.side-col .bal.owed-t,.mem .bals .bal.owed-t{background:rgba(37,211,102,.18)}
+.side-col .bal.owe-t,.mem .bals .bal.owe-t{background:rgba(234,80,70,.16)}
+#w-people .bal .w,#people .bal .w,.side-col .bal .w,.mem .bals .w{display:inline;font-size:10.5px;font-weight:400}
+.side-col .bals,.mem .bals{align-items:flex-end;gap:3px}
+#people .person-row :is(.plus,.arrow){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+#people .person-row :is(.wa,.pay){display:none}
+#people .person-row.open{background:var(--fill)}
+#people .person-row.open .pay{display:block;flex:1;min-height:42px;margin:0 14px 10px 4px;background:var(--btn);color:#fff;border:0;border-radius:21px}
+#people .person-row.open .wa{display:flex;width:auto;min-width:0;min-height:42px;margin:0 4px 10px;padding:0 14px;font-size:13px;gap:6px;border-radius:21px}
+#people .person-row.open .plus{position:static;clip-path:none;width:42px;height:42px;min-height:42px;margin:0 0 10px 14px;border:0;border-radius:50%;background:var(--accl);color:var(--acc);font-size:24px}
+#people .person-row .links,#people .person-row>.split,#people .person-row .net{flex:1 0 100%;padding-inline:76px 14px;font-size:12.5px}
+#people .person-row .links{padding-bottom:8px}
+#people-bar,[data-view=people] .owes,[data-view=people] .net,#acc-sort{margin-top:14px}
+#acc-sort{width:auto}
+#proj-new{margin:0 -12px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 14px}
+#proj-new>summary{min-height:56px;gap:14px;color:var(--ink);font-size:16.5px}
+#proj-new>summary .sic{width:50px;height:50px;background:var(--fab);color:#fff}
+#proj-list{margin-top:0}
+#proj-list .proj.grp{position:relative;min-height:74px;padding:9px 14px;gap:14px}
+.people-card .person,.sec-members .person{position:relative;padding:9px 14px;border:0}
+#proj-people .roll-top,#sec-roll{text-align:center}
+
+/* المحادثة */
+body[data-head=chat][data-screen=entries],body[data-screen=member]{background:var(--chat) var(--doodle)}
+body[data-screen=entries][data-account] section.card[data-view=entries]:not([hidden]),[data-view=member]:not([hidden]){display:flex;flex-direction:column;margin:0;padding:0;border:0;background:none;box-shadow:none;min-height:calc(100dvh - 150px)}
+.account #person-clear,[data-view=member]>.head,[data-view=section]>.head,#sec-title,body[data-head=chat] [data-view=cat]>:is(.head,#grp-face,#cat-title,#grp-names),.account #entries-title,.account #filter{display:none}
+.account #person-view{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 0}
+.account #person-view>.pcard,[data-view=member]>.mb-top{order:0;position:static;width:fit-content;max-width:94%;margin:10px auto 0;padding:6px 14px;border:0;border-radius:10px;background:var(--note);box-shadow:0 1px 1px rgba(0,0,0,.12);text-align:center;font-size:12.5px}
+.account #person-view>.pcard::before,[data-view=member]>.mb-top::before,#person-summary>:is(.face,.name,.bals),#mb-face,#mb-title,#mb-where{display:none}
+.account #person-summary{margin:0}
+#person-summary .meta{font-size:12.5px}
+.mb-top #mb-balance .bal{font-size:16px;font-weight:700}
+.mb-top .send-row,.mb-top .hint{margin:0}
+.mb-top .send-row .link{min-height:36px;font-size:13px}
+#acc-more,#mb-more{margin:4px auto 0;background:var(--note);border-radius:10px;padding:0 14px;font-size:13px}
+#acc-more[open]{width:100%;background:var(--in);padding:4px 10px 10px}
+#mb-more{display:block;min-height:36px}
+#after-send{background:var(--in);border-radius:10px;padding:8px 12px}
+.account #entries{display:flex;flex-direction:column-reverse;gap:8px;margin-top:auto;padding:10px 0}
+.account #entries .entry,#mb-log .move.log{position:relative;width:fit-content;min-width:min(210px,80%);max-width:84%;margin:0 8px;padding:5px 10px 2px;border:0;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.16);background:var(--in)}
+.account #entries .entry.got,#mb-log .move.log.got{align-self:flex-start;border-start-start-radius:0}
+.account #entries .entry.gave,#mb-log .move.log.gave{align-self:flex-end;background:var(--out);border-start-end-radius:0}
+.account #entries .entry::after,#mb-log .move.log::after{content:"";position:absolute;top:0;width:8px;height:12px;background:inherit}
+.account #entries .entry.got::after,#mb-log .move.log.got::after{right:-8px;clip-path:polygon(0 0,100% 0,0 100%)}
+.account #entries .entry.gave::after,#mb-log .move.log.gave::after{left:-8px;clip-path:polygon(0 0,100% 0,100% 100%)}
+.account #entries .entry .top{gap:8px;justify-content:flex-start}
+.account #entries .entry .amt{font-size:20px}
+.account #entries .entry .meta{font-size:12px}
+.account #entries .entry .meta .d{display:none}
+.account #entries .entry .running,#mb-log .running,#mb-log .running .bal{font-size:11.5px;color:var(--mut)}
+.account #entries .entry .acts,#mb-log .acts{display:flex;justify-content:flex-end;gap:2px;margin:-4px -6px 0 0}
+.account #entries .entry .acts button,#mb-log .acts button{min-width:40px;min-height:32px;padding:0 6px;border:0;background:none;color:var(--mut);font-size:0}
+.account #entries .entry .acts button::after{font-size:15px;content:"✎"}
+.account #entries .entry .acts button.del::after{content:"✕"}
+#mb-log .acts button{font-size:15px}
+#mb-log{gap:8px}
+#mb-log .info .name{font-size:12.5px;color:var(--acc);font-weight:700}
+#mb-log .amt{font-size:20px}
+#mb-log .sum-side{align-items:flex-start}
+.day-sep{align-self:center;background:var(--in);color:var(--mut);border:0;border-radius:8px;padding:2px 12px;font-size:12px;box-shadow:0 1px 1px rgba(0,0,0,.14)}
+#acc-foot{align-self:center;margin:0 0 6px;padding:4px 14px;border:0;border-radius:10px;background:var(--note);font-size:12px}
+
+/* شريط الكتابة */
+.account #acc-bar,.mb-bar{position:sticky;bottom:0;z-index:3;margin:0 -12px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:none}
+.account #acc-bar:not([hidden]){display:flex;gap:6px}
+#acc-bar-sum{display:none}
+.account #acc-bar .act,.mb-bar #mb-actions .act{min-height:48px;border:0;border-radius:24px;background:var(--in);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.account #acc-bar .round{width:48px;height:48px;border:0;border-radius:50%;background:var(--fab);color:#fff}
+.account #acc-bar .round[hidden]{display:none}
+.mb-bar .row+.row{margin-top:6px}
+.mb-bar #mb-other{justify-content:center}
+.mb-bar #mb-other .btn{flex:0 1 auto;min-height:36px;padding:0 14px;font-size:13px;border:0;border-radius:18px;background:var(--note);color:var(--ink)}
+
+/* المجموعة وحسابي */
+body[data-head=chat] [data-view=cat] .card{margin:10px -12px 0;border-width:1px 0;border-radius:0}
+body[data-head=chat] [data-view=cat]>#cat-type{display:none}
+body[data-head=chat] #list-people .list-add{margin-top:8px}
+[data-view=home].hero{margin-top:10px}
+
+/* قائمة المحادثات: الرقاقات سطر واحد، والترتيب والمجاميع تحت الصفوف */
+[data-view=people]:not([hidden]){display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}
+[data-view=people]>*{order:4;flex:0 0 100%}
+[data-view=people]>#acc-search{order:0}
+[data-view=people]>#people-filter{order:1;flex:0 0 auto}
+[data-view=people]>#group-chips{order:2;flex:1 1 0;min-width:0;margin:8px 0;flex-wrap:nowrap;overflow-x:auto}
+#group-chips button{flex:none;white-space:nowrap}
+[data-view=people]>#group-edit{order:3}
+[data-view=people]>#people{order:3;flex-basis:calc(100% + 24px)}
+[data-view=people]>#first-hint{order:3}
+[data-view=people]>#acc-sort{flex:0 0 auto;font-size:13px}
+
+/* المجموعة */
+body[data-head=chat] [data-view=cat] .row.cat-actions{position:sticky;bottom:0;z-index:3;order:9;margin:auto -12px 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+body[data-head=chat] [data-view=cat] .cat-actions .btn{min-height:48px;border-radius:24px}
+body[data-head=chat] section.group:not([hidden]){min-height:calc(100dvh - 70px);margin-top:0}
+#proj-people .sec,#proj-people .sec+h3,#proj-people h3,#proj-people>.hint{padding-inline:14px}
+.account #acc-foot{order:-1;margin:8px auto 0;background:var(--note);box-shadow:0 1px 1px rgba(0,0,0,.12)}
+[data-view=projects]>.head,body[data-head=sub] :is([data-view=settings],[data-view=salary],[data-view=money])>h2:first-child,body[data-head=sub] :is([data-view=library],[data-view=cats],[data-view=settings])>.head h2{display:none}
+#proj-people .people-card>.cap{display:block;padding:8px 14px 0}
+#proj-people button.sec{width:calc(100% + 24px);padding:8px 14px}
 </style>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true"><symbol id="i-logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#0f6466"/><path d="M150 196L332 114q12-5 17 7l33 75z" fill="#f6f0e2"/><path d="M174 196L334 134q10-4 14 6l22 56z" fill="#8fc4bd"/><path d="M140 156h216a34 34 0 0 1 34 34v22a34 34 0 0 1 -34 34h-216a34 34 0 0 1 -34 -34v-22a34 34 0 0 1 34 -34z" fill="#c8973c"/><path d="M142 190h226a36 36 0 0 1 36 36v136a36 36 0 0 1 -36 36h-226a36 36 0 0 1 -36 -36v-136a36 36 0 0 1 36 -36z" fill="#ebbd5a"/><path d="M106 248L170 306L109 372Q106 366 106 362z" fill="#d7a443"/><path d="M142 224H278V262L212 328H278V364H136V326L200 262H142z" fill="#0f6466"/><path d="M322 260h78a14 14 0 0 1 14 14v48a14 14 0 0 1 -14 14h-78a38 38 0 0 1 0 -76z" fill="#f4cd74" stroke="#b98a30" stroke-width="6" stroke-linecap="round"/><path d="M311 298a15 15 0 1 0 30 0a15 15 0 1 0 -30 0z" fill="#0f6466"/><path d="M148 379h14M176 379h14M204 379h14M232 379h14M260 379h14M288 379h14M316 379h14M344 379h14" fill="none" stroke="#a97c2a" stroke-width="6" stroke-linecap="round"/></symbol><symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol><symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 4 7.5 20M16.5 4l-2 16M5 9h15M4 15h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 6C10 4.500 7 4 3 4v15c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zm0 0v15"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
 <header>
-  <button type="button" id="menu-btn" aria-label="القائمة" aria-controls="menu" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
-  <h1><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>Wallet</h1>
-  <button type="button" id="eye" aria-label="إخفاء المبالغ"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
-  <label class="month"><span class="sr">الشهر</span> <input type="month" id="month"></label>
+  <div class="hbar">
+    <button type="button" id="chat-back" class="hbtn" aria-label="رجوع"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <span id="chat-face" class="face" aria-hidden="true"></span>
+    <div class="htitle"><h1>Wallet</h1><b id="page-title"></b><bdi id="chat-name"></bdi><small id="chat-sub"></small></div>
+    <label class="month" data-view="home entries money reports salary cats"><span class="sr">الشهر</span> <input type="month" id="month"></label>
+    <button type="button" id="eye" class="hbtn" data-view="home" aria-label="إخفاء المبالغ" hidden><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
+    <button type="button" id="search-btn" class="hbtn" data-view="people" aria-label="بحث"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+    <button type="button" id="acc-wa" class="hbtn" aria-label="تذكير واتساب"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
+    <a id="acc-call" class="hbtn" aria-label="اتصال" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg></a>
+    <button type="button" id="mb-send" class="hbtn" aria-label="إرسال كشف"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span class="sr">إرسال كشف</span></button>
+    <button type="button" id="menu-btn" class="hbtn" aria-label="القائمة" aria-controls="menu" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+  </div>
+  <nav id="tabs" aria-label="التنقل السريع">
+    <button type="button" data-tab="people" aria-current="page">الأشخاص</button>
+    <button type="button" data-tab="projects">المجموعات</button>
+    <button type="button" data-tab="home">حسابي</button>
+  </nav>
 </header>
 <div id="menu-shade" hidden></div>
 <nav id="menu" aria-label="الأقسام" hidden>
-  <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">الرئيسية</span></button>
-  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المشاريع</span></button>
+  <div id="menu-chat"></div>
+  <button type="button" id="menu-eye"><span>إخفاء المبالغ</span></button>
+  <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">حسابي</span></button>
+  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المجموعات</span></button>
   <button type="button" data-go="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="mt">الناس والديون</span></button>
   <button type="button" data-go="library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="mt">المكتبة</span></button>
   <button type="button" data-go="reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span class="mt">التقارير</span></button>
@@ -1068,7 +1194,6 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
   </section>
 
   <section class="page" data-view="people" hidden>
-    <div class="head"><h2>قائمة الأشخاص</h2><button type="button" id="quick-open" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> إضافة شخص</button></div>
     <input type="search" id="acc-search" placeholder="ابحث عن اسم" aria-label="بحث عن حساب" hidden>
     <div class="chips" id="people-filter" role="group" aria-label="تصفية الناس">
       <button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="owed" aria-pressed="false">لي</button><button type="button" data-f="iowe" aria-pressed="false">عليّ</button>
@@ -1084,7 +1209,7 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
     </div>
     <p class="net">الصافي: <strong id="sum-net"></strong> دينار</p>
     <div id="people-split" class="hint people-split" hidden></div>
-    <p id="first-hint" class="empty" hidden>اضغط «إضافة شخص» لتسجّل أول مبلغ.</p>
+    <p id="first-hint" class="empty" hidden>اضغط الزر الأخضر لتسجّل أول مبلغ.</p>
     <p id="acc-totals" class="acc-totals"></p>
   </section>
 
@@ -1210,7 +1335,7 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
       <div id="mb-balance"></div>
       <div id="mb-sums" class="mb-sums"></div>
       <p id="mb-total" class="hint"></p>
-      <div class="row send-row"><button type="button" id="mb-send" class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg> إرسال كشف</button><button type="button" id="mb-change" class="link">تغيير</button></div>
+      <div class="row send-row"><button type="button" id="mb-change" class="link">تغيير طريقة الإرسال</button></div>
       <p id="mb-phone" class="hint"></p>
       <p id="mb-msg" class="msg" role="status"></p>
     </div>
@@ -1304,10 +1429,6 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
       <button type="button" id="person-clear" class="link"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>رجوع للناس</button>
       <div class="pcard">
         <div id="person-summary"></div>
-        <div class="pacts">
-          <button type="button" id="acc-wa" class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg>تذكير واتساب</button>
-          <a id="acc-call" class="round" aria-label="اتصال" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg></a>
-        </div>
       </div>
       <div id="after-send" class="after-send" hidden>
         <span>أرسل له إشعاراً بآخر مبلغ:</span>
@@ -1456,7 +1577,7 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
       <div id="widgets"></div>
     </details>
     <p id="android-widgets" class="hint" hidden>ودجت على شاشة الهاتف: اضغط مطولاً على الشاشة، ثم «الأدوات» (Widgets)، ثم «Wallet».</p>
-    <fieldset id="colors"><legend>لون التطبيق</legend><label><input type="radio" name="pref-color" value="teal"><i class="c-teal"></i>فيروزي وذهبي</label><label><input type="radio" name="pref-color" value="green"><i class="c-green"></i>أخضر</label><label><input type="radio" name="pref-color" value="blue"><i class="c-blue"></i>أزرق</label><label><input type="radio" name="pref-color" value="purple"><i class="c-purple"></i>بنفسجي</label><label><input type="radio" name="pref-color" value="gold"><i class="c-gold"></i>ذهبي</label><label><input type="radio" name="pref-color" value="slate"><i class="c-slate"></i>رمادي</label></fieldset>
+    <fieldset id="colors"><legend>لون التطبيق</legend><label><input type="radio" name="pref-color" value="teal"><i class="c-teal"></i>أخضر واتساب</label><label><input type="radio" name="pref-color" value="green"><i class="c-green"></i>أخضر غامق</label><label><input type="radio" name="pref-color" value="blue"><i class="c-blue"></i>أزرق</label><label><input type="radio" name="pref-color" value="purple"><i class="c-purple"></i>بنفسجي</label><label><input type="radio" name="pref-color" value="gold"><i class="c-gold"></i>ذهبي</label><label><input type="radio" name="pref-color" value="slate"><i class="c-slate"></i>رمادي</label></fieldset>
     <label>المظهر
       <select id="pref-theme"><option value="auto">حسب الهاتف</option><option value="light">فاتح</option><option value="dark">غامق</option></select>
     </label>
@@ -1600,14 +1721,7 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
     <div class="row"><button type="submit" class="btn">حفظ</button><button type="button" id="od-cancel" class="link">إلغاء</button></div>
   </form>
 </dialog>
-<nav id="tabs" aria-label="التنقل السريع">
-  <button type="button" data-tab="home" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
-  <button type="button" data-tab="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>الأشخاص</span></button>
-  <button type="button" data-tab="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>المشاريع</span></button>
-  <button type="button" id="tab-add" aria-label="إضافة"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-  <button type="button" data-tab="entries"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span>المعاملات</span></button>
-  <button type="button" data-tab="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>الإعدادات</span></button>
-</nav>
+<button type="button" id="tab-add" aria-label="إضافة"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
 <dialog id="cat-dialog" aria-labelledby="cd-title">
   <form id="cat-form" novalidate>
     <h2 id="cd-title">فئة جديدة</h2>
@@ -6625,7 +6739,10 @@ window.Lists = function (c) {
       running[r.cur] = (running[r.cur] || 0) + (r.type === 'theirs' || r.type === 'got' ? 1 : -1) * r.amount;
       return { r: r, after: running[r.cur] };
     });
-    rows.reverse().slice(0, 300).forEach(function (x) { log.append(logRow(x.r, x.after)); });
+    rows.reverse().slice(0, 300).forEach(function (x, i, all) {
+      log.append(logRow(x.r, x.after));
+      if (i === all.length - 1 || all[i + 1].r.date !== x.r.date) log.append(el('div', 'day-sep', c.dayLabel(x.r.date)));
+    });
     if (!rows.length) empty(log, 'لا حركات بعد. سجّل ما له أو ما دفعت له.');
     // حركة جديدة في المحادثة المفتوحة: ننزل إليها
     var now = m.id + ':' + rows.length, added = shown.split(':')[0] === m.id && shown !== now;
@@ -7022,6 +7139,7 @@ window.Lists = function (c) {
     try { p = JSON.parse(localStorage.getItem(PREFS)); } catch (e) { p = null; }
     p = p && typeof p === 'object' ? p : {};
     return {
+      wa1: p.wa1 === true,
       hide: p.hide === true,
       secure: p.secure === true,
       autoUpdate: p.autoUpdate !== false,
@@ -7318,7 +7436,9 @@ window.Lists = function (c) {
       if (lastEntry[p.key]) who.append(lastNode(lastEntry[p.key]));
       var badge = el('span', 'badge', String(p.count));
       badge.setAttribute('aria-hidden', 'true');
-      row.append(who, badge, balancesNode(p));
+      var info = el('span', 'side-col');
+      info.append(el('small', 'when', lastEntry[p.key] ? dayLabel(last[p.key]) : ''), balancesNode(p));
+      row.append(who, badge, info);
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
       var wa = el('button', 'wa' + (contact ? ' linked' : ''));
@@ -7349,6 +7469,8 @@ window.Lists = function (c) {
       arrow.setAttribute('aria-expanded', 'false');
       arrow.addEventListener('click', function () { arrow.setAttribute('aria-expanded', String(wrap.classList.toggle('open'))); });
       wrap.append(row, wa, plus, pay, arrow);
+      // كواتساب: الضغط المطوّل على المحادثة يُظهر خياراتها
+      row.addEventListener('contextmenu', function (e) { e.preventDefault(); e.currentTarget.parentNode.querySelector('.arrow').click(); });
       var linked = inLists.get(p.key);
       if (linked) {
         var net = netNode(linked);
@@ -7721,7 +7843,9 @@ window.Lists = function (c) {
       var meta = el('div', 'meta');
       var date = el('bdi', '', e.date);
       date.dir = 'ltr';
-      meta.append(e.type === 'in' ? 'استلمت منه · ' : 'حوّلت له · ', date);
+      var day = el('span', 'd');
+      day.append(' · ', date);
+      meta.append(e.type === 'in' ? 'استلمت منه' : 'حوّلت له', day);
       var time = entryTime(e);
       if (time) meta.append(' · ', ltr(time));
       row.append(top, meta);
@@ -7888,7 +8012,7 @@ window.Lists = function (c) {
   });
 
   /* ---------- حول التطبيق ---------- */
-  var VERSION = +'19';
+  var VERSION = +'20';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
   var UPDATE_AT = KEY + '-update-at';
@@ -8430,7 +8554,7 @@ window.Lists = function (c) {
   }
 
   // لون الشريط العلوي لكل ثيم (يطابق --brand في style.css)
-  var COLORS = { teal: '#0f5e61', green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
+  var COLORS = { teal: '#008069', green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
   function applyPrefs() {
     var p = prefs();
     var root = document.documentElement;
@@ -8446,6 +8570,7 @@ window.Lists = function (c) {
     $('eye').setAttribute('aria-pressed', String(p.hide));
     $('eye').replaceChildren(icon(p.hide ? 'eye-off' : 'eye'));
     $('set-hide').checked = p.hide;
+    $('menu-eye').textContent = p.hide ? 'إظهار المبالغ' : 'إخفاء المبالغ';
     $('pref-theme').value = p.theme;
     $('pref-late').value = p.late;
     $('pref-head').value = p.head;
@@ -8454,6 +8579,15 @@ window.Lists = function (c) {
     $('pref-update').checked = p.autoUpdate;
     $('pref-secure-row').hidden = !(A && A.setSecure);
     $('custom-row').hidden = !(A && A.setDisguise && A.getDisguise);
+  }
+  // مرة واحدة: من اختار لوناً في نسخة سابقة يرى الشكل الأخضر الجديد، وبعدها يبقى اختياره
+  function migrateColor() {
+    var p = prefs();
+    if (p.wa1) return;
+    setPref('wa1', true);
+    if (p.color === 'teal') return;
+    setPref('color', 'teal');
+    if (A && A.setColor) A.setColor(COLORS.teal);
   }
   $('colors').addEventListener('change', function (e) {
     setPref('color', e.target.value);
@@ -8572,7 +8706,6 @@ window.Lists = function (c) {
     b.addEventListener('click', function () { document.querySelector('#menu [data-go="' + b.dataset.jump + '"]').click(); });
   });
 
-  $('quick-open').addEventListener('click', function () { openQuick(); });
   [['acc-gave', 'out'], ['acc-took', 'in']].forEach(function (x) {
     $(x[0]).addEventListener('click', function () { var p = selectedPerson(); if (p) openQuick(p.person, x[1]); });
   });
@@ -9862,7 +9995,7 @@ window.Lists = function (c) {
     view = name;
     if (name === 'custom') custom.open();
     if (name === 'settings') fillSettings();
-    if (name !== 'home') guard();
+    if (name !== 'people') guard();
     views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
     if (name === 'home' && state) $('due-box').hidden = !upcoming().length;
     navItems.forEach(function (b) {
@@ -9872,8 +10005,54 @@ window.Lists = function (c) {
     document.body.dataset.screen = name;
     markTab(name);
     setMenu(false);
+    updateHead();
     window.scrollTo(0, 0);
   }
+  /* ---------- الشريط العلوي: رئيسي أو محادثة أو صفحة فرعية ---------- */
+  function updateHead() {
+    var name = '', sub = [], face = null, items = [];
+    var text = function (id) { return $(id).textContent; };
+    var copy = function (id) { return Array.prototype.map.call($(id).childNodes, function (n) { return n.cloneNode(true); }); };
+    var reveal = function (id) { var n = $(id); if (n.tagName === 'DETAILS') n.open = true; n.scrollIntoView(); };
+    var p = view === 'entries' && selectedPerson();
+    if (p) {
+      name = p.person;
+      sub = [balancesNode(p)];
+      items.push(['خيارات الحساب', function () { reveal('acc-more'); }]);
+    } else if (view === 'member') {
+      name = text('mb-title');
+      sub = copy('mb-balance');
+      items.push(['خيارات العضو', function () { if ($('mb-other-box').hidden) $('mb-more').click(); reveal('mb-other-box'); }]);
+    } else if (view === 'section') {
+      name = text('sec-title');
+      sub = [text('sec-back-text')];
+      face = 'group';
+    } else if (view === 'cat' && book.parent() === 'projects') {
+      name = text('cat-title').trim();
+      sub = [text('grp-names')];
+      face = 'group';
+      items.push(['تعديل المجموعة', function () { reveal('cat-edit-box'); }]);
+    }
+    var mode = name ? 'chat' : view === 'people' || view === 'projects' || view === 'home' ? 'main' : 'sub';
+    document.body.dataset.head = mode;
+    var item = document.querySelector('#menu [data-go="' + view + '"] .mt');
+    $('page-title').textContent = mode !== 'sub' ? '' : view === 'cat' ? 'الفئة' : view === 'custom' ? 'الأيقونة والاسم' : item ? item.firstChild.textContent : '';
+    $('chat-name').textContent = name;
+    $('chat-sub').replaceChildren.apply($('chat-sub'), sub);
+    var node = $('chat-face');
+    node.className = 'face ' + (face ? 'av0' : name ? avatarClass(name) : '');
+    if (face) node.replaceChildren(icon('users'));
+    else node.textContent = name ? Array.from(name)[0] : '';
+    $('menu-chat').replaceChildren.apply($('menu-chat'), items.map(function (x) {
+      var b = el('button', '', x[0]);
+      b.type = 'button';
+      b.addEventListener('click', function () { setMenu(false); x[1](); });
+      return b;
+    }));
+  }
+  $('chat-back').addEventListener('click', function () { window.appBack(); });
+  $('menu-eye').addEventListener('click', function () { setMenu(false); $('eye').click(); });
+  $('search-btn').addEventListener('click', function () { $('acc-search').hidden = false; $('acc-search').focus(); });
   $('menu-btn').addEventListener('click', function () { setMenu($('menu').hidden); });
   $('menu-shade').addEventListener('click', function () { setMenu(false); $('menu-btn').focus(); });
   navItems.forEach(function (b) {
@@ -9900,7 +10079,7 @@ window.Lists = function (c) {
     else if (view === 'custom') go('settings');
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
     else if (view === 'entries' && selected) { selected = null; renderEntries(); go('people'); }
-    else if (view !== 'home') go('home');
+    else if (view !== 'people') go('people');
     else return false;
     return true;
   };
@@ -9919,7 +10098,7 @@ window.Lists = function (c) {
     add: function (k, o) { book.add(k, o); guard(); },
     openList: function (id) { book.openCat(id); },
     currentList: function () { return book.current(); },
-    setAvatar: setAvatar, avatarClass: avatarClass,
+    setAvatar: setAvatar, avatarClass: avatarClass, dayLabel: dayLabel,
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
@@ -9938,13 +10117,18 @@ window.Lists = function (c) {
     showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); },
     icon: icon, ltr: ltr, guard: guard, avatarClass: avatarClass
   });
+  // الزر العائم: محادثة جديدة أو مجموعة جديدة أو حركة جديدة حسب الشاشة
   $('tab-add').addEventListener('click', function () {
+    if (view === 'people') { openQuick(); return; }
+    if (view === 'projects') { $('proj-new').open = true; $('proj-new').scrollIntoView(); $('p-name').focus(); return; }
     sync();
     // من صفحة قائمة تُفتح الإضافة على القائمة نفسها
     book.add('expense', view === 'cat' ? { cat: book.current() } : {});
     guard();
   });
-  go('home');
+  go('people');
+  // ما يتغيّر في الصفحة (اسم أو رصيد) ينعكس على الشريط
+  new MutationObserver(updateHead).observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true });
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -9957,6 +10141,7 @@ window.Lists = function (c) {
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
+  migrateColor();
   applyPrefs();
   book.start();
   autoCheckUpdate();

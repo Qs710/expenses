@@ -1,4 +1,4 @@
-:root{--bg:#f5f7f8;--card:#fff;--ink:#12262b;--mut:#56686e;--line:#e3eaec;--acc:#0f6a6c;--accl:#e2f0ef;--pos:#167a44;--red:#c0362c;--redl:#fbeae7;--field:#758a90;--brand:#0f5e61;--btn:#0f6a6c;--hi:#138a86;--mint:#f4d285;--gold:#d9a441;color-scheme:light dark}
+:root{--bg:#f5f7f8;--card:#fff;--ink:#12262b;--mut:#56686e;--line:#e3eaec;--acc:#008069;--accl:#e7f3ef;--pos:#167a44;--red:#c0362c;--redl:#fbeae7;--field:#758a90;--brand:#008069;--btn:#008069;--hi:#00a884;--mint:#d9fdd3;--gold:#d9a441;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--acc:#5ccfc8;--accl:#143a3d;--pos:#5fd394;--red:#ff8a80;--redl:#3a1c1a;--card:#18262e;--ink:#e9f0f2;--mut:#9db0b8;--line:#28383f;--field:#66808a}}
 :root[data-theme=dark]{--acc:#5ccfc8;--accl:#143a3d;--pos:#5fd394;--red:#ff8a80;--redl:#3a1c1a;--card:#18262e;--ink:#e9f0f2;--mut:#9db0b8;--line:#28383f;--field:#66808a;color-scheme:dark}
 :root[data-theme=light]{color-scheme:light}
@@ -80,12 +80,6 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 dialog .row+.hint{margin-top:10px}
 
 #sync-flag{display:block;width:100%;margin-bottom:12px;background:var(--redl);border:1px solid var(--red);color:var(--red);min-width:44px;padding:0 10px;font-size:14px;font-weight:700}
-html[data-side=left] #menu-btn{order:9}
-#menu-shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);z-index:10}
-#menu{position:fixed;top:0;bottom:0;right:0;width:min(300px,82vw);background:var(--card);z-index:11;padding:14px 8px;overflow:auto;box-shadow:0 0 24px rgba(0,0,0,.3)}
-html[data-side=left] #menu{right:auto;left:0}
-#menu button{display:block;width:100%;text-align:start;background:none;border:0;padding:10px 12px;margin-bottom:2px}
-#menu button[aria-current=page]{background:var(--accl);font-weight:700}
 .dlg-head .btn{flex:none;white-space:nowrap}
 .check input{flex:none}
 #form-card{scroll-margin-top:80px}
@@ -141,7 +135,6 @@ html.locked #lock-dialog::backdrop{background:var(--bg)}
 .account .entry .sum{font-size:18px}
 .entry .acts button{border:0;color:var(--acc);padding:2px 10px}
 .x{flex:none;background:none;border:0;width:44px;font-size:20px;color:var(--mut)}
-#menu hr{border:0;border-top:1px solid var(--line);margin:8px 0}
 
 /* الاسم لا ينعصر: الرصيد ينزل لسطر ثانٍ */
 .person{flex-wrap:wrap}
@@ -186,7 +179,7 @@ rect.s-owed{fill:var(--acc)}rect.s-owe{fill:#e8962e}
 #colors{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px}#colors legend{margin-bottom:6px}
 #colors label{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;margin:0;width:auto}
 #colors input{width:auto;margin:0}#colors i{width:18px;height:18px;border-radius:50%;display:inline-block}
-.c-teal{background:linear-gradient(135deg,#0f5e61 55%,#d9a441 55%)}.c-green{background:#0d3b32}.c-blue{background:#14286b}.c-purple{background:#3b1670}.c-gold{background:#4a2c0a}.c-slate{background:#1f2937}
+.c-teal{background:#008069}.c-green{background:#0d3b32}.c-blue{background:#14286b}.c-purple{background:#3b1670}.c-gold{background:#4a2c0a}.c-slate{background:#1f2937}
 #update-flag{display:block;width:100%;margin-bottom:8px;color:var(--acc);background:var(--accl);border:1px solid currentColor;border-radius:10px;padding:8px;font-weight:700}
 #update-flag[hidden]{display:none}
 
@@ -229,17 +222,6 @@ details>summary{min-height:44px;line-height:44px;cursor:pointer}
 /* ---------- Wallet ---------- */
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 .i{width:22px;height:22px;flex:none;vertical-align:middle}
-header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;gap:6px;padding:8px 12px}
-h1{display:flex;align-items:center;gap:8px;font-size:20px;margin:0;flex:1 0 auto;white-space:nowrap}
-.logo{width:30px;height:30px;border-radius:10px;background:var(--mint);color:var(--brand);display:flex;align-items:center;justify-content:center}
-.logo .i{width:19px;height:19px}
-#menu-btn,#eye{background:rgba(255,255,255,.1);border:0;color:#fff;width:40px;min-height:40px;height:40px;border-radius:50%;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
-#menu-btn{order:-1}
-html[data-side=left] #menu-btn{order:9}
-.month{display:flex;align-items:center;margin:0;color:#fff}
-.month input{width:142px;margin:0;font-size:14px;padding:4px 8px;min-height:40px;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:20px;color-scheme:dark}
-@media (max-width:399px){h1 .logo{display:none}h1{font-size:18px}}
-@media (max-width:359px){h1{font-size:16px}header .month input{width:118px}.month input{width:128px;font-size:13px}header{padding:8px;gap:4px}}
 main{max-width:640px;margin:0 auto;padding:0 12px calc(110px + env(safe-area-inset-bottom))}
 .page{margin-top:6px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
@@ -341,14 +323,6 @@ progress::-moz-progress-bar{background:var(--hi)}
 .tile{background:var(--accl);border:0;color:var(--acc);padding:8px 2px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .tile span{display:block;font-size:12px;font-weight:700}
 /* القائمة والتبويبات */
-#menu button{display:flex;align-items:center;gap:10px}
-#menu .i{color:var(--acc)}
-#tabs{position:fixed;bottom:0;left:0;right:0;z-index:4;display:flex;align-items:stretch;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-#tabs button{flex:1;min-width:0;background:none;border:0;border-radius:0;color:var(--mut);min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;line-height:1.3}
-#tabs span{font-size:11px;white-space:nowrap;font-weight:600}
-#tabs [aria-current]{color:var(--acc)}
-#tabs [aria-current] span{font-weight:800}
-#tabs #tab-add{flex:none;width:64px;height:64px;margin:-24px 6px 8px;border-radius:22px;background:var(--hi);color:#fff;border:4px solid var(--card);box-shadow:0 6px 16px rgba(0,0,0,.25)}
 #tab-add .i{width:30px;height:30px}
 /* شاشة الإضافة */
 #move-dialog{width:100%;max-width:640px;height:100%;max-height:100%;margin:auto;padding:0;border:0;border-radius:0;overflow:hidden}
@@ -579,9 +553,6 @@ input[type=checkbox],input[type=radio]{border-radius:4px;padding:0}
 dialog{border-radius:24px;padding:18px;border:0}
 
 /* الشريط العلوي */
-header{box-shadow:0 1px 6px rgba(0,0,0,.18)}
-.logo{border-radius:50%}
-h1{font-size:22px}
 
 /* الملخص: شريط حالة مدمج */
 .hero{border-radius:0;margin:0 -12px;padding:2px 18px 10px}
@@ -707,17 +678,9 @@ section.card[data-view=entries].account{background:none;border:0;padding:0;margi
 .card{border-radius:var(--r)}
 
 /* التنقل السفلي */
-#tabs{min-height:var(--tabs-h)}
-#tabs button{min-height:66px}
-#tabs [data-tab] .i{width:56px;height:30px;padding:4px 17px;border-radius:16px}
-#tabs [data-tab][aria-current] .i{background:var(--accl)}
-#tabs #tab-add{width:54px;height:54px;min-height:54px;margin:6px 4px;border-radius:18px;border:0;box-shadow:0 3px 10px rgba(0,0,0,.25);background:var(--btn)}
 .book-add{bottom:calc(var(--tabs-h) + 14px)}
 
 /* القائمة الجانبية */
-#menu{padding:10px 8px}
-#menu button{border-radius:26px;min-height:52px;padding:6px 10px;gap:14px}
-#menu .i{width:38px;height:38px;padding:8px;border-radius:50%;background:var(--accl)}
 
 /* النماذج */
 .add-head{background:var(--brand);color:#fff}
@@ -761,14 +724,6 @@ details.set[open]{padding-bottom:10px}
 #w-people .name,#people .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* ---------- تصميم الفيروزي والذهبي ---------- */
-header{background:var(--bg);color:var(--ink);box-shadow:none}
-header #menu-btn,header #eye{background:var(--card);color:var(--ink)}
-header .month input{background:var(--card);color:var(--ink);color-scheme:inherit}
-h1 .logo{width:32px;height:32px;border-radius:0;background:none}
-@media (max-width:399px){h1 .logo{display:flex;width:28px;height:28px}header{gap:4px;padding-inline:8px}h1{gap:5px}header .month input{width:142px;font-size:13px;padding-inline:6px}}
-@media (max-width:359px){h1 .logo{display:none}header .month input{width:118px}}
-body[data-screen=entries][data-account] header{background:var(--brand);color:#fff}
-body[data-screen=entries][data-account] header :is(#menu-btn,#eye,.month input){background:rgba(255,255,255,.14);color:#fff;color-scheme:dark}
 .card,.proj{border-color:var(--line);border-radius:16px}
 .btn,.pay{border-radius:12px}
 .head h2{font-size:21px}
@@ -841,9 +796,6 @@ section.card[data-view=entries].account{position:relative;z-index:0}
 #q-save{background:var(--brand);border-color:var(--brand)}
 
 /* التنقل السفلي */
-#tabs button{gap:0}
-#tabs [aria-current]{color:var(--acc)}
-#tabs #tab-add{width:48px;height:48px;min-height:48px;margin:auto 4px;border-radius:50%;background:var(--brand);color:var(--mint);flex:none}
 
 /* الإعدادات */
 .set-h{border:0;margin:14px 4px 6px;padding:0;font-size:13px;color:var(--mut)}
@@ -863,9 +815,6 @@ button.setrow::after{content:"‹";margin-inline-start:auto;color:var(--mut);fon
 @media (max-width:399px){#people .person-row .links,#people .person-row>.split{padding-inline-start:8px}.flowseg button{min-height:44px}#move-dialog #keypad button{min-height:40px}}
 
 /* ---------- المشاريع كمجموعات ---------- */
-#tabs [data-tab] .i{width:48px;padding-inline:13px}
-#tabs #tab-add{margin-inline:2px}
-#tabs span{font-size:10.5px}
 #proj-new>summary{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--acc);list-style:none}
 #proj-new>summary::-webkit-details-marker{display:none}
 #proj-new{padding:6px 12px}
@@ -903,8 +852,6 @@ section.group>.trio{order:5;margin-top:16px}
 .mem .bal{white-space:normal;text-align:end}
 
 /* محادثة العضو */
-body[data-screen=member] header{background:var(--brand);color:#fff}
-body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba(255,255,255,.14);color:#fff;color-scheme:dark}
 [data-view=member]:not([hidden]){display:flex;flex-direction:column;position:relative;z-index:0;margin-top:0;min-height:calc(100dvh - 130px - var(--tabs-h))}
 [data-view=member]>.head{order:0}
 [data-view=member] #mb-back{color:#fff}
@@ -936,3 +883,167 @@ body[data-screen=member] header :is(#menu-btn,#eye,.month input){background:rgba
 .mb-bar .act[data-act=paid]::before{content:"↑";background:#1c8a50}
 .mb-bar .act[data-act=got]::before{content:"↓";background:#c9412f}
 .mb-top .send-row{margin-top:4px}
+
+/* ---------- تخطيط واتساب ---------- */
+:root{--bg:#fff;--card:#fff;--ink:#111b21;--mut:#667781;--line:#e9edef;--fill:#f0f2f5;--bar:var(--brand);--fab:var(--hi);--chat:#efeae2;--in:#fff;--out:#d9fdd3;--note:#fff5c4;--tab:#fff;--doodle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 fill=%22none%22 stroke=%22%23d6cdc2%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 18h30v20H26l-8 8v-8h-4zM78 14l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2zM132 20h34v24h-34zM132 28h34M190 30a14 14 0 1 0 .1 0M184 30h12M190 24v12M22 80c10-14 30-4 14 12-14 12-14 12-14 12S8 92 8 92C-2 78 14 68 22 80zM70 78h24l4 30H66zM74 78c0-14 16-14 16 0M128 76l30 30M158 76l-30 30M188 72v34M178 82l10-10 10 10M16 140h36v26H16zM34 153h.1M82 136c20 0 20 30 0 30s-20-30 0-30zM82 144v8h7M128 150l8 9 18-20M184 136l14 26h-28zM184 146v7M20 190h22a8 8 0 0 1 0 16H20zM74 186l24 10-24 10 5-10zM130 188c8-8 16 8 24 0M130 202c8-8 16 8 24 0M192 184v14a6 6 0 1 1-6-6M58 46h.1M112 62h.1M110 122h.1M60 124h.1M168 124h.1M112 176h.1M208 176h.1%22/%3E%3C/svg%3E");--tabs-h:0px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111b21;--card:#111b21;--ink:#e9edef;--mut:#8696a0;--line:#222d34;--fill:#202c33;--field:#54656f;--chat:#0b141a;--in:#202c33;--out:#005c4b;--note:#182229;--doodle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 fill=%22none%22 stroke=%22%2317232b%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 18h30v20H26l-8 8v-8h-4zM78 14l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2zM132 20h34v24h-34zM132 28h34M190 30a14 14 0 1 0 .1 0M184 30h12M190 24v12M22 80c10-14 30-4 14 12-14 12-14 12-14 12S8 92 8 92C-2 78 14 68 22 80zM70 78h24l4 30H66zM74 78c0-14 16-14 16 0M128 76l30 30M158 76l-30 30M188 72v34M178 82l10-10 10 10M16 140h36v26H16zM34 153h.1M82 136c20 0 20 30 0 30s-20-30 0-30zM82 144v8h7M128 150l8 9 18-20M184 136l14 26h-28zM184 146v7M20 190h22a8 8 0 0 1 0 16H20zM74 186l24 10-24 10 5-10zM130 188c8-8 16 8 24 0M130 202c8-8 16 8 24 0M192 184v14a6 6 0 1 1-6-6M58 46h.1M112 62h.1M110 122h.1M60 124h.1M168 124h.1M112 176h.1M208 176h.1%22/%3E%3C/svg%3E")}:root:not([data-theme=light]):not([data-color]){--bar:#1f2c34;--fab:#00a884;--tab:#00a884;--acc:#00a884;--accl:#103529;--btn:#008069}}
+:root[data-theme=dark]{--bg:#111b21;--card:#111b21;--ink:#e9edef;--mut:#8696a0;--line:#222d34;--fill:#202c33;--field:#54656f;--chat:#0b141a;--in:#202c33;--out:#005c4b;--note:#182229;--doodle:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22 fill=%22none%22 stroke=%22%2317232b%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 18h30v20H26l-8 8v-8h-4zM78 14l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2zM132 20h34v24h-34zM132 28h34M190 30a14 14 0 1 0 .1 0M184 30h12M190 24v12M22 80c10-14 30-4 14 12-14 12-14 12-14 12S8 92 8 92C-2 78 14 68 22 80zM70 78h24l4 30H66zM74 78c0-14 16-14 16 0M128 76l30 30M158 76l-30 30M188 72v34M178 82l10-10 10 10M16 140h36v26H16zM34 153h.1M82 136c20 0 20 30 0 30s-20-30 0-30zM82 144v8h7M128 150l8 9 18-20M184 136l14 26h-28zM184 146v7M20 190h22a8 8 0 0 1 0 16H20zM74 186l24 10-24 10 5-10zM130 188c8-8 16 8 24 0M130 202c8-8 16 8 24 0M192 184v14a6 6 0 1 1-6-6M58 46h.1M112 62h.1M110 122h.1M60 124h.1M168 124h.1M112 176h.1M208 176h.1%22/%3E%3C/svg%3E")}
+:root[data-theme=dark]:not([data-color]){--bar:#1f2c34;--fab:#00a884;--tab:#00a884;--acc:#00a884;--accl:#103529;--btn:#008069}
+main{padding:0 12px calc(96px + env(safe-area-inset-bottom))}
+
+/* الشريط الأخضر والتبويبات */
+header{position:sticky;top:0;z-index:5;background:var(--bar);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.hbar{display:flex;align-items:center;gap:2px;min-height:58px;padding:6px 8px}
+.htitle{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-inline-start:8px;line-height:1.3}
+h1{margin:0;font-size:22px;font-weight:600;white-space:nowrap;line-height:1.5}
+#page-title,#chat-name{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#chat-sub{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+#chat-sub :is(.bals,.bal,.w){display:inline;color:inherit;font-size:inherit;margin-inline-end:4px}
+.hbtn{flex:none;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:none;color:#fff;display:flex;align-items:center;justify-content:center}
+.hbtn:active{background:rgba(255,255,255,.15)}
+.month{display:flex;align-items:center;margin:0;flex:none;color:#fff}
+.month input{width:132px;min-height:36px;margin:0;padding:2px 8px;font-size:13px;background:rgba(255,255,255,.14);border:0;border-radius:18px;color:#fff;color-scheme:dark}
+#chat-face{width:40px;height:40px;font-size:18px}
+#chat-face .i{width:22px;height:22px}
+body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
+body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
+body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
+body:not([data-screen=member]) #mb-send{display:none}
+#tabs{display:flex}
+#tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
+#tabs [aria-current]{color:var(--tab);border-bottom-color:var(--tab)}
+
+/* قائمة ⋮ المنسدلة */
+#menu{position:fixed;top:8px;left:8px;right:auto;bottom:auto;z-index:11;width:250px;max-height:calc(100% - 16px);overflow:auto;padding:6px 0;background:var(--card);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.35)}
+:root[data-theme=dark] #menu,:root[data-theme=dark] dialog{background:#233138}
+#menu-shade{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.25);z-index:10}
+#menu button{display:flex;align-items:center;width:100%;min-height:46px;margin:0;padding:6px 18px;border:0;border-radius:0;background:none;text-align:start;font-size:15.5px}
+#menu button[hidden]{display:none}
+#menu button[aria-current=page]{background:var(--fill);font-weight:700}
+#menu .i{display:none}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#menu-chat:not(:empty){border-bottom:1px solid var(--line)}
+
+/* الزر العائم */
+#tab-add{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:4;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--fab);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#tab-add .i{width:28px;height:28px}
+body:not([data-screen=home],[data-screen=people],[data-screen=projects],[data-screen=cat]:not([data-head=chat]),[data-screen=money],[data-screen=entries]) #tab-add,body[data-account][data-screen=entries] #tab-add{display:none}
+
+/* صفوف المحادثات: مسطّحة وبفواصل بعد الصورة */
+#people,#proj-list,#sec-people,.people-card,.sec-members,#proj-people .sec{margin:0 -12px;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--bg)}
+[data-view=people]{margin-top:0}
+#acc-search{margin:10px 0 4px;background:var(--fill);border:0}
+#people-filter{margin:8px 0}
+.chips button{border-radius:18px;background:var(--fill);border:0;color:var(--mut)}
+.chips button[aria-pressed=true]{background:var(--out);color:var(--ink)}
+#people .person-row,#people .person-row:first-child{display:flex;flex-wrap:wrap;align-items:center;position:relative;gap:0;padding:0;margin:0;border:0;border-radius:0;background:none}
+#people .person-row+.person-row::before,.people-card .person+.person::after,#proj-list .grp+.grp::before,.sec-members .person+.person::after{content:"";position:absolute;top:0;inset-inline:78px 0;border-top:1px solid var(--line)}
+#people .person-row .person{flex:1 0 100%;width:100%;min-height:74px;padding:9px 14px;gap:14px}
+.person .who>.name{order:-2}.person .who>.last{order:-1}
+#people .person-row .count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#people .last,#people .name,.people-card .last,.sec-members .last,#proj-list .last,#proj-list .name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#people .who,#proj-list .who,.people-card .who,.sec-members .who{align-items:stretch;text-align:start}
+.last{font-size:14px}
+.side-col{align-self:flex-start;padding-top:2px;gap:4px;max-width:46%}
+.person-row .side-col .when,#proj-list .when{font-size:12px}
+.side-col .bal,.mem .bals .bal{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:0 8px;min-height:22px;border-radius:11px;background:var(--fill);font-size:13px;font-weight:700;line-height:22px}
+.side-col .bal.owed-t,.mem .bals .bal.owed-t{background:rgba(37,211,102,.18)}
+.side-col .bal.owe-t,.mem .bals .bal.owe-t{background:rgba(234,80,70,.16)}
+#w-people .bal .w,#people .bal .w,.side-col .bal .w,.mem .bals .w{display:inline;font-size:10.5px;font-weight:400}
+.side-col .bals,.mem .bals{align-items:flex-end;gap:3px}
+#people .person-row :is(.plus,.arrow){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+#people .person-row :is(.wa,.pay){display:none}
+#people .person-row.open{background:var(--fill)}
+#people .person-row.open .pay{display:block;flex:1;min-height:42px;margin:0 14px 10px 4px;background:var(--btn);color:#fff;border:0;border-radius:21px}
+#people .person-row.open .wa{display:flex;width:auto;min-width:0;min-height:42px;margin:0 4px 10px;padding:0 14px;font-size:13px;gap:6px;border-radius:21px}
+#people .person-row.open .plus{position:static;clip-path:none;width:42px;height:42px;min-height:42px;margin:0 0 10px 14px;border:0;border-radius:50%;background:var(--accl);color:var(--acc);font-size:24px}
+#people .person-row .links,#people .person-row>.split,#people .person-row .net{flex:1 0 100%;padding-inline:76px 14px;font-size:12.5px}
+#people .person-row .links{padding-bottom:8px}
+#people-bar,[data-view=people] .owes,[data-view=people] .net,#acc-sort{margin-top:14px}
+#acc-sort{width:auto}
+#proj-new{margin:0 -12px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 14px}
+#proj-new>summary{min-height:56px;gap:14px;color:var(--ink);font-size:16.5px}
+#proj-new>summary .sic{width:50px;height:50px;background:var(--fab);color:#fff}
+#proj-list{margin-top:0}
+#proj-list .proj.grp{position:relative;min-height:74px;padding:9px 14px;gap:14px}
+.people-card .person,.sec-members .person{position:relative;padding:9px 14px;border:0}
+#proj-people .roll-top,#sec-roll{text-align:center}
+
+/* المحادثة */
+body[data-head=chat][data-screen=entries],body[data-screen=member]{background:var(--chat) var(--doodle)}
+body[data-screen=entries][data-account] section.card[data-view=entries]:not([hidden]),[data-view=member]:not([hidden]){display:flex;flex-direction:column;margin:0;padding:0;border:0;background:none;box-shadow:none;min-height:calc(100dvh - 150px)}
+.account #person-clear,[data-view=member]>.head,[data-view=section]>.head,#sec-title,body[data-head=chat] [data-view=cat]>:is(.head,#grp-face,#cat-title,#grp-names),.account #entries-title,.account #filter{display:none}
+.account #person-view{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 0}
+.account #person-view>.pcard,[data-view=member]>.mb-top{order:0;position:static;width:fit-content;max-width:94%;margin:10px auto 0;padding:6px 14px;border:0;border-radius:10px;background:var(--note);box-shadow:0 1px 1px rgba(0,0,0,.12);text-align:center;font-size:12.5px}
+.account #person-view>.pcard::before,[data-view=member]>.mb-top::before,#person-summary>:is(.face,.name,.bals),#mb-face,#mb-title,#mb-where{display:none}
+.account #person-summary{margin:0}
+#person-summary .meta{font-size:12.5px}
+.mb-top #mb-balance .bal{font-size:16px;font-weight:700}
+.mb-top .send-row,.mb-top .hint{margin:0}
+.mb-top .send-row .link{min-height:36px;font-size:13px}
+#acc-more,#mb-more{margin:4px auto 0;background:var(--note);border-radius:10px;padding:0 14px;font-size:13px}
+#acc-more[open]{width:100%;background:var(--in);padding:4px 10px 10px}
+#mb-more{display:block;min-height:36px}
+#after-send{background:var(--in);border-radius:10px;padding:8px 12px}
+.account #entries{display:flex;flex-direction:column-reverse;gap:8px;margin-top:auto;padding:10px 0}
+.account #entries .entry,#mb-log .move.log{position:relative;width:fit-content;min-width:min(210px,80%);max-width:84%;margin:0 8px;padding:5px 10px 2px;border:0;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.16);background:var(--in)}
+.account #entries .entry.got,#mb-log .move.log.got{align-self:flex-start;border-start-start-radius:0}
+.account #entries .entry.gave,#mb-log .move.log.gave{align-self:flex-end;background:var(--out);border-start-end-radius:0}
+.account #entries .entry::after,#mb-log .move.log::after{content:"";position:absolute;top:0;width:8px;height:12px;background:inherit}
+.account #entries .entry.got::after,#mb-log .move.log.got::after{right:-8px;clip-path:polygon(0 0,100% 0,0 100%)}
+.account #entries .entry.gave::after,#mb-log .move.log.gave::after{left:-8px;clip-path:polygon(0 0,100% 0,100% 100%)}
+.account #entries .entry .top{gap:8px;justify-content:flex-start}
+.account #entries .entry .amt{font-size:20px}
+.account #entries .entry .meta{font-size:12px}
+.account #entries .entry .meta .d{display:none}
+.account #entries .entry .running,#mb-log .running,#mb-log .running .bal{font-size:11.5px;color:var(--mut)}
+.account #entries .entry .acts,#mb-log .acts{display:flex;justify-content:flex-end;gap:2px;margin:-4px -6px 0 0}
+.account #entries .entry .acts button,#mb-log .acts button{min-width:40px;min-height:32px;padding:0 6px;border:0;background:none;color:var(--mut);font-size:0}
+.account #entries .entry .acts button::after{font-size:15px;content:"✎"}
+.account #entries .entry .acts button.del::after{content:"✕"}
+#mb-log .acts button{font-size:15px}
+#mb-log{gap:8px}
+#mb-log .info .name{font-size:12.5px;color:var(--acc);font-weight:700}
+#mb-log .amt{font-size:20px}
+#mb-log .sum-side{align-items:flex-start}
+.day-sep{align-self:center;background:var(--in);color:var(--mut);border:0;border-radius:8px;padding:2px 12px;font-size:12px;box-shadow:0 1px 1px rgba(0,0,0,.14)}
+#acc-foot{align-self:center;margin:0 0 6px;padding:4px 14px;border:0;border-radius:10px;background:var(--note);font-size:12px}
+
+/* شريط الكتابة */
+.account #acc-bar,.mb-bar{position:sticky;bottom:0;z-index:3;margin:0 -12px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:none}
+.account #acc-bar:not([hidden]){display:flex;gap:6px}
+#acc-bar-sum{display:none}
+.account #acc-bar .act,.mb-bar #mb-actions .act{min-height:48px;border:0;border-radius:24px;background:var(--in);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.account #acc-bar .round{width:48px;height:48px;border:0;border-radius:50%;background:var(--fab);color:#fff}
+.account #acc-bar .round[hidden]{display:none}
+.mb-bar .row+.row{margin-top:6px}
+.mb-bar #mb-other{justify-content:center}
+.mb-bar #mb-other .btn{flex:0 1 auto;min-height:36px;padding:0 14px;font-size:13px;border:0;border-radius:18px;background:var(--note);color:var(--ink)}
+
+/* المجموعة وحسابي */
+body[data-head=chat] [data-view=cat] .card{margin:10px -12px 0;border-width:1px 0;border-radius:0}
+body[data-head=chat] [data-view=cat]>#cat-type{display:none}
+body[data-head=chat] #list-people .list-add{margin-top:8px}
+[data-view=home].hero{margin-top:10px}
+
+/* قائمة المحادثات: الرقاقات سطر واحد، والترتيب والمجاميع تحت الصفوف */
+[data-view=people]:not([hidden]){display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}
+[data-view=people]>*{order:4;flex:0 0 100%}
+[data-view=people]>#acc-search{order:0}
+[data-view=people]>#people-filter{order:1;flex:0 0 auto}
+[data-view=people]>#group-chips{order:2;flex:1 1 0;min-width:0;margin:8px 0;flex-wrap:nowrap;overflow-x:auto}
+#group-chips button{flex:none;white-space:nowrap}
+[data-view=people]>#group-edit{order:3}
+[data-view=people]>#people{order:3;flex-basis:calc(100% + 24px)}
+[data-view=people]>#first-hint{order:3}
+[data-view=people]>#acc-sort{flex:0 0 auto;font-size:13px}
+
+/* المجموعة */
+body[data-head=chat] [data-view=cat] .row.cat-actions{position:sticky;bottom:0;z-index:3;order:9;margin:auto -12px 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+body[data-head=chat] [data-view=cat] .cat-actions .btn{min-height:48px;border-radius:24px}
+body[data-head=chat] section.group:not([hidden]){min-height:calc(100dvh - 70px);margin-top:0}
+#proj-people .sec,#proj-people .sec+h3,#proj-people h3,#proj-people>.hint{padding-inline:14px}
+.account #acc-foot{order:-1;margin:8px auto 0;background:var(--note);box-shadow:0 1px 1px rgba(0,0,0,.12)}
+[data-view=projects]>.head,body[data-head=sub] :is([data-view=settings],[data-view=salary],[data-view=money])>h2:first-child,body[data-head=sub] :is([data-view=library],[data-view=cats],[data-view=settings])>.head h2{display:none}
+#proj-people .people-card>.cap{display:block;padding:8px 14px 0}
+#proj-people button.sec{width:calc(100% + 24px);padding:8px 14px}

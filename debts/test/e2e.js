@@ -41,6 +41,11 @@ const visibleRows = async (page) => {
 const stored = async (page) => JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY) || 'null');
 const entryCount = async (page) => { const s = await stored(page); return s ? s.entries.length : 0; };
 
+// التبويبات أعلى الشاشة وتختفي داخل المحادثة
+const tab = (page, name) => page.locator(`#tabs [data-tab="${name}"]`).evaluate((b) => b.click());
+// الزر العائم في «حسابي» يفتح حركة جديدة
+const newMove = async (page) => { await tab(page, 'home'); await page.locator('#tab-add').click(); };
+const toggleHide = async (page) => { await page.click('#menu-btn'); await page.click('#menu-eye'); };
 async function setMonth(page, m) { await page.fill('#month', m); await page.locator('#month').dispatchEvent('change'); }
 async function setSalary(page, value, isDefault) {
   await page.locator('#salary-default').setChecked(!!isDefault);
@@ -139,7 +144,7 @@ test('header title stays on one line on narrow phones', async (page) => {
   }
 });
 
-test('hamburger menu: side follows device language, one section at a time, back goes home', async (page) => {
+test('hamburger menu: side follows device language, one section at a time, opens on chats, back goes to chats', async (page) => {
   assert.strictEqual(await page.getAttribute('html', 'data-side'), await page.evaluate(() => /^ar/.test(navigator.language) ? 'right' : 'left'));
   assert.strictEqual(await page.locator('#menu').isVisible(), false);
   await page.locator('#menu-btn').click();
@@ -148,9 +153,10 @@ test('hamburger menu: side follows device language, one section at a time, back 
   assert.strictEqual(await page.locator('#export-json').isVisible(), true);
   assert.strictEqual(await page.locator('#entry-form').isVisible(), false);
   assert.strictEqual(await page.evaluate(() => window.appBack()), true);
-  assert.strictEqual(await page.locator('#sum-remaining').isVisible(), true);
+  assert.strictEqual(await page.locator('#people').isVisible(), true);
   assert.strictEqual(await page.evaluate(() => window.appBack()), false);
-  for (const [lang, side] of [['ar-JO', 'right'], ['en-US', 'left']]) {
+  // ⋮ في نهاية الشريط كواتساب (يسار في العربية) مهما كانت لغة الجهاز
+  for (const [lang, side] of [['ar-JO', 'left'], ['en-US', 'left']]) {
     const ctx = await page.context().browser().newContext({ locale: lang, viewport: { width: 390, height: 800 } });
     const p = await ctx.newPage();
     await p.goto(URL_);
@@ -161,6 +167,39 @@ test('hamburger menu: side follows device language, one section at a time, back 
     assert.strictEqual(nav.x > 20 ? 'right' : 'left', side, lang + ' drawer side');
     await ctx.close();
   }
+});
+
+test('WhatsApp layout: chats first, top tabs, context button, chat header and back', async (page) => {
+  await load(page, sampleState({ entries: [{ id: 'k1', type: 'in', person: 'خالد', amount: 7000, date: `${MONTH}-05`, note: '' }] }));
+  await page.reload();
+  assert.strictEqual(await page.locator('#people [data-person="خالد"]').isVisible(), true);
+  assert.strictEqual(await page.locator('#tabs [data-tab="people"]').getAttribute('aria-current'), 'page');
+  await page.locator('#tab-add').click();
+  assert.strictEqual(await page.locator('#q-person').isVisible(), true);
+  await page.evaluate(() => window.appBack());
+  await page.locator('#people [data-person="خالد"]').click();
+  assert.strictEqual(await page.locator('#tabs').isVisible(), false);
+  assert.strictEqual(await page.locator('#tab-add').isVisible(), false);
+  assert.strictEqual(await page.textContent('#chat-name'), 'خالد');
+  assert.match(clean(await page.textContent('#chat-sub')), /7\.000/);
+  assert.strictEqual(await page.locator('#acc-bar').isVisible(), true);
+  await page.locator('#chat-back').click();
+  await page.locator('#tabs [data-tab="projects"]').click();
+  await page.locator('#tab-add').click();
+  assert.strictEqual(await page.locator('#p-name').isVisible(), true);
+  await page.locator('#tabs [data-tab="home"]').click();
+  assert.strictEqual(await page.locator('#eye').isVisible(), true);
+});
+
+test('an old saved colour moves to the new green once, then the choice is kept', async (page) => {
+  const color = () => page.evaluate(() => document.documentElement.getAttribute('data-color'));
+  await page.evaluate((k) => localStorage.setItem(k + '-prefs', JSON.stringify({ color: 'gold' })), KEY);
+  await page.reload();
+  assert.strictEqual(await color(), null);
+  await goMenu(page, 'settings');
+  await page.locator('#colors input[value="gold"]').evaluate((i) => i.click());
+  await page.reload();
+  assert.strictEqual(await color(), 'gold');
 });
 
 test('Android bridge: export, contacts, WhatsApp go to the native app', async (page) => {
@@ -248,7 +287,7 @@ test('person tap shows only that person; spelling variants merge', async (page) 
   assert.strictEqual(await page.locator('#people [data-person]').count(), 3);
   await (await personRow(page, 'علي')).click();
   assert.strictEqual(await rows(page).count(), 1);
-  await page.click('#person-clear');
+  await page.click('#chat-back');
   assert.strictEqual(await rows(page).count(), 4);
 });
 
@@ -271,7 +310,7 @@ test('groups: filter, row plus, totals bar, ceiling warning, edit and delete', a
   await setMonth(page, MONTH);
   await add(page, { type: 'out', person: 'سناء', amount: '50' });
   await add(page, { type: 'in', person: 'وليد', amount: '20' });
-  await page.click('#tabs [data-tab="people"]');
+  await tab(page, 'people');
   await page.click('#group-chips .add-group');
   await page.fill('#gd-name', 'عملاء');
   await page.getByRole('checkbox', { name: 'سناء' }).check();
@@ -290,8 +329,9 @@ test('groups: filter, row plus, totals bar, ceiling warning, edit and delete', a
   assert.strictEqual(await page.locator('#move-dialog[open]').count(), 1, 'refused ceiling must not save');
   page.confirmAnswer = true;
   await debtSave(page, 'out');
-  await page.click('#tabs [data-tab="people"]');
+  await tab(page, 'people');
   assert.match(await page.textContent('#people [data-person="سناء"]'), /تجاوز السقف/);
+  await openRows(page);
   await page.locator('#people .person-row[data-key="سناء"] .plus').click();
   assert.strictEqual(await page.inputValue('#q-person'), 'سناء');
   assert.strictEqual(await page.inputValue('#q-group'), 'عملاء');
@@ -311,7 +351,7 @@ test('library: add an empty book, open it, debt goes inside, delete it', async (
   await page.click('#group-form button[type=submit]');
   assert.match(await page.textContent('#shelves .cover'), /أجور عمال.*فارغ/);
   await page.click('#shelves .cover');
-  await page.click('#quick-open');
+  await tab(page, 'people').then(() => page.click('#tab-add'));
   assert.strictEqual(await page.inputValue('#q-group'), 'أجور عمال');
   await page.fill('#q-person', 'أبو بلال');
   await page.fill('#mv-amount', '30');
@@ -351,8 +391,8 @@ test('after recording a debt for a linked person, one tap sends the notice', asy
   });
   await page.reload();
   await setMonth(page, MONTH);
-  await page.click('#tabs [data-tab="people"]');
-  await page.click('#quick-open');
+  await tab(page, 'people');
+  await tab(page, 'people').then(() => page.click('#tab-add'));
   await page.fill('#q-person', 'سامي');
   await page.click('#q-pick');
   await page.evaluate(() => window.onContactPicked('سامي', '0791234567'));
@@ -805,7 +845,7 @@ test('without the picker API the button is hidden; dialog fits 320px', async (pa
 test('debt screen: a contact picked from the phone is linked to WhatsApp on save', async (page) => {
   await androidBridge(page);
   await setMonth(page, MONTH);
-  await page.click('#tab-add');
+  await newMove(page);
   await page.getByRole('button', { name: 'دين', exact: true }).click();
   await page.click('#q-pick');
   await page.evaluate(() => window.onContactPicked('خالد العمري', '079 111 2222'));
@@ -821,7 +861,7 @@ test('«ذكّره» sends on WhatsApp at once; without a number it asks the pho
   await setMonth(page, MONTH);
   await add(page, { person: 'سامي', amount: '10' });
   await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
-  await page.locator('#tabs [data-tab="people"]').click();
+  await tab(page, 'people');
   await openRows(page);
   await page.locator('#people button.wa').click();
   await page.evaluate(() => window.onContactPicked('سامي', '0781234567'));
@@ -856,7 +896,7 @@ async function load(page, state) {
 const openWa = async (page, name) => {
   // النافذة تُفتح من صفحة الحساب؛ «ذكّره» على أندرويد يرسل مباشرة
   await page.locator('#menu [data-go="home"]').evaluate((b) => b.click());
-  await page.locator('#tabs [data-tab="people"]').click();
+  await tab(page, 'people');
   await page.locator(`#people [data-person="${name}"]`).click();
   await page.click('#acc-wa');
 };
@@ -1052,7 +1092,7 @@ test('search shows results in pages', async (page) => {
 const key = async (page, keys) => { for (const k of keys) await page.locator(`#keypad [data-k="${k}"]`).click(); };
 
 test('add screen: keypad, a typed category and type, a new project, then the project page', async (page) => {
-  await page.locator('#tab-add').click();
+  await newMove(page);
   assert.strictEqual(await page.locator('#move-dialog').isVisible(), true);
   await key(page, ['1', '4', '6', 'del', '5']);
   assert.strictEqual(await page.inputValue('#mv-amount'), '145');
@@ -1116,7 +1156,7 @@ test('people page: totals, filters, collect / pay buttons open the debt screen',
   await load(page, { version: 1, salaryFrom: {}, salaries: {}, entries: [
     { id: 'a', type: 'out', person: 'سامر', amount: 300000, date: `${MONTH}-01`, note: '' },
     { id: 'b', type: 'in', person: 'محل', amount: 100000, date: `${MONTH}-02`, note: '' }] });
-  await page.locator('#tabs [data-tab="people"]').click();
+  await tab(page, 'people');
   await expectAmount(page, '#sum-owed', '300.000');
   await expectAmount(page, '#sum-iowe', '100.000');
   await page.locator('#people-filter [data-f="iowe"]').click();
@@ -1155,14 +1195,14 @@ test('optional widgets are off until turned on, and the screens fit 360px', asyn
   await page.click('#menu [data-go="settings"]');
   await page.locator('#widgets-box summary').click();
   await page.getByRole('checkbox', { name: 'أزرار الإضافة السريعة' }).check();
-  await page.locator('#tabs [data-tab="home"]').click();
+  await tab(page, 'home');
   assert.strictEqual(await page.locator('[data-widget="quick"]').isVisible(), true);
   for (const tab of ['home', 'projects', 'people', 'reports', 'entries', 'settings']) {
     await goMenu(page, tab);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 360, tab);
   }
   await goMenu(page, 'home');
-  await page.locator('#tab-add').click();
+  await newMove(page);
   assert.strictEqual(await page.locator('#move-dialog').evaluate((d) => d.scrollWidth <= d.clientWidth), true);
   const save = await page.locator('#mv-save').boundingBox();
   assert.ok(save.y + save.height <= 740, 'save button below the screen');
@@ -1225,7 +1265,7 @@ test('customize screen: hidden on the web; on Android picks icon, color and name
 
 // ---------- أخطاء المراجعة ----------
 const addExpense = async (page, amount) => {
-  await page.locator('#tab-add').click();
+  await newMove(page);
   await key(page, amount.split(''));
 };
 const hideAmounts = async (page) => {
@@ -1261,7 +1301,7 @@ test('add screen: a typed new project is not lost when saving without «إضاف
 });
 
 test('add screen: Enter in the category field brings the keypad back', async (page) => {
-  await page.locator('#tab-add').click();
+  await newMove(page);
   await page.locator('#mv-cat').fill('دهان');
   assert.strictEqual(await page.locator('#keypad').isVisible(), false);
   await page.locator('#mv-cat').press('Enter');
@@ -1296,7 +1336,7 @@ test('same-named categories: saving an edit unchanged keeps the move where it wa
 test('a new item is dated today even when another month is shown', async (page) => {
   await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
   await load(page, empty);
-  await page.locator('#tab-add').click();
+  await newMove(page);
   assert.strictEqual(await page.inputValue('#mv-date'), '2026-12-21');
 });
 
@@ -1371,16 +1411,16 @@ test('hidden amounts: salary, project and edit forms show nothing and keep the s
   let cat = (await stored(page)).cats[0];
   assert.deepStrictEqual([cat.budget, cat.contract], [5000000, 6400000]);
   // زر العين يعيد القيم ثم يخفيها
-  await page.click('#eye');
+  await toggleHide(page);
   assert.strictEqual(await page.inputValue('#e-budget'), '5000.000');
-  await page.click('#eye');
+  await toggleHide(page);
   assert.strictEqual(await page.inputValue('#e-budget'), '');
   await page.fill('#e-budget', '10');
   await page.click('#e-save');
   cat = (await stored(page)).cats[0];
   assert.deepStrictEqual([cat.budget, cat.contract], [10000, 6400000]);
 
-  await page.locator('#tabs [data-tab="people"]').click();
+  await tab(page, 'people');
   await page.locator('#people .person').click();
   await page.locator('#entries .edit').click();
   assert.strictEqual(await page.inputValue('#f-amount'), '');
@@ -1473,7 +1513,7 @@ test('add screen: categories of the chosen kind come first, inline ones take it,
     { id: 'e1', name: 'مصروفي', group: 'general', flow: 'expense', color: 'red' },
     { id: 'i1', name: 'دخلي', group: 'general', flow: 'income' }] });
   const chips = () => page.locator('#mv-sugg .chips button bdi').allTextContents();
-  await page.locator('#tab-add').click();
+  await newMove(page);
   assert.deepStrictEqual(await chips(), ['مصروفي', 'دخلي']);
   assert.strictEqual(await page.locator('#mv-sugg .chips .cdot.k-red').count(), 1);
   await page.locator('#add-kind [data-kind="income"]').click();
@@ -1483,7 +1523,7 @@ test('add screen: categories of the chosen kind come first, inline ones take it,
   await page.locator('#mv-save').click();
   let s = await stored(page);
   assert.deepStrictEqual([s.cats[2].name, s.cats[2].flow, s.cats[2].color], ['إكرامية', 'income', undefined]);
-  await page.locator('#tab-add').click();
+  await newMove(page);
   await page.locator('#add-kind [data-kind="income"]').click();
   await key(page, ['2']);
   await page.locator('#mv-cat').fill('مصروفي');
@@ -1592,13 +1632,13 @@ const calls = (page) => page.evaluate(() => window.calls);
 
 test('groups: a project opens like a group with members, totals and a member chat', async (page) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.locator('#tabs [data-tab="projects"]').click();
+  await tab(page, 'projects');
   await newList(page, 'عمارة');
   await addPerson(page, '#list-add-person', 'نجار');
   await addSection(page, 'كهرباء');
   await page.click('#proj-people .sec');
   await addPerson(page, '#sec-add-person', 'سباك');
-  await page.click('#sec-back');
+  await page.click('#chat-back');
   // كل الأعضاء ظاهرون في المجموعة، ومنهم أعضاء الأقسام
   assert.strictEqual(await page.locator('#proj-people .mem').count(), 2);
   assert.match(await text(page, '#grp-names'), /عضوان/);
@@ -1615,7 +1655,7 @@ test('groups: a project opens like a group with members, totals and a member cha
   await expectAmount(page, '#mb-balance', '15.000');
   assert.strictEqual(await page.locator('#mb-log .log.got').count(), 1);
   assert.ok(await fits(page), 'member chat fits 360px');
-  await page.locator('#tabs [data-tab="projects"]').click();
+  await tab(page, 'projects');
   const group = page.locator('#proj-list .grp').filter({ hasText: 'عمارة' });
   assert.match(clean(await group.textContent()), /سباك: قبض 10\.000.*لي 15\.000/);
   await group.click();
@@ -1678,7 +1718,7 @@ test('lists: the add screen offers the sections and people of the chosen list; g
   await addPerson(page, '#sec-add-person', 'مطعم القدس');
   await reveal(page.locator('#entries'));
   await add(page, { type: 'in', person: 'مطعم القدس', amount: '20' });
-  await page.click('#tab-add');
+  await newMove(page);
   assert.ok(!(await page.locator('#mv-who').isVisible()));
   await page.locator('#mv-projs button', { hasText: 'العرس' }).click();
   await page.locator('#mv-secs button', { hasText: 'الأكل' }).click();
@@ -1705,9 +1745,9 @@ test('lists: the add screen offers the sections and people of the chosen list; g
   state = await stored(page);
   assert.deepStrictEqual([state.entries[0].person, state.members[0].name], ['مطعم يافا', 'مطعم يافا']);
   // إخفاء المبالغ يغطي السجل
-  await page.click('#eye');
+  await toggleHide(page);
   assert.deepStrictEqual(await page.locator('#mb-log .money').evaluateAll((all) => [...new Set(all.map((e) => getComputedStyle(e).fontSize))]), ['0px']);
-  await page.click('#eye');
+  await toggleHide(page);
   // حذف الشخص يبقي الدفعة
   await page.click('#mb-remove');
   state = await stored(page);
@@ -1774,7 +1814,7 @@ test('lists: sending a statement by the saved channel and format holds only that
   await addPerson(page, '#list-add-person', 'سرّي', '0792222222');
   await page.locator('#proj-people .mem').filter({ hasText: 'سرّي' }).click();
   await addDue(page, 'theirs', '777', 'ملاحظة سرية');
-  await page.click('#mb-back');
+  await page.click('#chat-back');
   await page.locator('#proj-people .mem').filter({ hasText: 'خالد' }).click();
   await addDue(page, 'theirs', '50', 'ملاحظة خاصة');
   // أول مرة يفتح الاختيار
@@ -1909,7 +1949,7 @@ test('lists: budget is measured by cost, people totals include lists, and an orp
   await page.click('#proj-people .mem');
   await addDue(page, 'theirs', '80');
   await addPayment(page, 'paid', '10');
-  await page.click('#mb-back');
+  await page.click('#chat-back');
   assert.match(await text(page, '#cat-budget-box'), /تجاوزت الميزانية بـ .*30\.000/);
   await add(page, { type: 'in', person: 'سامي', amount: '5' });
   await page.click('#menu-btn');
@@ -1945,7 +1985,7 @@ test('lists: deleting a section or the list keeps the records', async (page) => 
   await page.click('#mv-save');
   await page.click('#sec-people .mem');
   await addDue(page, 'theirs', '5');
-  await page.click('#mb-back');
+  await page.click('#chat-back');
   await page.click('#sec-delete');
   assert.strictEqual(await shown(page), 'cat');
   let state = await stored(page);

@@ -533,7 +533,10 @@ window.Lists = function (c) {
       running[r.cur] = (running[r.cur] || 0) + (r.type === 'theirs' || r.type === 'got' ? 1 : -1) * r.amount;
       return { r: r, after: running[r.cur] };
     });
-    rows.reverse().slice(0, 300).forEach(function (x) { log.append(logRow(x.r, x.after)); });
+    rows.reverse().slice(0, 300).forEach(function (x, i, all) {
+      log.append(logRow(x.r, x.after));
+      if (i === all.length - 1 || all[i + 1].r.date !== x.r.date) log.append(el('div', 'day-sep', c.dayLabel(x.r.date)));
+    });
     if (!rows.length) empty(log, 'لا حركات بعد. سجّل ما له أو ما دفعت له.');
     // حركة جديدة في المحادثة المفتوحة: ننزل إليها
     var now = m.id + ':' + rows.length, added = shown.split(':')[0] === m.id && shown !== now;

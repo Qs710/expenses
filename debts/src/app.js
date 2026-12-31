@@ -86,6 +86,7 @@
     try { p = JSON.parse(localStorage.getItem(PREFS)); } catch (e) { p = null; }
     p = p && typeof p === 'object' ? p : {};
     return {
+      wa1: p.wa1 === true,
       hide: p.hide === true,
       secure: p.secure === true,
       autoUpdate: p.autoUpdate !== false,
@@ -382,7 +383,9 @@
       if (lastEntry[p.key]) who.append(lastNode(lastEntry[p.key]));
       var badge = el('span', 'badge', String(p.count));
       badge.setAttribute('aria-hidden', 'true');
-      row.append(who, badge, balancesNode(p));
+      var info = el('span', 'side-col');
+      info.append(el('small', 'when', lastEntry[p.key] ? dayLabel(last[p.key]) : ''), balancesNode(p));
+      row.append(who, badge, info);
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
       var wa = el('button', 'wa' + (contact ? ' linked' : ''));
@@ -413,6 +416,8 @@
       arrow.setAttribute('aria-expanded', 'false');
       arrow.addEventListener('click', function () { arrow.setAttribute('aria-expanded', String(wrap.classList.toggle('open'))); });
       wrap.append(row, wa, plus, pay, arrow);
+      // كواتساب: الضغط المطوّل على المحادثة يُظهر خياراتها
+      row.addEventListener('contextmenu', function (e) { e.preventDefault(); e.currentTarget.parentNode.querySelector('.arrow').click(); });
       var linked = inLists.get(p.key);
       if (linked) {
         var net = netNode(linked);
@@ -785,7 +790,9 @@
       var meta = el('div', 'meta');
       var date = el('bdi', '', e.date);
       date.dir = 'ltr';
-      meta.append(e.type === 'in' ? 'استلمت منه · ' : 'حوّلت له · ', date);
+      var day = el('span', 'd');
+      day.append(' · ', date);
+      meta.append(e.type === 'in' ? 'استلمت منه' : 'حوّلت له', day);
       var time = entryTime(e);
       if (time) meta.append(' · ', ltr(time));
       row.append(top, meta);
@@ -1494,7 +1501,7 @@
   }
 
   // لون الشريط العلوي لكل ثيم (يطابق --brand في style.css)
-  var COLORS = { teal: '#0f5e61', green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
+  var COLORS = { teal: '#008069', green: '#0d3b32', blue: '#14286b', purple: '#3b1670', gold: '#4a2c0a', slate: '#1f2937' };
   function applyPrefs() {
     var p = prefs();
     var root = document.documentElement;
@@ -1510,6 +1517,7 @@
     $('eye').setAttribute('aria-pressed', String(p.hide));
     $('eye').replaceChildren(icon(p.hide ? 'eye-off' : 'eye'));
     $('set-hide').checked = p.hide;
+    $('menu-eye').textContent = p.hide ? 'إظهار المبالغ' : 'إخفاء المبالغ';
     $('pref-theme').value = p.theme;
     $('pref-late').value = p.late;
     $('pref-head').value = p.head;
@@ -1518,6 +1526,15 @@
     $('pref-update').checked = p.autoUpdate;
     $('pref-secure-row').hidden = !(A && A.setSecure);
     $('custom-row').hidden = !(A && A.setDisguise && A.getDisguise);
+  }
+  // مرة واحدة: من اختار لوناً في نسخة سابقة يرى الشكل الأخضر الجديد، وبعدها يبقى اختياره
+  function migrateColor() {
+    var p = prefs();
+    if (p.wa1) return;
+    setPref('wa1', true);
+    if (p.color === 'teal') return;
+    setPref('color', 'teal');
+    if (A && A.setColor) A.setColor(COLORS.teal);
   }
   $('colors').addEventListener('change', function (e) {
     setPref('color', e.target.value);
@@ -1636,7 +1653,6 @@
     b.addEventListener('click', function () { document.querySelector('#menu [data-go="' + b.dataset.jump + '"]').click(); });
   });
 
-  $('quick-open').addEventListener('click', function () { openQuick(); });
   [['acc-gave', 'out'], ['acc-took', 'in']].forEach(function (x) {
     $(x[0]).addEventListener('click', function () { var p = selectedPerson(); if (p) openQuick(p.person, x[1]); });
   });
@@ -2926,7 +2942,7 @@
     view = name;
     if (name === 'custom') custom.open();
     if (name === 'settings') fillSettings();
-    if (name !== 'home') guard();
+    if (name !== 'people') guard();
     views.forEach(function (s) { s.hidden = s.dataset.view.split(' ').indexOf(name) === -1; });
     if (name === 'home' && state) $('due-box').hidden = !upcoming().length;
     navItems.forEach(function (b) {
@@ -2936,8 +2952,54 @@
     document.body.dataset.screen = name;
     markTab(name);
     setMenu(false);
+    updateHead();
     window.scrollTo(0, 0);
   }
+  /* ---------- الشريط العلوي: رئيسي أو محادثة أو صفحة فرعية ---------- */
+  function updateHead() {
+    var name = '', sub = [], face = null, items = [];
+    var text = function (id) { return $(id).textContent; };
+    var copy = function (id) { return Array.prototype.map.call($(id).childNodes, function (n) { return n.cloneNode(true); }); };
+    var reveal = function (id) { var n = $(id); if (n.tagName === 'DETAILS') n.open = true; n.scrollIntoView(); };
+    var p = view === 'entries' && selectedPerson();
+    if (p) {
+      name = p.person;
+      sub = [balancesNode(p)];
+      items.push(['خيارات الحساب', function () { reveal('acc-more'); }]);
+    } else if (view === 'member') {
+      name = text('mb-title');
+      sub = copy('mb-balance');
+      items.push(['خيارات العضو', function () { if ($('mb-other-box').hidden) $('mb-more').click(); reveal('mb-other-box'); }]);
+    } else if (view === 'section') {
+      name = text('sec-title');
+      sub = [text('sec-back-text')];
+      face = 'group';
+    } else if (view === 'cat' && book.parent() === 'projects') {
+      name = text('cat-title').trim();
+      sub = [text('grp-names')];
+      face = 'group';
+      items.push(['تعديل المجموعة', function () { reveal('cat-edit-box'); }]);
+    }
+    var mode = name ? 'chat' : view === 'people' || view === 'projects' || view === 'home' ? 'main' : 'sub';
+    document.body.dataset.head = mode;
+    var item = document.querySelector('#menu [data-go="' + view + '"] .mt');
+    $('page-title').textContent = mode !== 'sub' ? '' : view === 'cat' ? 'الفئة' : view === 'custom' ? 'الأيقونة والاسم' : item ? item.firstChild.textContent : '';
+    $('chat-name').textContent = name;
+    $('chat-sub').replaceChildren.apply($('chat-sub'), sub);
+    var node = $('chat-face');
+    node.className = 'face ' + (face ? 'av0' : name ? avatarClass(name) : '');
+    if (face) node.replaceChildren(icon('users'));
+    else node.textContent = name ? Array.from(name)[0] : '';
+    $('menu-chat').replaceChildren.apply($('menu-chat'), items.map(function (x) {
+      var b = el('button', '', x[0]);
+      b.type = 'button';
+      b.addEventListener('click', function () { setMenu(false); x[1](); });
+      return b;
+    }));
+  }
+  $('chat-back').addEventListener('click', function () { window.appBack(); });
+  $('menu-eye').addEventListener('click', function () { setMenu(false); $('eye').click(); });
+  $('search-btn').addEventListener('click', function () { $('acc-search').hidden = false; $('acc-search').focus(); });
   $('menu-btn').addEventListener('click', function () { setMenu($('menu').hidden); });
   $('menu-shade').addEventListener('click', function () { setMenu(false); $('menu-btn').focus(); });
   navItems.forEach(function (b) {
@@ -2964,7 +3026,7 @@
     else if (view === 'custom') go('settings');
     else if (editingId) { resetForm(); refreshToday(); render(); go('entries'); }
     else if (view === 'entries' && selected) { selected = null; renderEntries(); go('people'); }
-    else if (view !== 'home') go('home');
+    else if (view !== 'people') go('people');
     else return false;
     return true;
   };
@@ -2983,7 +3045,7 @@
     add: function (k, o) { book.add(k, o); guard(); },
     openList: function (id) { book.openCat(id); },
     currentList: function () { return book.current(); },
-    setAvatar: setAvatar, avatarClass: avatarClass,
+    setAvatar: setAvatar, avatarClass: avatarClass, dayLabel: dayLabel,
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
@@ -3002,13 +3064,18 @@
     showMonth: function (m) { month = m; $('month').value = m; resetSalaryForm(); }, openQuick: function () { openQuick(); },
     icon: icon, ltr: ltr, guard: guard, avatarClass: avatarClass
   });
+  // الزر العائم: محادثة جديدة أو مجموعة جديدة أو حركة جديدة حسب الشاشة
   $('tab-add').addEventListener('click', function () {
+    if (view === 'people') { openQuick(); return; }
+    if (view === 'projects') { $('proj-new').open = true; $('proj-new').scrollIntoView(); $('p-name').focus(); return; }
     sync();
     // من صفحة قائمة تُفتح الإضافة على القائمة نفسها
     book.add('expense', view === 'cat' ? { cat: book.current() } : {});
     guard();
   });
-  go('home');
+  go('people');
+  // ما يتغيّر في الصفحة (اسم أو رصيد) ينعكس على الشريط
+  new MutationObserver(updateHead).observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true });
 
   /* ---------- التشغيل ---------- */
   window.addEventListener('storage', function (e) {
@@ -3021,6 +3088,7 @@
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   load();
+  migrateColor();
   applyPrefs();
   book.start();
   autoCheckUpdate();
