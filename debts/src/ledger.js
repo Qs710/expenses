@@ -1353,7 +1353,8 @@
     var o = opts || {}, rows = [];
     var name = function (list, id) { return ((list || []).filter(function (x) { return x.id === id; })[0] || {}).name || ''; };
     (state.members || []).forEach(function (x) {
-      if (nameKey(x.name) !== key || (o.proj && x.proj !== o.proj)) return;
+      // own: حساب الشخص العام وحده، بلا القوائم
+      if (o.own || nameKey(x.name) !== key || (o.proj && x.proj !== o.proj)) return;
       memberRecords(state, x.id).forEach(function (r) {
         rows.push({ date: r.date, type: r.type, amount: r.amount, cur: r.cur, note: r.note,
           list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: SIGN[r.type] });

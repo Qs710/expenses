@@ -1597,6 +1597,7 @@
     data.logo = p.showData ? logoImage : null;
     data.foot = [p.foot, p.showDate ? 'تاريخ الطباعة ' + today() : ''].filter(Boolean).join(' — ');
     if (!p.asc && data.kind === 'statement') data.entries.reverse();
+    if (!p.asc && data.kind === 'invoice') data.groups.forEach(function (g) { g.rows.reverse(); });
     return data;
   }
   function defaultApp() { return prefs().biz ? 'wab' : 'wa'; }
@@ -2220,6 +2221,12 @@
       debtPicked = digits ? { name: name, phone: digits } : null;
       $('mv-error').textContent = digits ? '' : 'جهة الاتصال بدون رقم صالح لواتساب.';
       $('q-person').dispatchEvent(new Event('input'));
+    } else if (target === 'invoice') {
+      var number = L.normalizePhone(phone || '');
+      invPicked = number ? { name: name, phone: number } : null;
+      if (phone) usePhone('inv-phone', phone);
+      else $('inv-phone').value = '';
+      waMsg('inv-msg', number ? '' : 'جهة الاتصال بدون رقم صالح لواتساب.', !number);
     } else if (target === 'remind') {
       linkAndRemind(name, phone);
     } else if (target === 'form') {
@@ -2242,7 +2249,7 @@
   }
 
   function contactError(target, text) {
-    var box = $(target === 'form' ? 'form-error' : target === 'debt' ? 'mv-error' : target === 'remind' ? 'acc-msg' : 'wa-msg');
+    var box = $(target === 'form' ? 'form-error' : target === 'invoice' ? 'inv-msg' : target === 'debt' ? 'mv-error' : target === 'remind' ? 'acc-msg' : 'wa-msg');
     box.textContent = text;
     if (target !== 'form') box.classList.add('error');
   }
@@ -2460,7 +2467,7 @@
       download(name, data, type);
       if (open && openChat) openChat();
       say('المشاركة المباشرة غير متاحة لهذا الملف هنا، فنزّلناه باسم ' + name + '. ' +
-        (openChat ? 'افتح محادثته (الزر أعلاه) وأرفقه من 📎.' : 'أرفقه من داخل المحادثة من 📎.'));
+        (openChat ? 'افتح محادثته وأرفقه من 📎.' : 'أرفقه من داخل المحادثة من 📎.'));
     };
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       say('في قائمة المشاركة اختر واتساب ثم محادثة «' + person + '» نفسه.');
@@ -2472,6 +2479,69 @@
     }
     fallback(true);
   }
+
+  /* ---------- الفاتورة ---------- */
+  // لشخص الصفحة المفتوحة: حسابه العام، أو عضو المشروع وحده
+  var invFor = null, invPicked = null;
+  function openInvoice() {
+    sync();
+    var member = view === 'member' && lists.currentMember();
+    var p = !member && selectedPerson();
+    if (!member && !p) return;
+    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key, own: true };
+    invPicked = null;
+    var c = L.contactFor(state, invFor.name);
+    $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
+    $('inv-number').hidden = !!c;
+    $('inv-phone').value = '';
+    $('inv-app').value = defaultApp();
+    $('inv-notes').checked = false;
+    waMsg('inv-msg', '');
+    $('inv-dialog').showModal();
+    guard();
+  }
+  // يحفظ الرقم أولاً إن لم يكن محفوظاً؛ false = لا ترسل
+  function linkForInvoice(name) {
+    var raw = $('inv-phone').value.trim(), digits = L.inputPhone(raw);
+    if (!raw) { waMsg('inv-msg', 'اكتب الرقم أو اختره من جهات الاتصال.', true); return false; }
+    if (digits && !confirmLink(name, digits, null, invPicked)) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
+    var res = L.setContact(state, name, raw, $('inv-app').value);
+    var err = res.ok ? save(res.state) : res.error;
+    if (err) { waMsg('inv-msg', err, true); return false; }
+    render();
+    $('inv-number').hidden = true;
+    return true;
+  }
+  function sendInvoice(fmt) {
+    sync();
+    if (!invFor || corrupt) { render(); return; }
+    if (!L.contactFor(state, invFor.name) && !linkForInvoice(invFor.name)) return;
+    var data = X.invoice(state, invFor.key, { asOf: today(), notes: $('inv-notes').checked,
+      own: invFor.own, proj: invFor.proj, general: !invFor.proj });
+    if (!data) { waMsg('inv-msg', 'لا توجد حركات لهذا الشخص.', true); return; }
+    var bytes = (fmt === 'png' ? X.png : X.reportPdf)(decorate(data));
+    if (!bytes) { waMsg('inv-msg', 'الفاتورة أطول من أن تكون صورة. اختر PDF.', true); return; }
+    var c = L.contactFor(state, invFor.name);
+    deliver(statementName(invFor.name, fmt).replace(/^kashf/, 'fatura'), fmt === 'png' ? 'image/png' : 'application/pdf',
+      bytes, c.phone, c.app, invFor.name, function (text, isError) { waMsg('inv-msg', text, isError); },
+      function () {
+        var link = el('a');
+        link.href = C.chatUrl(c.phone, c.app, '', android);
+        link.target = android ? '_self' : '_blank';
+        link.rel = 'noopener';
+        document.body.append(link);
+        link.click();
+        link.remove();
+      });
+  }
+  $('inv-btn').addEventListener('click', openInvoice);
+  $('inv-pick').hidden = !picker;
+  $('inv-pick').addEventListener('click', function () { waMsg('inv-msg', ''); fromPhone('invoice'); });
+  $('inv-close').addEventListener('click', function () { $('inv-dialog').close(); });
+  $('inv-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (e.submitter) sendInvoice(e.submitter.value);
+  });
 
   $('f-pick').hidden = $('wa-pick').hidden = $('q-pick').hidden = !picker;
   $('q-pick').addEventListener('click', function () { $('mv-error').textContent = ''; fromPhone('debt'); });

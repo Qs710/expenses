@@ -909,6 +909,7 @@ body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
 body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
 body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
 body:not([data-screen=member]) #mb-send{display:none}
+body:not([data-screen=member],[data-screen=entries][data-account]) #inv-btn{display:none}
 #tabs{display:flex}
 #tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
 #tabs [aria-current]{color:var(--tab);border-bottom-color:var(--tab)}

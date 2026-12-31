@@ -138,6 +138,73 @@
       })
     };
   }
+  /* ---------- فاتورة شخص واحد ---------- */
+  // جدول لكل عملة برصيدها الجاري، ثم «المطلوب». بيانات هذا الشخص وحده
+  // opts.own: الحساب العام فقط؛ وإلا سجل القوائم (proj أو general)
+  function invoice(state, key, opts) {
+    var o = opts || {};
+    var all = L.personRows(state, key, { own: o.own, proj: o.proj, general: o.own || o.general });
+    if (!all.length) return null;
+    var person = L.people(state).filter(function (p) { return p.key === key; })[0];
+    var where = [], groups = [];
+    all.forEach(function (r) {
+      var place = [r.list, r.section].filter(Boolean).join(' › ');
+      if (place && where.indexOf(place) === -1) where.push(place);
+    });
+    Object.keys(L.CURRENCIES).forEach(function (cur) {
+      var mine = all.filter(function (r) { return r.cur === cur; });
+      if (!mine.length) return;
+      var g = { cur: cur, debit: 0, credit: 0, balance: mine[mine.length - 1].after };
+      g.rows = mine.map(function (r) {
+        var parts = [LOG_TYPES[r.type]];
+        var place = [r.list, r.section].filter(Boolean).join(' › ');
+        if (where.length > 1 && place) parts.push(place);
+        if (o.notes && r.note) parts.push(r.note);
+        g[r.sign > 0 ? 'credit' : 'debit'] += r.amount;
+        return { date: r.date, text: parts.join(' — '), debit: r.sign > 0 ? 0 : r.amount, credit: r.sign > 0 ? r.amount : 0, after: r.after };
+      });
+      groups.push(g);
+    });
+    return {
+      kind: 'invoice',
+      person: person.person,
+      title: 'فاتورة — كشف حساب',
+      where: where.join('، '),
+      asOf: o.asOf || '',
+      groups: groups,
+      due: groups.map(function (g) {
+        var amount = L.formatAmount(Math.abs(g.balance)) + ' ' + L.CURRENCIES[g.cur];
+        if (!g.balance) return 'المطلوب: لا شيء — حساب ال' + L.CURRENCIES[g.cur] + ' مسدد';
+        return g.balance < 0 ? 'المطلوب منك: ' + amount : 'المطلوب لك (عليّ دفعه): ' + amount;
+      })
+    };
+  }
+  function invoiceLines(r, row) {
+    var money = function (f) { return L.formatAmount(f); };
+    var full = function (text, style) { row([[text, W - M - 16, W - 2 * M - 32]], style); };
+    if (r.head) full(r.head, 'head');
+    full(r.title, 'band');
+    full('السيد/ة: ' + r.person, 'head');
+    if (r.asOf) full('التاريخ: \u2066' + r.asOf + '\u2069');
+    if (r.where) full('المشروع: ' + r.where);
+    // [التاريخ، البيان، عليك، لك، الرصيد]
+    var cols = function (e, numbers) {
+      return [[e[0], W - M - 12, 156, numbers], [e[1], 1000, 350], [e[2], 630, 170, numbers], [e[3], 440, 170, numbers], [e[4], 250, 180]];
+    };
+    var after = function (b) { return !b ? 'مسدد' : (b > 0 ? 'لك ' : 'عليك ') + money(Math.abs(b)); };
+    r.groups.forEach(function (g) {
+      full('الحركات بال' + L.CURRENCIES[g.cur], 'section');
+      var header = row(cols(['التاريخ', 'البيان', 'عليك', 'لك', 'الرصيد']), 'th');
+      g.rows.forEach(function (e, i) {
+        row(cols([e.date, e.text, e.debit ? money(e.debit) : '—', e.credit ? money(e.credit) : '—', after(e.after)], true),
+          i % 2 ? 'zebra' : '').repeat = header;
+      });
+      row(cols(['', 'المجموع', money(g.debit), money(g.credit), after(g.balance)], true), 'total').repeat = header;
+    });
+    r.due.forEach(function (text) { full(text, 'due'); });
+    if (r.foot) full(r.foot);
+  }
+
   // نص للواتساب أو الرسالة: العنوان والرصيد دائماً، ثم أحدث الحركات ما دام الطول يسمح
   function logText(s, max) {
     var period = s.from ? 'من تاريخ \u2066' + s.from + '\u2069' + (s.opening.length ? '، رصيد سابق: ' + s.opening.join('، و') : '') : '';
@@ -312,13 +379,17 @@
   // صفوف التقرير: كل خلية [نص، حافة يمنى، عرض، رقم؟]
   function lines(r) {
     var out = [];
-    var row = function (cells, style) { out.push({ cells: cells, style: style || '' }); };
+    var row = function (cells, style) { var x = { cells: cells, style: style || '' }; out.push(x); return x; };
     var money = function (f) { return L.formatAmount(f); };
     var foot = function () {
       if (r.foot) row([[r.foot, W - M, W - 2 * M]]);
       return out;
     };
     if (r.logo) out.push({ cells: [], style: '', logo: r.logo });
+    if (r.kind === 'invoice') {
+      invoiceLines(r, row);
+      return out;
+    }
     if (r.head) row([[r.head, W - M, W - 2 * M]], 'head');
     row([[r.title, W - M, W - 2 * M]], 'title');
     if (r.kind === 'log') {
@@ -389,9 +460,23 @@
   }
 
   var LINE = 32;
-  function isBig(row) { return row.style === 'title' || row.style === 'head'; }
+  // size: حجم الخط، tall: ارتفاع مضاعف، bg/fg: خلفية ولون النص
+  var STYLES = {
+    title: { size: 40, bold: true, tall: true, fg: '#0d3b32' },
+    head: { size: 30, bold: true, tall: true, fg: '#0d3b32' },
+    bold: { bold: true },
+    band: { size: 40, bold: true, tall: true, bg: '#0f6466', fg: '#fff' },
+    section: { size: 28, bold: true, tall: true, fg: '#0f6466' },
+    th: { bold: true, bg: '#0f6466', fg: '#fff' },
+    zebra: { bg: '#f3f6f6' },
+    total: { bold: true, bg: '#e2efee' },
+    due: { size: 36, bold: true, tall: true, bg: '#fdf0cf', fg: '#6b3f00' }
+  };
+  function styleOf(row) { return STYLES[row.style] || {}; }
+  function isBig(row) { return !!styleOf(row).tall; }
   function fontOf(row) {
-    return (row.style ? 'bold ' : '') + (row.style === 'title' ? 40 : isBig(row) ? 30 : 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
+    var s = styleOf(row);
+    return (s.bold ? 'bold ' : '') + (s.size || 24) + 'px "Segoe UI",Tahoma,Arial,sans-serif';
   }
 
   // يقسم نصوص كل صف على أسطر ويحسب ارتفاعه
@@ -404,7 +489,7 @@
       // الأرقام لا تُقسم أبداً؛ تُضغط عند الرسم إن لزم
       row.wrapped = row.cells.map(function (c) { return c[3] ? [String(c[0])] : wrap(c[0], c[2], measure); });
       var count = Math.max.apply(null, row.wrapped.map(function (l) { return l.length; }));
-      row.step = row.style === 'title' ? 48 : LINE;
+      row.step = (styleOf(row).size || 24) >= 36 ? 48 : LINE;
       row.height = (isBig(row) ? ROW * 2 : ROW) + (count - 1) * row.step;
     });
     return rows;
@@ -426,7 +511,13 @@
       }
       var first = y + (isBig(row) ? ROW * 2 : ROW) - ROW / 2;
       g.font = fontOf(row);
-      g.fillStyle = isBig(row) ? '#0d3b32' : '#1f2a37';
+      if (styleOf(row).bg) {
+        g.fillStyle = styleOf(row).bg;
+        g.fillRect(M, y, W - 2 * M, row.height);
+      }
+      // صف طويل: النص وسط الخلفية
+      if (styleOf(row).bg && isBig(row)) first = y + (row.height - (Math.max.apply(null, row.wrapped.map(function (l) { return l.length; })) - 1) * row.step) / 2;
+      g.fillStyle = styleOf(row).fg || '#1f2a37';
       row.cells.forEach(function (c, i) {
         // الأرقام من اليسار لليمين حتى تبقى إشارة السالب في مكانها
         g.textAlign = 'right';
@@ -450,7 +541,12 @@
   function pdfPages(r) {
     var pages = [[]], used = M;
     layout(lines(r)).forEach(function (row) {
-      if (used > M && used + row.height > PAGE - M) { pages.push([]); used = M; }
+      if (used > M && used + row.height > PAGE - M) {
+        pages.push([]);
+        used = M;
+        // رأس الجدول يتكرر أعلى الصفحة الجديدة
+        if (row.repeat) { pages[pages.length - 1].push(row.repeat); used += row.repeat.height; }
+      }
       pages[pages.length - 1].push(row);
       used += row.height;
     });
@@ -478,6 +574,7 @@
     statement: statement,
     statementText: statementText,
     personStatement: personStatement,
+    invoice: invoice,
     logText: logText,
     xlsx: xlsx,
     pdf: function (pages) { return pdf(pages); },

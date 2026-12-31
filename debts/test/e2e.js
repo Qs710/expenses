@@ -2023,6 +2023,90 @@ test('lists: deleting a section or the list keeps the records', async (page) => 
   assert.match(await text(page, '#mb-where'), /مشروع محذوف/);
 });
 
+// ---------- الفاتورة ----------
+const drawSpy = (page) => page.evaluate(() => {
+  window.drawn = [];
+  const fill = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { window.drawn.push(t); return fill.call(this, t, ...a); };
+});
+const drawnText = async (page) => clean(await page.evaluate(() => window.drawn.splice(0).join('|')));
+const sent = async (page) => (await calls(page)).filter((c) => c[0] === 'file');
+const invoiceState = (extra = {}) => sampleState({
+  entries: [
+    { id: 'k1', type: 'in', person: 'خالد', amount: 7000, date: `${MONTH}-05`, note: 'ملاحظة خاصة' },
+    { id: 'k2', type: 'out', person: 'خالد', amount: 30000, date: `${MONTH}-06`, note: '' },
+    { id: 'k3', type: 'in', person: 'خالد', amount: 12000, date: `${MONTH}-07`, note: '', cur: 'USD' },
+    { id: 's1', type: 'in', person: 'سرّي', amount: 777000, date: `${MONTH}-05`, note: '' },
+  ],
+  contacts: { 'خالد': { name: 'خالد', phone: '962791111111', app: 'wab' } }, ...extra,
+});
+
+test('invoice: a person gets a PDF or an image on the saved WhatsApp, per currency, alone', async (page) => {
+  await android(page, {});
+  await load(page, invoiceState());
+  await tab(page, 'people');
+  await page.locator('#people [data-person="خالد"]').click();
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  assert.ok(await page.locator('#inv-number').isHidden());
+  await page.click('#inv-form button[value=pdf]');
+  const drawn = await drawnText(page);
+  for (const want of ['فاتورة', 'خالد', 'المطلوب منك: 23.000 دينار', 'المطلوب لك (عليّ دفعه): 12.000 دولار']) assert.ok(drawn.includes(want), `${want}: ${drawn}`);
+  for (const leak of ['سرّي', '777', 'ملاحظة', '962']) assert.ok(!drawn.includes(leak), `${leak}: ${drawn}`);
+  await page.click('#inv-form button[value=png]');
+  const files = await sent(page);
+  assert.deepStrictEqual(files.map((c) => [c[2], c[4], c[5]]), [['application/pdf', '962791111111', 'wab'], ['image/png', '962791111111', 'wab']]);
+  assert.match(files[0][1], /^fatura-خالد-.*\.pdf$/);
+  assert.ok(files[0][3] > 1000 && files[1][3] > 1000);
+});
+
+test('invoice: a project member gets only his records in that project', async (page) => {
+  await android(page, {});
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'خالد', '0791111111');
+  await addPerson(page, '#list-add-person', 'سرّي', '0792222222');
+  await page.locator('#proj-people .mem').filter({ hasText: 'سرّي' }).click();
+  await addDue(page, 'theirs', '777');
+  await page.click('#chat-back');
+  await page.locator('#proj-people .mem').filter({ hasText: 'خالد' }).click();
+  await addDue(page, 'theirs', '50');
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  await page.click('#inv-form button[value=png]');
+  const drawn = await drawnText(page);
+  for (const want of ['خالد', 'البيت', 'المطلوب لك (عليّ دفعه): 50.000 دينار']) assert.ok(drawn.includes(want), `${want}: ${drawn}`);
+  assert.ok(!/سرّي|777/.test(drawn), drawn);
+  await page.click('#inv-form button[value=pdf]');
+  assert.deepStrictEqual((await sent(page)).map((c) => [c[2], c[4], c[5]]),
+    [['image/png', '962791111111', 'wa'], ['application/pdf', '962791111111', 'wa']]);
+});
+
+test('invoice: without a number it takes one (typed or picked), saves it, then sends', async (page) => {
+  await android(page, {});
+  await load(page, invoiceState({ contacts: {} }));
+  await tab(page, 'people');
+  await page.locator('#people [data-person="خالد"]').click();
+  await page.click('#inv-btn');
+  assert.ok(await page.locator('#inv-number').isVisible());
+  for (const typed of ['', '079']) {
+    await page.fill('#inv-phone', typed);
+    await page.click('#inv-form button[value=pdf]');
+    assert.ok((await text(page, '#inv-msg')).length > 0);
+  }
+  assert.deepStrictEqual(await sent(page), []);
+  await page.click('#inv-pick');
+  await page.waitForFunction(() => document.querySelector('#inv-phone').value === '+962795555555');
+  // الرقم من جهة اتصال باسم آخر: يُسأل قبل ربطه
+  page.confirmAnswer = false;
+  await page.click('#inv-form button[value=pdf]');
+  assert.deepStrictEqual(await sent(page), []);
+  assert.deepStrictEqual(await contactsOf(page), []);
+  await page.fill('#inv-phone', '0781234567');
+  await page.click('#inv-form button[value=png]');
+  assert.strictEqual((await contactsOf(page))[0].phone, '962781234567');
+  assert.strictEqual((await sent(page))[0][4], '962781234567');
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }

@@ -833,6 +833,7 @@ window.Lists = function (c) {
     openMember: openMember,
     memberLinks: memberLinks,
     back: back,
+    currentMember: function () { return byId('members', memId); },
     refill: function () { c.refill($('due-amount')); },
     render: function () {
       renderSection();
