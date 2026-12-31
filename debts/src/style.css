@@ -908,7 +908,7 @@ h1{margin:0;font-size:22px;font-weight:600;white-space:nowrap;line-height:1.5}
 body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
 body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
 body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
-body:not([data-screen=member]) #mb-send{display:none}
+#mb-send{display:none}
 body:not([data-screen=member],[data-screen=entries][data-account]) #inv-btn{display:none}
 #tabs{display:flex}
 #tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
@@ -1613,3 +1613,29 @@ section.card[data-view=reports] #rep-export{margin-top:12px}
 .mb-agree .hint{margin:var(--s1) 0 0;text-align:center}
 .mb-bar #mb-other .btn{padding-inline:var(--s1);white-space:nowrap}
 body[data-head=chat] section.group #cat-moves.timeline .move .acts button{font-size:0}
+
+/* ---------- ملاحظات تجربة الاستخدام ---------- */
+/* الزر العائم فوق الصور لا فوق المبالغ، ولا يظهر في «حسابي» (فيه أعطيت/أخذت) */
+#tab-add{left:auto;right:16px}
+body[data-screen=home] #tab-add{display:none}
+#people-bar{margin-right:72px;overflow-wrap:anywhere}
+/* المبالغ لا تُقص: السطر يلتف */
+#people .last,#w-people .last,#proj-list .last{white-space:normal;overflow:visible;text-overflow:clip}
+/* المجاميع الكبيرة لا توسّع الصفحة */
+.sumcard strong,.home-debts .sumcard strong,#proj-people .grp-totals strong,[data-view=people]>.owes .stat strong{font-size:clamp(14px,4.4vw,20px);white-space:normal;overflow-wrap:anywhere;min-width:0}
+/* «مستحق» تزول بعد السداد */
+#mb-log .move.log.due.paid-up{border-inline-start:0}
+#mb-log .move.log.due.paid-up .name::after{content:none}
+/* شاشة قصيرة أو لوحة مفاتيح مفتوحة: المبلغ يبقى ظاهراً وزر الحفظ في المتناول */
+#agree-dialog .dlg-actions,#due-dialog .dlg-actions{position:sticky;bottom:calc(-14px - env(safe-area-inset-bottom));z-index:2;margin-inline:0;padding:var(--s2) 0;background:var(--surface)}
+@media (max-height:520px){
+#move-dialog #keypad button{min-height:30px;font-size:19px}
+#move-dialog #keypad{gap:4px}
+#move-dialog .add-head{padding-bottom:4px}
+#move-dialog .amount{position:sticky;top:0;z-index:2;margin:2px 0}
+#move-dialog .amount input{min-height:36px;font-size:28px}
+}
+/* ملخص الاتفاق: المبلغ الطويل ينزل سطراً كاملاً ولا ينكسر */
+.agree-sum{display:flex;flex-wrap:wrap;row-gap:var(--s1)}
+.agree-sum>div{flex:1 0 auto;min-width:30%;padding-inline:var(--s1)}
+.agree-sum bdi{white-space:nowrap}

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-STFwttHtNYSsgkSyf/4iuWE9/wqSN8fwkqDKCW1l4sA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-zX9DuUZhqxrJEAO5jyvv5sLEU0huXrwsVe8w2GmM9XM=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-vHXAf3oQOUU5Pj3mROlyvYQWiOp+K9HGOf25zl/wBk8=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-yz0ZlewEUWx3QaY/8vtKYhKqBPjqgMFVLDigiuEZblU=' 'sha256-TMygqzL71WZ68pf4cnh44aOaOCMg+LJPVct6usP0QpE='; style-src 'sha256-vaUSNZXp1Z0ZHOiW8mLJD6QUbOhjq5Frf8F5S7IXHLA='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-STFwttHtNYSsgkSyf/4iuWE9/wqSN8fwkqDKCW1l4sA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-zX9DuUZhqxrJEAO5jyvv5sLEU0huXrwsVe8w2GmM9XM=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-VCWWVJ8wG7CIWBko39W8/EuqynTZmVhO2AOV3/Vi29k=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-nhX/nIYrmFnFuGiC6/Iv3NcWokOoe01mxDM7HQ2wutM=' 'sha256-z50Hjq8wzY9CAzYDO/jR88r20GZfHMzZUwrygfBTbqM='; style-src 'sha256-WaWBQUeppOlXMC7RwanzCQfbaspEm+isp0SDEW5OJ2w='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
@@ -921,7 +921,7 @@ h1{margin:0;font-size:22px;font-weight:600;white-space:nowrap;line-height:1.5}
 body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
 body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
 body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
-body:not([data-screen=member]) #mb-send{display:none}
+#mb-send{display:none}
 body:not([data-screen=member],[data-screen=entries][data-account]) #inv-btn{display:none}
 #tabs{display:flex}
 #tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
@@ -1626,6 +1626,32 @@ section.card[data-view=reports] #rep-export{margin-top:12px}
 .mb-agree .hint{margin:var(--s1) 0 0;text-align:center}
 .mb-bar #mb-other .btn{padding-inline:var(--s1);white-space:nowrap}
 body[data-head=chat] section.group #cat-moves.timeline .move .acts button{font-size:0}
+
+/* ---------- ملاحظات تجربة الاستخدام ---------- */
+/* الزر العائم فوق الصور لا فوق المبالغ، ولا يظهر في «حسابي» (فيه أعطيت/أخذت) */
+#tab-add{left:auto;right:16px}
+body[data-screen=home] #tab-add{display:none}
+#people-bar{margin-right:72px;overflow-wrap:anywhere}
+/* المبالغ لا تُقص: السطر يلتف */
+#people .last,#w-people .last,#proj-list .last{white-space:normal;overflow:visible;text-overflow:clip}
+/* المجاميع الكبيرة لا توسّع الصفحة */
+.sumcard strong,.home-debts .sumcard strong,#proj-people .grp-totals strong,[data-view=people]>.owes .stat strong{font-size:clamp(14px,4.4vw,20px);white-space:normal;overflow-wrap:anywhere;min-width:0}
+/* «مستحق» تزول بعد السداد */
+#mb-log .move.log.due.paid-up{border-inline-start:0}
+#mb-log .move.log.due.paid-up .name::after{content:none}
+/* شاشة قصيرة أو لوحة مفاتيح مفتوحة: المبلغ يبقى ظاهراً وزر الحفظ في المتناول */
+#agree-dialog .dlg-actions,#due-dialog .dlg-actions{position:sticky;bottom:calc(-14px - env(safe-area-inset-bottom));z-index:2;margin-inline:0;padding:var(--s2) 0;background:var(--surface)}
+@media (max-height:520px){
+#move-dialog #keypad button{min-height:30px;font-size:19px}
+#move-dialog #keypad{gap:4px}
+#move-dialog .add-head{padding-bottom:4px}
+#move-dialog .amount{position:sticky;top:0;z-index:2;margin:2px 0}
+#move-dialog .amount input{min-height:36px;font-size:28px}
+}
+/* ملخص الاتفاق: المبلغ الطويل ينزل سطراً كاملاً ولا ينكسر */
+.agree-sum{display:flex;flex-wrap:wrap;row-gap:var(--s1)}
+.agree-sum>div{flex:1 0 auto;min-width:30%;padding-inline:var(--s1)}
+.agree-sum bdi{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2497,6 +2523,7 @@ body[data-head=chat] section.group #cat-moves.timeline .move .acts button{font-s
 
 <dialog id="inv-dialog" aria-labelledby="inv-title">
   <h2 id="inv-title"></h2>
+  <p id="inv-to" class="hint" hidden>إلى: <bdi dir="ltr"></bdi></p>
   <form id="inv-form" novalidate>
     <div id="inv-number" hidden>
       <p class="hint">لا يوجد رقم محفوظ. اختر جهة اتصال أو اكتب الرقم، وسنحفظه.</p>
@@ -5871,6 +5898,7 @@ window.Book = function (c) {
     $('mv-secs').replaceChildren.apply($('mv-secs'), sections.map(function (x) {
       return chip(x.name, secSel === x.id, function () { secSel = secSel === x.id ? '' : x.id; memSel = ''; renderWho(); });
     }));
+    memberLock();
     $('mv-mems').replaceChildren.apply($('mv-mems'), members.map(function (x) {
       return chip(x.name, memSel === x.id, function () {
         if (memSel === x.id) memSel = '';
@@ -5899,7 +5927,14 @@ window.Book = function (c) {
     var v = L.calculate(raw);
     return v === null ? '' : v;
   }
+  function fitAmount() {
+    var i = $('mv-amount');
+    i.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(i).fontSize);
+    while (i.scrollWidth > i.clientWidth && size > 16) i.style.fontSize = (size -= 2) + 'px';
+  }
   function preview() {
+    fitAmount();
     var f = L.parseAmount(amountValue());
     $('q-preview').textContent = f ? '= ' + L.formatAmount(f) + ' ' + L.CURRENCIES[$('mv-cur').value] : '';
     $('q-words').textContent = f ? c.words(f, $('mv-cur').value) : '';
@@ -5913,7 +5948,6 @@ window.Book = function (c) {
     if (!dated) $('mv-date').value = c.today();
     Array.prototype.forEach.call(document.querySelectorAll('#add-kind [data-kind]'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.kind === k));
-      b.disabled = !!editing && b.dataset.kind === 'debt';
     });
     $('move-dialog').dataset.kind = k;
     $('add-move').hidden = debt;
@@ -5922,11 +5956,19 @@ window.Book = function (c) {
     $('q-flow').hidden = $('q-save').hidden = !debt;
     $('q-out').setAttribute('aria-pressed', String(side === 'out'));
     $('q-in').setAttribute('aria-pressed', String(side === 'in'));
-    $('move-title').textContent = debt ? 'إضافة دين' : (editing ? 'تعديل ' : 'إضافة ') + L.KINDS[k];
+    memberLock();
     $('mv-save').textContent = debt ? '' : editing ? 'حفظ التعديل' : 'حفظ ' + (k === 'expense' ? 'المصروف' : 'الدخل');
     $('mv-error').textContent = '';
     debtBalance();
     if (!debt) renderSugg();
+  }
+  // مع شخص محدد: لا تبويب «دين» (يُفقد الاسم)، والعنوان يقول لمن المبلغ
+  function memberLock() {
+    var name = memSel && memberName(memSel);
+    document.querySelector('#add-kind [data-kind=debt]').disabled = !!editing || !!name;
+    $('move-title').textContent = kind === 'debt' ? 'إضافة دين' :
+      name && !editing ? (kind === 'expense' ? 'دفعة إلى ' : 'قبض من ') + name :
+      (editing ? 'تعديل ' : 'إضافة ') + L.KINDS[kind];
   }
   function debtBalance() {
     var key = L.nameKey($('q-person').value);
@@ -5971,6 +6013,7 @@ window.Book = function (c) {
     preview();
     if (!$('move-dialog').open) $('move-dialog').showModal();
     $('move-dialog').querySelector('.add-body').scrollTop = 0;
+    fitAmount();
     $('mv-amount').focus();
   }
 
@@ -6017,6 +6060,7 @@ window.Book = function (c) {
       note: $('mv-note').value, date: $('mv-date').value, cur: $('mv-cur').value };
     var res = L.saveMove(state, input);
     if (res.ok && !c.confirmThousands(input.amount, input.cur)) return;
+    if (res.ok && !confirmOver(input)) return;
     // ننتقل لشهر الحركة حتى يراها المستخدم
     var before = c.month();
     if (res.ok) c.showMonth(input.date.slice(0, 7));
@@ -6027,6 +6071,16 @@ window.Book = function (c) {
       if (preset) showMessages();
     }
   });
+  // لمن له مستحقات: دفعة أكبر من الباقي له (أو بعد سداده) تحتاج تأكيداً
+  function confirmOver(input) {
+    if (input.kind !== 'expense' || !input.mem) return true;
+    var s = L.memberStats(c.state(), input.mem).cur[input.cur], amount = L.parseAmount(input.amount);
+    if (!s || !s.theirs) return true;
+    var old = editing && editing.mem === input.mem && (editing.cur || 'JOD') === input.cur ? editing.amount : 0;
+    var left = Math.max(s.balance + old, 0);
+    if (amount <= left || (old && amount <= old)) return true;
+    return confirm((left ? 'المبلغ أكبر من الباقي له (' + L.formatAmount(left) + ').' : 'لا يوجد له باقٍ، وهذه دفعة زيادة.') + ' متابعة؟');
+  }
   $('mv-new-add').addEventListener('click', function () {
     c.sync();
     var name = $('mv-new').value, hit = findProject(name);
@@ -7063,11 +7117,18 @@ window.Lists = function (c) {
     who.append(el('bdi', 'name', m.name));
     var records = L.memberRecords(c.state(), m.id), last = records[records.length - 1];
     var line = el('small', 'last');
-    if (last) {
+    var agreed = {};
+    records.forEach(function (r) { if (r.deal) agreed[r.cur] = (agreed[r.cur] || 0) + r.amount; });
+    if (Object.keys(agreed).length) {
+      Object.keys(agreed).forEach(function (cur, i) {
+        line.append((i ? ' · ' : '') + 'اتفاق ', num(agreed[cur]), ' · وصله ', num(stats.cur[cur].paid));
+        if (cur !== 'JOD') line.append(' ' + L.CURRENCIES[cur]);
+      });
+    } else if (last) {
       line.append((last.deal ? 'اتفاق' : TYPES[last.type]) + ' ', num(last.amount));
       if (last.cur !== 'JOD') line.append(' ' + L.CURRENCIES[last.cur]);
     } else line.textContent = 'لا حركات بعد';
-    if (stats.cost) line.append(' · الكلفة ', num(stats.cost));
+    if (stats.cost && !Object.keys(agreed).length) line.append(' · الكلفة ', num(stats.cost));
     who.append(line);
     row.append(who, balancesNode(stats.cur));
     return row;
@@ -7543,7 +7604,9 @@ window.Lists = function (c) {
       return { r: r, after: running[r.cur] };
     });
     rows.reverse().slice(0, 300).forEach(function (x, i, all) {
-      log.append(logRow(x.r, x.after));
+      var bubble = logRow(x.r, x.after), left = stats.cur[x.r.cur].balance;
+      if (x.r.source === 'due' && (x.r.type === 'theirs' ? left <= 0 : left >= 0)) bubble.classList.add('paid-up');
+      log.append(bubble);
       if (i === all.length - 1 || all[i + 1].r.date !== x.r.date) log.append(el('div', 'day-sep', c.dayLabel(x.r.date)));
     });
     if (!rows.length) empty(log, 'لا حركات بعد. سجّل ما له أو ما دفعت له.');
@@ -8691,7 +8754,7 @@ window.Lists = function (c) {
       return line;
     }));
     // عند عرض الكل البطاقات تحت القائمة تكفي؛ الشريط للمجموع المفلتر فقط
-    bar.hidden = !shown.size || shown.size === $('people').querySelectorAll('.person-row').length;
+    bar.hidden = !shown.size || shown.size === $('people').querySelectorAll('.person-row[data-key]').length;
   }
 
   function renderPersonView() {
@@ -8941,7 +9004,7 @@ window.Lists = function (c) {
   });
 
   /* ---------- حول التطبيق ---------- */
-  var VERSION = +'21';
+  var VERSION = +'22';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
   var UPDATE_AT = KEY + '-update-at';
@@ -10484,12 +10547,17 @@ window.Lists = function (c) {
     var c = L.contactFor(state, invFor.name);
     $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
     $('inv-number').hidden = !!c;
+    invoiceTo(c);
     $('inv-phone').value = '';
     $('inv-app').value = defaultApp();
     $('inv-notes').checked = false;
     waMsg('inv-msg', '');
     $('inv-dialog').showModal();
     guard();
+  }
+  function invoiceTo(c) {
+    $('inv-to').hidden = !c;
+    $('inv-to').querySelector('bdi').textContent = c ? '+' + c.phone : '';
   }
   // يحفظ الرقم أولاً إن لم يكن محفوظاً؛ false = لا ترسل
   function linkForInvoice(name) {
@@ -10501,6 +10569,7 @@ window.Lists = function (c) {
     if (err) { waMsg('inv-msg', err, true); return false; }
     render();
     $('inv-number').hidden = true;
+    invoiceTo(L.contactFor(state, name));
     return true;
   }
   function sendInvoice(fmt) {
@@ -11057,6 +11126,7 @@ window.Lists = function (c) {
       face = 'group';
       items.push(['تعديل المجموعة', function () { reveal('cat-edit-box'); }]);
     }
+    if (name && view === 'member') items.push(['إرسال كشف', function () { $('mb-send').click(); }]);
     var mode = name ? 'chat' : view === 'people' || view === 'projects' || view === 'home' ? 'main' : 'sub';
     document.body.dataset.head = mode;
     var item = document.querySelector('#menu [data-go="' + view + '"] .mt');

@@ -63,7 +63,7 @@ const entryCount = async (page) => { const s = await stored(page); return s ? s.
 // التبويبات أعلى الشاشة وتختفي داخل المحادثة
 const tab = (page, name) => page.locator(`#tabs [data-tab="${name}"]`).evaluate((b) => b.click());
 // الزر العائم في «حسابي» يفتح حركة جديدة
-const newMove = async (page) => { await tab(page, 'home'); await page.locator('#tab-add').click(); };
+const newMove = async (page) => { await page.locator('#menu [data-go="money"]').evaluate((b) => b.click()); await page.locator('#tab-add').click(); };
 const toggleHide = async (page) => { await page.click('#menu-btn'); await page.click('#menu-eye'); };
 async function setMonth(page, m) { await page.fill('#month', m); await page.locator('#month').dispatchEvent('change'); }
 async function setSalary(page, value, isDefault) {
@@ -1837,7 +1837,7 @@ test('lists: sending a statement by the saved channel and format holds only that
   await page.locator('#proj-people .mem').filter({ hasText: 'خالد' }).click();
   await addDue(page, 'theirs', '50', 'ملاحظة خاصة');
   // أول مرة يفتح الاختيار
-  await page.click('#mb-send');
+  await sendStatement(page);
   await page.locator('#send-dialog[open]').waitFor();
   await page.locator('#send-form .pills label', { hasText: 'رسالة نصية' }).click();
   assert.ok(await page.locator('input[name=fmt][value=pdf]').isDisabled());
@@ -1852,7 +1852,7 @@ test('lists: sending a statement by the saved channel and format holds only that
   assert.ok(log[0][2].length <= 300 && /لك عندي 50\.000/.test(clean(log[0][2])) && !/سرّي|777/.test(log[0][2]));
   await page.click('#send-cancel');
   // الزر الواحد يرسل مباشرة بالمحفوظ
-  await page.click('#mb-send');
+  await sendStatement(page);
   assert.strictEqual((await calls(page)).length, 2);
   // «تغيير»: واتساب أعمال و PDF
   await page.click('#mb-change');
@@ -2177,6 +2177,115 @@ test('agreement: popup on a new member, skip is remembered, auto total, remainin
   await expectAmount(page, '#proj-people [data-total=claim]', '70.000');
   await page.reload();
   assert.strictEqual((await stored(page)).dues.filter((d) => d.deal).length, 2);
+});
+
+// ---------- UX ----------
+const sendStatement = async (page) => { await page.click('#menu-btn'); await page.locator('#menu-chat button', { hasText: 'إرسال كشف' }).click(); };
+const agreeWith = async (page, total) => {
+  await page.click('#mb-other [data-act=agree]');
+  await page.fill('#ag-total', total);
+  await page.click('#agree-form button[type=submit]');
+};
+const pay = async (page, amount) => {
+  await page.click('#mb-actions [data-act=paid]');
+  await page.fill('#mv-amount', amount);
+  await page.click('#mv-save');
+};
+const carpenter = async (page, phone = '') => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'نجار', phone);
+  await page.locator('#proj-people .mem').click();
+  await page.click('#ag-cancel');
+};
+// لا عنصر من المحدد يقصّ نصه أو يخرج عن الشاشة
+const clipped = (page, sel) => page.locator(sel).evaluateAll((list) => list.filter((e) => e.offsetParent).filter((e) => {
+  const r = e.getBoundingClientRect();
+  return r.left < -0.5 || r.right > innerWidth + 0.5 || (e.clientWidth && e.scrollWidth > e.clientWidth + 1);
+}).map((e) => e.textContent));
+
+test('agreement ux: a member payment cannot drift into a nameless debt, and overpaying asks first', async (page) => {
+  await carpenter(page);
+  await agreeWith(page, '500');
+  await page.click('#mb-actions [data-act=paid]');
+  assert.strictEqual(await page.locator('#add-kind [data-kind=debt]').isDisabled(), true);
+  assert.match(await text(page, '#move-title'), /دفعة إلى نجار/);
+  await page.fill('#mv-amount', '600');
+  page.confirmAnswer = false;
+  await page.click('#mv-save');
+  assert.match(page.dialogs.at(-1).message, /أكبر من الباقي له \(500\.000\)/);
+  assert.strictEqual(((await stored(page)).moves || []).length, 0);
+  page.confirmAnswer = true;
+  await page.click('#mv-save');
+  assert.strictEqual((await stored(page)).moves.length, 1);
+  const asked = page.dialogs.length;
+  page.confirmAnswer = false;
+  await pay(page, '1');
+  assert.strictEqual(page.dialogs.length, asked + 1, 'paying after it is settled asks too');
+});
+
+test('agreement ux: group row shows the agreed sum, paid badge clears, statement is in the menu, invoice names the number', async (page) => {
+  await carpenter(page, '0791111111');
+  await agreeWith(page, '500');
+  await pay(page, '200');
+  assert.strictEqual(await page.locator('#mb-log .due.paid-up').count(), 0);
+  await pay(page, '300');
+  assert.strictEqual(await page.locator('#mb-log .due.paid-up').count(), 1);
+  assert.strictEqual(await page.locator('#mb-send').isVisible(), false);
+  await page.click('#inv-btn');
+  assert.match(await text(page, '#inv-to'), /\+962791111111/);
+  await page.click('#inv-close');
+  await sendStatement(page);
+  await page.locator('#send-dialog[open]').waitFor();
+  await page.evaluate(() => window.appBack());
+  await page.click('#chat-back');
+  assert.match(await text(page, '#proj-people .mem .last'), /اتفاق 500\.000 · وصله 500\.000/);
+});
+
+test('agreement ux: huge amounts never clip, and a short screen keeps the amount and save reachable', async (page) => {
+  await carpenter(page);
+  await page.setViewportSize({ width: 360, height: 380 });
+  await page.click('#mb-other [data-act=agree]');
+  await page.fill('#ag-total', '987654321.750');
+  const save = await page.locator('#agree-form button[type=submit]').boundingBox();
+  assert.ok(save.y >= 0 && save.y + save.height <= 380, 'agreement save on screen: ' + save.y);
+  await page.click('#agree-form button[type=submit]');
+  await page.click('#mb-actions [data-act=paid]');
+  await page.fill('#mv-amount', '987654321.750');
+  assert.deepStrictEqual(await clipped(page, '#mv-amount'), []);
+  const amount = await page.locator('#mv-amount').boundingBox();
+  const keys = await page.locator('#keypad').boundingBox();
+  assert.ok(amount.y >= 0 && amount.y + amount.height <= keys.y + 1, `amount ${amount.y + amount.height} keypad ${keys.y}`);
+  await page.click('#mv-close');
+  assert.deepStrictEqual(await clipped(page, '.agree-sum > div'), []);
+  const lines = await page.locator('.agree-sum bdi').evaluateAll((l) => l.map((e) => e.getClientRects().length));
+  assert.deepStrictEqual(lines, [1, 1, 1], 'a number broke across lines');
+  await page.click('#chat-back');
+  for (const height of [740, 480]) {
+    await page.setViewportSize({ width: 360, height });
+    assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+    assert.deepStrictEqual(await clipped(page, '.sumcard strong, .mem .bals, .mem .last'), []);
+  }
+});
+
+test('agreement ux: list previews stay whole, no stray totals bar, and the add button never sits on an amount', async (page) => {
+  await page.setViewportSize({ width: 360, height: 480 });
+  const entries = Array.from({ length: 8 }, (_, i) => ({ id: 'u' + i, type: i % 2 ? 'in' : 'out', person: 'محل مواد البناء الحديثة رقم ' + i,
+    amount: 987654321750, date: `${MONTH}-05`, note: '' }));
+  await load(page, sampleState({ entries }));
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'نجار');
+  await tab(page, 'people');
+  assert.strictEqual(await page.locator('#people-bar').isVisible(), false);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  assert.deepStrictEqual(await clipped(page, '#people .last, #people .bals, .owes strong'), []);
+  const fab = await page.locator('#tab-add').boundingBox();
+  for (const b of await page.locator('#people .bals').all()) {
+    const box = await b.boundingBox();
+    assert.ok(box.x >= fab.x + fab.width || box.x + box.width <= fab.x, 'amount under the add button');
+  }
+  await tab(page, 'home');
+  assert.strictEqual(await page.locator('#tab-add').isVisible(), false);
 });
 
 // ---------- runner ----------

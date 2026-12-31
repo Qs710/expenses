@@ -721,7 +721,7 @@
       return line;
     }));
     // عند عرض الكل البطاقات تحت القائمة تكفي؛ الشريط للمجموع المفلتر فقط
-    bar.hidden = !shown.size || shown.size === $('people').querySelectorAll('.person-row').length;
+    bar.hidden = !shown.size || shown.size === $('people').querySelectorAll('.person-row[data-key]').length;
   }
 
   function renderPersonView() {
@@ -2514,12 +2514,17 @@
     var c = L.contactFor(state, invFor.name);
     $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
     $('inv-number').hidden = !!c;
+    invoiceTo(c);
     $('inv-phone').value = '';
     $('inv-app').value = defaultApp();
     $('inv-notes').checked = false;
     waMsg('inv-msg', '');
     $('inv-dialog').showModal();
     guard();
+  }
+  function invoiceTo(c) {
+    $('inv-to').hidden = !c;
+    $('inv-to').querySelector('bdi').textContent = c ? '+' + c.phone : '';
   }
   // يحفظ الرقم أولاً إن لم يكن محفوظاً؛ false = لا ترسل
   function linkForInvoice(name) {
@@ -2531,6 +2536,7 @@
     if (err) { waMsg('inv-msg', err, true); return false; }
     render();
     $('inv-number').hidden = true;
+    invoiceTo(L.contactFor(state, name));
     return true;
   }
   function sendInvoice(fmt) {
@@ -3087,6 +3093,7 @@
       face = 'group';
       items.push(['تعديل المجموعة', function () { reveal('cat-edit-box'); }]);
     }
+    if (name && view === 'member') items.push(['إرسال كشف', function () { $('mb-send').click(); }]);
     var mode = name ? 'chat' : view === 'people' || view === 'projects' || view === 'home' ? 'main' : 'sub';
     document.body.dataset.head = mode;
     var item = document.querySelector('#menu [data-go="' + view + '"] .mt');

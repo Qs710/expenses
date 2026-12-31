@@ -63,11 +63,18 @@ window.Lists = function (c) {
     who.append(el('bdi', 'name', m.name));
     var records = L.memberRecords(c.state(), m.id), last = records[records.length - 1];
     var line = el('small', 'last');
-    if (last) {
+    var agreed = {};
+    records.forEach(function (r) { if (r.deal) agreed[r.cur] = (agreed[r.cur] || 0) + r.amount; });
+    if (Object.keys(agreed).length) {
+      Object.keys(agreed).forEach(function (cur, i) {
+        line.append((i ? ' · ' : '') + 'اتفاق ', num(agreed[cur]), ' · وصله ', num(stats.cur[cur].paid));
+        if (cur !== 'JOD') line.append(' ' + L.CURRENCIES[cur]);
+      });
+    } else if (last) {
       line.append((last.deal ? 'اتفاق' : TYPES[last.type]) + ' ', num(last.amount));
       if (last.cur !== 'JOD') line.append(' ' + L.CURRENCIES[last.cur]);
     } else line.textContent = 'لا حركات بعد';
-    if (stats.cost) line.append(' · الكلفة ', num(stats.cost));
+    if (stats.cost && !Object.keys(agreed).length) line.append(' · الكلفة ', num(stats.cost));
     who.append(line);
     row.append(who, balancesNode(stats.cur));
     return row;
@@ -543,7 +550,9 @@ window.Lists = function (c) {
       return { r: r, after: running[r.cur] };
     });
     rows.reverse().slice(0, 300).forEach(function (x, i, all) {
-      log.append(logRow(x.r, x.after));
+      var bubble = logRow(x.r, x.after), left = stats.cur[x.r.cur].balance;
+      if (x.r.source === 'due' && (x.r.type === 'theirs' ? left <= 0 : left >= 0)) bubble.classList.add('paid-up');
+      log.append(bubble);
       if (i === all.length - 1 || all[i + 1].r.date !== x.r.date) log.append(el('div', 'day-sep', c.dayLabel(x.r.date)));
     });
     if (!rows.length) empty(log, 'لا حركات بعد. سجّل ما له أو ما دفعت له.');

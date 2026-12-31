@@ -268,6 +268,7 @@ window.Book = function (c) {
     $('mv-secs').replaceChildren.apply($('mv-secs'), sections.map(function (x) {
       return chip(x.name, secSel === x.id, function () { secSel = secSel === x.id ? '' : x.id; memSel = ''; renderWho(); });
     }));
+    memberLock();
     $('mv-mems').replaceChildren.apply($('mv-mems'), members.map(function (x) {
       return chip(x.name, memSel === x.id, function () {
         if (memSel === x.id) memSel = '';
@@ -296,7 +297,14 @@ window.Book = function (c) {
     var v = L.calculate(raw);
     return v === null ? '' : v;
   }
+  function fitAmount() {
+    var i = $('mv-amount');
+    i.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(i).fontSize);
+    while (i.scrollWidth > i.clientWidth && size > 16) i.style.fontSize = (size -= 2) + 'px';
+  }
   function preview() {
+    fitAmount();
     var f = L.parseAmount(amountValue());
     $('q-preview').textContent = f ? '= ' + L.formatAmount(f) + ' ' + L.CURRENCIES[$('mv-cur').value] : '';
     $('q-words').textContent = f ? c.words(f, $('mv-cur').value) : '';
@@ -310,7 +318,6 @@ window.Book = function (c) {
     if (!dated) $('mv-date').value = c.today();
     Array.prototype.forEach.call(document.querySelectorAll('#add-kind [data-kind]'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.kind === k));
-      b.disabled = !!editing && b.dataset.kind === 'debt';
     });
     $('move-dialog').dataset.kind = k;
     $('add-move').hidden = debt;
@@ -319,11 +326,19 @@ window.Book = function (c) {
     $('q-flow').hidden = $('q-save').hidden = !debt;
     $('q-out').setAttribute('aria-pressed', String(side === 'out'));
     $('q-in').setAttribute('aria-pressed', String(side === 'in'));
-    $('move-title').textContent = debt ? 'إضافة دين' : (editing ? 'تعديل ' : 'إضافة ') + L.KINDS[k];
+    memberLock();
     $('mv-save').textContent = debt ? '' : editing ? 'حفظ التعديل' : 'حفظ ' + (k === 'expense' ? 'المصروف' : 'الدخل');
     $('mv-error').textContent = '';
     debtBalance();
     if (!debt) renderSugg();
+  }
+  // مع شخص محدد: لا تبويب «دين» (يُفقد الاسم)، والعنوان يقول لمن المبلغ
+  function memberLock() {
+    var name = memSel && memberName(memSel);
+    document.querySelector('#add-kind [data-kind=debt]').disabled = !!editing || !!name;
+    $('move-title').textContent = kind === 'debt' ? 'إضافة دين' :
+      name && !editing ? (kind === 'expense' ? 'دفعة إلى ' : 'قبض من ') + name :
+      (editing ? 'تعديل ' : 'إضافة ') + L.KINDS[kind];
   }
   function debtBalance() {
     var key = L.nameKey($('q-person').value);
@@ -368,6 +383,7 @@ window.Book = function (c) {
     preview();
     if (!$('move-dialog').open) $('move-dialog').showModal();
     $('move-dialog').querySelector('.add-body').scrollTop = 0;
+    fitAmount();
     $('mv-amount').focus();
   }
 
@@ -414,6 +430,7 @@ window.Book = function (c) {
       note: $('mv-note').value, date: $('mv-date').value, cur: $('mv-cur').value };
     var res = L.saveMove(state, input);
     if (res.ok && !c.confirmThousands(input.amount, input.cur)) return;
+    if (res.ok && !confirmOver(input)) return;
     // ننتقل لشهر الحركة حتى يراها المستخدم
     var before = c.month();
     if (res.ok) c.showMonth(input.date.slice(0, 7));
@@ -424,6 +441,16 @@ window.Book = function (c) {
       if (preset) showMessages();
     }
   });
+  // لمن له مستحقات: دفعة أكبر من الباقي له (أو بعد سداده) تحتاج تأكيداً
+  function confirmOver(input) {
+    if (input.kind !== 'expense' || !input.mem) return true;
+    var s = L.memberStats(c.state(), input.mem).cur[input.cur], amount = L.parseAmount(input.amount);
+    if (!s || !s.theirs) return true;
+    var old = editing && editing.mem === input.mem && (editing.cur || 'JOD') === input.cur ? editing.amount : 0;
+    var left = Math.max(s.balance + old, 0);
+    if (amount <= left || (old && amount <= old)) return true;
+    return confirm((left ? 'المبلغ أكبر من الباقي له (' + L.formatAmount(left) + ').' : 'لا يوجد له باقٍ، وهذه دفعة زيادة.') + ' متابعة؟');
+  }
   $('mv-new-add').addEventListener('click', function () {
     c.sync();
     var name = $('mv-new').value, hit = findProject(name);
