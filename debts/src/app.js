@@ -2502,14 +2502,14 @@
   }
 
   /* ---------- الفاتورة ---------- */
-  // لشخص الصفحة المفتوحة: حسابه العام، أو عضو المشروع وحده
+  // لشخص الصفحة المفتوحة: حسابه العام وكل مشاريعه معاً، أو عضو المشروع وحده
   var invFor = null, invPicked = null;
   function openInvoice() {
     sync();
     var member = view === 'member' && lists.currentMember();
     var p = !member && selectedPerson();
     if (!member && !p) return;
-    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key, own: true };
+    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key };
     invPicked = null;
     var c = L.contactFor(state, invFor.name);
     $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
@@ -2544,7 +2544,7 @@
     if (!invFor || corrupt) { render(); return; }
     if (!L.contactFor(state, invFor.name) && !linkForInvoice(invFor.name)) return;
     var data = X.invoice(state, invFor.key, { asOf: today(), notes: $('inv-notes').checked,
-      own: invFor.own, proj: invFor.proj, general: !invFor.proj });
+      proj: invFor.proj, general: !invFor.proj });
     if (!data) { waMsg('inv-msg', 'لا توجد حركات لهذا الشخص.', true); return; }
     var bytes = (fmt === 'png' ? X.png : X.reportPdf)(decorate(data));
     if (!bytes) { waMsg('inv-msg', 'الفاتورة أطول من أن تكون صورة. اختر PDF.', true); return; }

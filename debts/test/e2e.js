@@ -2081,6 +2081,23 @@ test('invoice: a project member gets only his records in that project', async (p
     [['image/png', '962791111111', 'wa'], ['application/pdf', '962791111111', 'wa']]);
 });
 
+test('invoice: from the person chat it joins the general account with every project', async (page) => {
+  await android(page, {});
+  await newList(page, 'البيت');
+  await addPerson(page, '#list-add-person', 'خالد', '0791111111');
+  await page.locator('#proj-people .mem').filter({ hasText: 'خالد' }).click();
+  await addDue(page, 'theirs', '50');
+  await page.click('#chat-back');
+  await add(page, { type: 'out', person: 'خالد', amount: '20' });
+  await tab(page, 'people');
+  await page.locator('#people [data-person="خالد"]').click();
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  await page.click('#inv-form button[value=png]');
+  const drawn = await drawnText(page);
+  for (const want of ['البيت', 'حساب عام', 'المطلوب لك (عليّ دفعه): 30.000 دينار']) assert.ok(drawn.includes(want), `${want}: ${drawn}`);
+});
+
 test('invoice: a huge running balance is squeezed, never broken across lines', async (page) => {
   await android(page, {});
   await load(page, invoiceState({ entries: [{ id: 'big1', type: 'out', person: 'خالد', amount: 999999999999, date: '2026-01-02', note: '' }] }));

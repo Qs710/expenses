@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-STFwttHtNYSsgkSyf/4iuWE9/wqSN8fwkqDKCW1l4sA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-zX9DuUZhqxrJEAO5jyvv5sLEU0huXrwsVe8w2GmM9XM=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-VCWWVJ8wG7CIWBko39W8/EuqynTZmVhO2AOV3/Vi29k=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-nhX/nIYrmFnFuGiC6/Iv3NcWokOoe01mxDM7HQ2wutM=' 'sha256-z50Hjq8wzY9CAzYDO/jR88r20GZfHMzZUwrygfBTbqM='; style-src 'sha256-WaWBQUeppOlXMC7RwanzCQfbaspEm+isp0SDEW5OJ2w='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-STFwttHtNYSsgkSyf/4iuWE9/wqSN8fwkqDKCW1l4sA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-russmjksEW9qwnWDu4yOkFMWfcDKZf6rGrUkNTdjUCs=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-VCWWVJ8wG7CIWBko39W8/EuqynTZmVhO2AOV3/Vi29k=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-nhX/nIYrmFnFuGiC6/Iv3NcWokOoe01mxDM7HQ2wutM=' 'sha256-dNCMZ8W1M7hRdp00vGfXB+JWA0O0i8EMc7I3QWQ/kfk='; style-src 'sha256-WaWBQUeppOlXMC7RwanzCQfbaspEm+isp0SDEW5OJ2w='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
@@ -4754,17 +4754,20 @@ body[data-screen=home] #tab-add{display:none}
   }
   /* ---------- فاتورة شخص واحد ---------- */
   // جدول لكل عملة برصيدها الجاري، ثم «المطلوب». بيانات هذا الشخص وحده
-  // opts.own: الحساب العام فقط؛ وإلا سجل القوائم (proj أو general)
+  // opts.proj: مشروع واحد؛ opts.general: حسابه العام وكل مشاريعه معاً
   function invoice(state, key, opts) {
     var o = opts || {};
-    var all = L.personRows(state, key, { own: o.own, proj: o.proj, general: o.own || o.general });
+    var all = L.personRows(state, key, { proj: o.proj, general: o.general });
     if (!all.length) return null;
     var person = L.people(state).filter(function (p) { return p.key === key; })[0];
-    var where = [], groups = [];
+    var where = [], groups = [], general = false;
     all.forEach(function (r) {
       var place = [r.list, r.section].filter(Boolean).join(' › ');
-      if (place && where.indexOf(place) === -1) where.push(place);
+      if (!place) general = true;
+      else if (where.indexOf(place) === -1) where.push(place);
     });
+    // اسم المشروع يُكتب على السطر متى اختلطت المشاريع ببعضها أو بالحساب العام
+    var mixed = where.length + (general ? 1 : 0) > 1;
     Object.keys(L.CURRENCIES).forEach(function (cur) {
       var mine = all.filter(function (r) { return r.cur === cur; });
       if (!mine.length) return;
@@ -4773,7 +4776,7 @@ body[data-screen=home] #tab-add{display:none}
         var parts = [LOG_TYPES[r.type]];
         if (r.deal) parts.push(L.dealText(r.deal, r.amount));
         var place = [r.list, r.section].filter(Boolean).join(' › ');
-        if (where.length > 1 && place) parts.push(place);
+        if (mixed) parts.push(place || 'حساب عام');
         if (o.notes && r.note) parts.push(r.note);
         g[r.sign > 0 ? 'credit' : 'debit'] += r.amount;
         return { date: r.date, text: parts.join(' — '), debit: r.sign > 0 ? 0 : r.amount, credit: r.sign > 0 ? r.amount : 0, after: r.after };
@@ -10535,14 +10538,14 @@ window.Lists = function (c) {
   }
 
   /* ---------- الفاتورة ---------- */
-  // لشخص الصفحة المفتوحة: حسابه العام، أو عضو المشروع وحده
+  // لشخص الصفحة المفتوحة: حسابه العام وكل مشاريعه معاً، أو عضو المشروع وحده
   var invFor = null, invPicked = null;
   function openInvoice() {
     sync();
     var member = view === 'member' && lists.currentMember();
     var p = !member && selectedPerson();
     if (!member && !p) return;
-    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key, own: true };
+    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key };
     invPicked = null;
     var c = L.contactFor(state, invFor.name);
     $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
@@ -10577,7 +10580,7 @@ window.Lists = function (c) {
     if (!invFor || corrupt) { render(); return; }
     if (!L.contactFor(state, invFor.name) && !linkForInvoice(invFor.name)) return;
     var data = X.invoice(state, invFor.key, { asOf: today(), notes: $('inv-notes').checked,
-      own: invFor.own, proj: invFor.proj, general: !invFor.proj });
+      proj: invFor.proj, general: !invFor.proj });
     if (!data) { waMsg('inv-msg', 'لا توجد حركات لهذا الشخص.', true); return; }
     var bytes = (fmt === 'png' ? X.png : X.reportPdf)(decorate(data));
     if (!bytes) { waMsg('inv-msg', 'الفاتورة أطول من أن تكون صورة. اختر PDF.', true); return; }

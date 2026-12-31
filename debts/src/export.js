@@ -142,17 +142,20 @@
   }
   /* ---------- فاتورة شخص واحد ---------- */
   // جدول لكل عملة برصيدها الجاري، ثم «المطلوب». بيانات هذا الشخص وحده
-  // opts.own: الحساب العام فقط؛ وإلا سجل القوائم (proj أو general)
+  // opts.proj: مشروع واحد؛ opts.general: حسابه العام وكل مشاريعه معاً
   function invoice(state, key, opts) {
     var o = opts || {};
-    var all = L.personRows(state, key, { own: o.own, proj: o.proj, general: o.own || o.general });
+    var all = L.personRows(state, key, { proj: o.proj, general: o.general });
     if (!all.length) return null;
     var person = L.people(state).filter(function (p) { return p.key === key; })[0];
-    var where = [], groups = [];
+    var where = [], groups = [], general = false;
     all.forEach(function (r) {
       var place = [r.list, r.section].filter(Boolean).join(' › ');
-      if (place && where.indexOf(place) === -1) where.push(place);
+      if (!place) general = true;
+      else if (where.indexOf(place) === -1) where.push(place);
     });
+    // اسم المشروع يُكتب على السطر متى اختلطت المشاريع ببعضها أو بالحساب العام
+    var mixed = where.length + (general ? 1 : 0) > 1;
     Object.keys(L.CURRENCIES).forEach(function (cur) {
       var mine = all.filter(function (r) { return r.cur === cur; });
       if (!mine.length) return;
@@ -161,7 +164,7 @@
         var parts = [LOG_TYPES[r.type]];
         if (r.deal) parts.push(L.dealText(r.deal, r.amount));
         var place = [r.list, r.section].filter(Boolean).join(' › ');
-        if (where.length > 1 && place) parts.push(place);
+        if (mixed) parts.push(place || 'حساب عام');
         if (o.notes && r.note) parts.push(r.note);
         g[r.sign > 0 ? 'credit' : 'debit'] += r.amount;
         return { date: r.date, text: parts.join(' — '), debit: r.sign > 0 ? 0 : r.amount, credit: r.sign > 0 ? r.amount : 0, after: r.after };
