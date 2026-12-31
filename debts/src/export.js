@@ -192,7 +192,7 @@
     if (r.where) full('المشروع: ' + r.where);
     // [التاريخ، البيان، عليك، لك، الرصيد]
     var cols = function (e, numbers) {
-      return [[e[0], W - M - 12, 156, numbers], [e[1], 1000, 350], [e[2], 630, 170, numbers], [e[3], 440, 170, numbers], [e[4], 250, 180]];
+      return [[e[0], W - M - 12, 156, numbers], [e[1], 1000, 350], [e[2], 630, 170, numbers], [e[3], 440, 170, numbers], [e[4], 250, 180, numbers]];
     };
     var after = function (b) { return !b ? 'مسدد' : (b > 0 ? 'لك ' : 'عليك ') + money(Math.abs(b)); };
     r.groups.forEach(function (g) {

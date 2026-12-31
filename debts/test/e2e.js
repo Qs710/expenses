@@ -2081,6 +2081,18 @@ test('invoice: a project member gets only his records in that project', async (p
     [['image/png', '962791111111', 'wa'], ['application/pdf', '962791111111', 'wa']]);
 });
 
+test('invoice: a huge running balance is squeezed, never broken across lines', async (page) => {
+  await android(page, {});
+  await load(page, invoiceState({ entries: [{ id: 'big1', type: 'out', person: 'خالد', amount: 999999999999, date: '2026-01-02', note: '' }] }));
+  await tab(page, 'people');
+  await page.locator('#people [data-person="خالد"]').click();
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  await page.click('#inv-form button[value=png]');
+  const drawn = await drawnText(page);
+  assert.ok(drawn.includes('عليك 999,999,999.999'), drawn);
+});
+
 test('invoice: without a number it takes one (typed or picked), saves it, then sends', async (page) => {
   await android(page, {});
   await load(page, invoiceState({ contacts: {} }));
