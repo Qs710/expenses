@@ -36,7 +36,7 @@
   function report(state, month) {
     var entries = state.entries.filter(function (e) { return !month || e.date.slice(0, 7) === month; })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    var totals = L.totals(state), summary = [];
+    var totals = L.allTotals(state), summary = [];
     if (month) {
       var m = L.monthSummary(state, month);
       summary = [['الراتب', m.salary], ['استلمت', m.in], ['حوّلت', m.out], ['دخل آخر', m.income], ['مصاريف', m.expense], ['المتبقي', m.remaining]];
@@ -47,7 +47,7 @@
     }
     summary.push(['مجموع اللي عليّ', totals.iOwe], ['مجموع اللي إلي', totals.owedToMe]);
     L.usedCurrencies(state).slice(1).forEach(function (cur) {
-      var t = L.totals(state, cur);
+      var t = L.allTotals(state, cur);
       summary.push(['اللي عليّ (' + L.CURRENCIES[cur] + ')', t.iOwe], ['اللي إلي (' + L.CURRENCIES[cur] + ')', t.owedToMe]);
     });
     return {
@@ -55,10 +55,11 @@
       lists: listRows(state, month),
       title: 'Wallet — ' + (month ? 'شهر \u2066' + month + '\u2069' : 'كل الحركات'),
       summary: summary,
-      people: [].concat.apply([], L.personBalances(state).map(function (p) {
-        return L.currenciesOf(p).map(function (pair) {
-          var b = pair[1].balance;
-          return { person: p.person, label: (b > 0 ? 'عليّ له' : b < 0 ? 'إلي عنده' : 'مسدد') + curSuffix(pair[0]), amount: Math.abs(b) };
+      // رصيد واحد لكل شخص: ديونه العامة ومشاريعه معاً
+      people: [].concat.apply([], L.people(state).map(function (p) {
+        return Object.keys(L.CURRENCIES).filter(function (cur) { return p.net[cur] !== undefined; }).map(function (cur) {
+          var b = p.net[cur];
+          return { person: p.person, label: (b > 0 ? 'عليّ له' : b < 0 ? 'إلي عنده' : 'مسدد') + curSuffix(cur), amount: Math.abs(b) };
         });
       })),
       moves: L.movesList(state, month).reverse().map(function (m) {
@@ -219,13 +220,26 @@
     if (!project) return null;
     var members = (state.members || []).filter(function (m) { return m.proj === id; });
     var records = new Map(members.map(function (m) { return [m.id, L.memberRecords(state, m.id)]; }));
-    var moves = (state.moves || []).filter(function (m) { return m.cat === id || m.proj === id; })
+    var moves = (state.moves || []).filter(function (m) { return L.moveList(state, m) === id; })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    // من له أجر أو دفعنا له: ما قبضناه منه ليس دفعة من الزبون
+    // العامل: له أجر، أو دفعنا له ما لا يقل عما قبضناه منه. بالاسم في المشروع كله، لا بالعضوية الواحدة
+    var people = new Map();
+    members.forEach(function (m) {
+      var key = L.nameKey(m.name), x = people.get(key) || { wage: false, paid: {}, got: {} };
+      records.get(m.id).forEach(function (r) {
+        if (r.type === 'theirs') x.wage = true;
+        else if (r.type === 'paid' || r.type === 'got') x[r.type][r.cur] = (x[r.type][r.cur] || 0) + r.amount;
+      });
+      people.set(key, x);
+    });
+    var nameOf = new Map(members.map(function (m) { return [m.id, L.nameKey(m.name)]; }));
     var worker = function (mem) {
-      return (records.get(mem) || []).some(function (r) { return r.type === 'theirs' || r.type === 'paid'; });
+      var x = people.get(nameOf.get(mem));
+      return !!x && (x.wage || Object.keys(x.paid).some(function (c) { return x.paid[c] >= (x.got[c] || 0); }));
     };
-    if (!o.full) moves = moves.filter(function (m) { return m.kind === 'income' && !worker(m.mem); });
+    // ما أعدناه للزبون يظهر سطراً بالسالب
+    var client = function (mem) { var x = people.get(nameOf.get(mem)); return !!x && !worker(mem) && Object.keys(x.got).length > 0; };
+    if (!o.full) moves = moves.filter(function (m) { return m.kind === 'income' ? !worker(m.mem) : client(m.mem); });
     var money = function (f) { return L.formatAmount(f); };
     var out = { kind: 'project', full: !!o.full, project: project.name, asOf: o.asOf || '',
       title: o.full ? 'فاتورة المشروع الكاملة' : 'فاتورة — دفعات مستلمة', sections: [], due: [] };
@@ -234,9 +248,12 @@
     var used = Object.keys(L.CURRENCIES).filter(function (cur) { return ofCur(cur).length; });
     if (!o.full) {
       used.forEach(function (cur) {
-        var list = ofCur(cur), sum = money(total(list, 'income'));
+        var list = ofCur(cur), net = total(list, 'income') - total(list, 'expense');
+        var sum = (net < 0 ? '\u200E-' : '') + money(Math.abs(net));
         out.sections.push({ title: 'الدفعات بال' + L.CURRENCIES[cur], cols: 'client', dated: true,
-          header: ['التاريخ', 'البيان', 'المبلغ'], rows: list.map(function (m) { return [m.date, 'دفعة مستلمة', money(m.amount)]; }),
+          header: ['التاريخ', 'البيان', 'المبلغ'], rows: list.map(function (m) {
+            return m.kind === 'income' ? [m.date, 'دفعة مستلمة', money(m.amount)] : [m.date, 'مبلغ أُعيد لك', '\u200E-' + money(m.amount)];
+          }),
           total: ['', 'المجموع', sum] });
         out.due.push('مجموع المقبوض منك: ' + sum + ' ' + L.CURRENCIES[cur]);
       });
@@ -251,21 +268,24 @@
       var section = (state.sections || []).filter(function (x) { return x.id === m.sec; })[0];
       return [m.id, m.name + (section ? ' (' + section.name + ')' : '')];
     }));
-    var stats = members.map(function (m) { return { name: names.get(m.id), cur: L.memberStats(state, m.id).cur }; });
+    var stats = members.map(function (m) { return { id: m.id, name: names.get(m.id), cur: L.memberStats(state, m.id).cur }; });
     Object.keys(L.CURRENCIES).forEach(function (cur) {
       var rows = [], agreed = 0, paid = 0, owe = 0, claim = 0;
       stats.forEach(function (m) {
         var t = m.cur[cur];
         if (!t) return;
         // من سجله قبض فقط (كالزبون): «المتفق» ما لنا عنده و«المدفوع» ما قبضناه
-        var income = !t.theirs && !t.paid;
+        var income = !t.theirs && (!t.paid || client(m.id));
         // وما قبضناه منه زيادة على المتفق ليس أجراً باقياً له
         var balance = income ? Math.min(t.balance, 0) : t.balance;
         if (!income) { agreed += t.theirs; paid += t.paid; }
         if (balance > 0) owe += balance;
         else claim -= balance;
-        rows.push([m.name + (income ? ' — قبض' : ''), money(income ? t.mine : t.theirs), money(income ? t.got : t.paid),
+        var got = t.got - t.paid;
+        rows.push([m.name + (income ? ' — قبض' : ''), money(income ? t.mine : t.theirs), (income && got < 0 ? '\u200E-' : '') + money(Math.abs(income ? got : t.paid)),
           !balance ? (income ? '—' : 'مسدد') : (balance > 0 ? 'له ' : 'لنا ') + money(Math.abs(balance))]);
+        // ما لنا عليه وما قبضناه منه يدخلان في «الباقي»، فيظهران بسطر
+        if (!income && (t.mine || t.got)) rows.push(['↳ لنا عليه / قبضنا منه', money(t.mine), money(t.got), '']);
       });
       if (!rows.length) return;
       out.sections.push({ title: 'الأعضاء بال' + L.CURRENCIES[cur], cols: 'members',
@@ -543,6 +563,20 @@
       row([[e.date, W - M, 180, true], [e.type, 980, 110], [e.person, 850, 280], [money(e.amount), 550, 200, true], [e.note, 330, 270]]);
     });
     if (!r.entries.length) row([['لا توجد حركات.', W - M, 600]]);
+    if (r.moves && r.moves.length) {
+      row([['المصاريف والدخل', W - M, 600]], 'head');
+      row([['التاريخ', W - M, 180], ['النوع', 980, 110], ['الفئة', 850, 280], ['المبلغ', 550, 200], ['ملاحظة', 330, 270]], 'bold');
+      r.moves.forEach(function (m) {
+        row([[m.date, W - M, 180, true], [m.type, 980, 110], [m.cat, 850, 280], [money(m.amount), 550, 200, true], [m.note, 330, 270]]);
+      });
+    }
+    if (r.lists && r.lists.length) {
+      row([['المشاريع', W - M, 600]], 'head');
+      row([['التاريخ', W - M, 180], ['النوع', 980, 150], ['المشروع — الشخص', 810, 440], ['المبلغ', 350, 200]], 'bold');
+      r.lists.forEach(function (x) {
+        row([[x.date, W - M, 180, true], [x.type, 980, 150], [[x.list, x.section, x.person, x.note].filter(Boolean).join(' — '), 810, 440], [money(x.amount), 350, 200, true]]);
+      });
+    }
     return foot();
   }
 

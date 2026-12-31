@@ -15,6 +15,8 @@
   var APPS = ['wa', 'wab']; // واتساب، واتساب الأعمال
   var FORMATS = ['pdf', 'png', 'txt']; // صيغة الكشف المفضلة
   var MAX_SECTIONS = 500, MAX_MEMBERS = 3000, MAX_DUES = 50000;
+  // الدمج يجمع قائمتين، فالقراءة تقبل أكثر من حد الإضافة حتى لا تُرفض نسخة مدمجة
+  var LOAD = 10;
   // الدينار لا يُخزَّن في الحركة (غيابه = دينار)، فتبقى البيانات القديمة كما هي
   var CURRENCIES = { JOD: 'دينار', USD: 'دولار', SAR: 'ريال' };
   var OTHER = ['USD', 'SAR'];
@@ -423,7 +425,7 @@
   }
 
   function isContacts(o) {
-    return isObject(o) && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
+    return isObject(o) && Object.keys(o).length <= MAX_CONTACTS * LOAD && Object.keys(o).every(function (k) {
       var c = o[k];
       var keys = ['name', 'phone', 'app'];
       ['sms', 'fmt'].forEach(function (k) { if (isObject(c) && has(c, k)) keys.push(k); });
@@ -500,7 +502,7 @@
     return success(withGroups(state, map));
   }
   function isGroups(o) {
-    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_GROUPS && Object.keys(o).every(function (k) {
+    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_GROUPS * LOAD && Object.keys(o).every(function (k) {
       return typeof o[k] === 'string' && !!o[k] && groupName(o[k]) === o[k] && nameKey(o[k]) === k;
     });
   }
@@ -533,7 +535,7 @@
     return cap && Math.abs(balance) > cap && (balance > 0) === (type === 'in') ? { cap: cap, balance: balance } : null;
   }
   function isAccounts(o) {
-    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_CONTACTS && Object.keys(o).every(function (k) {
+    return isObject(o) && Object.keys(o).length > 0 && Object.keys(o).length <= MAX_CONTACTS * LOAD && Object.keys(o).every(function (k) {
       var a = o[k], keys = ['name'];
       ['group', 'capIn', 'capOut'].forEach(function (f) { if (isObject(a) && has(a, f)) keys.push(f); });
       return keys.length > 1 && hasExactKeys(a, keys) && typeof a.name === 'string' && a.name.length <= MAX_PERSON && k !== '' && nameKey(a.name) === k &&
@@ -706,9 +708,9 @@
     if ([1, 2, 3, 4, 5, 6, 7].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
-    if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
-    if (has(d, 'members') && !isRecords(d.members, MAX_MEMBERS, buildMember, checkMember)) return bad('بيانات أشخاص القوائم غير صحيحة');
-    if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
+    if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS * LOAD, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
+    if (has(d, 'members') && !isRecords(d.members, MAX_MEMBERS * LOAD, buildMember, checkMember)) return bad('بيانات أشخاص القوائم غير صحيحة');
+    if (has(d, 'dues') && !isRecords(d.dues, MAX_DUES * LOAD, buildDue, checkDue)) return bad('بيانات المستحقات غير صحيحة');
     if (has(d, 'contacts') && !isContacts(d.contacts)) return bad('بيانات جهات الاتصال غير صحيحة');
     if (has(d, 'accounts') && !isAccounts(d.accounts)) return bad('بيانات الحسابات غير صحيحة');
     if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
@@ -799,7 +801,7 @@
 
   function isRecurring(list) {
     var ids = new Set();
-    return Array.isArray(list) && list.length > 0 && list.length <= MAX_RECURRING && list.every(function (r) {
+    return Array.isArray(list) && list.length > 0 && list.length <= MAX_RECURRING * LOAD && list.every(function (r) {
       var keys = ['id', 'type', 'person', 'amount', 'freq', 'start', 'next', 'note'];
       if (isObject(r) && has(r, 'cur')) keys.push('cur');
       if (!hasExactKeys(r, keys) || (has(r, 'cur') && OTHER.indexOf(r.cur) === -1) || typeof r.id !== 'string' ||
@@ -977,7 +979,7 @@
   }
   // حركات المشروع: المربوطة به، والقديمة التي فئتها المشروع نفسه
   function projectMoves(state, id) {
-    return movesList(state).filter(function (m) { return m.cat === id || m.proj === id; });
+    return movesList(state).filter(function (m) { return moveList(state, m) === id; });
   }
   // الدينار فقط. الربح المتوقع = العقد − الأكبر من (الميزانية، المصروف)
   function projectStats(state, id) {
@@ -1422,6 +1424,11 @@
     }, { iOwe: 0, owedToMe: 0 });
   }
 
+  function allTotals(state, cur) {
+    var a = totals(state, cur), b = listTotals(state, cur);
+    return { iOwe: a.iOwe + b.iOwe, owedToMe: a.owedToMe + b.owedToMe };
+  }
+
   // صفوف كشف الشخص من القوائم، الأقدم أولاً. proj: قائمة واحدة؛ general: مع الديون العامة
   function personRows(state, key, opts) {
     var o = opts || {}, rows = [];
@@ -1720,7 +1727,7 @@
 
   function isCats(list) {
     var ids = new Set();
-    return Array.isArray(list) && list.length > 0 && list.length <= MAX_CATS && list.every(function (c) {
+    return Array.isArray(list) && list.length > 0 && list.length <= MAX_CATS * LOAD && list.every(function (c) {
       var keys = ['id', 'name', 'group'];
       if (isObject(c) && has(c, 'budget')) keys.push('budget');
       if (isObject(c) && has(c, 'contract')) keys.push('contract');
@@ -1803,6 +1810,7 @@
     checkPerson: checkPerson,
     personRows: personRows,
     listTotals: listTotals,
+    allTotals: allTotals,
     cut: cut,
     GROUPS: GROUPS,
     KINDS: KINDS,

@@ -109,6 +109,16 @@ window.Lists = function (c) {
       $(x[0]).replaceChildren(num(x[1]));
     });
     $('grp-claim-row').hidden = !roll.claim;
+    // ديون العملات الأخرى تظهر مع رقمها، لا «0.000» وحده
+    Object.keys(roll.foreign).forEach(function (cur) {
+      [['grp-owe', roll.foreign[cur].owe], ['grp-claim', roll.foreign[cur].claim]].forEach(function (x) {
+        if (!x[1]) return;
+        var line = el('small', 'fx');
+        line.append(c.num(x[1]), ' ' + L.CURRENCIES[cur]);
+        $(x[0]).append(line);
+        if (x[0] === 'grp-claim') $('grp-claim-row').hidden = false;
+      });
+    });
     var foreign = Object.keys(roll.foreignCost).length || Object.keys(roll.foreign).length;
     // الأرصدة بالدينار ظاهرة أعلاه، فلا تتكرر هنا
     $('grp-cost').replaceChildren(roll.cost || foreign ? totalsLine({ cost: roll.cost, foreignCost: roll.foreignCost, owe: 0, claim: 0, foreign: roll.foreign }) : '');

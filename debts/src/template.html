@@ -31,7 +31,7 @@
   </div>
   <nav id="tabs" aria-label="التنقل السريع">
     <button type="button" data-tab="people" aria-current="page">الأشخاص</button>
-    <button type="button" data-tab="projects">المجموعات</button>
+    <button type="button" data-tab="projects">المشاريع</button>
     <button type="button" data-tab="home">حسابي</button>
   </nav>
 </header>
@@ -41,7 +41,7 @@
   <button type="button" id="menu-eye"><span>إخفاء المبالغ</span></button>
   <hr>
   <button type="button" data-go="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="mt">حسابي</span></button>
-  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المجموعات</span></button>
+  <button type="button" data-go="projects"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="mt">المشاريع</span></button>
   <button type="button" data-go="people"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="mt">الناس والديون</span></button>
   <button type="button" data-go="library"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="mt">المكتبة</span></button>
   <hr>
@@ -102,7 +102,7 @@
       <div class="stat"><span class="dot-ic in"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span><div><span>دخل الشهر</span><strong id="w-income"></strong></div></div>
       <div class="stat"><span class="dot-ic out"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></span><div><span>مصروف الشهر</span><strong id="w-expense"></strong></div></div>
     </div>
-    <div class="mini">
+    <div class="mini" hidden>
       <div class="tap" id="salary-card" role="button" tabindex="0"><span>الراتب ✎</span><strong id="sum-salary">0.000</strong></div>
       <div><span>استلمت</span><strong id="sum-in">0.000</strong></div>
       <div><span>حوّلت</span><strong id="sum-out">0.000</strong></div>
@@ -169,14 +169,14 @@
   <section class="page" data-view="projects" hidden>
     <div class="head"><h2>المشاريع</h2></div>
     <details id="proj-new" class="card">
-      <summary><span class="sic"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span>مجموعة جديدة</summary>
+      <summary><span class="sic"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span>مشروع جديد</summary>
       <form id="proj-form" novalidate>
         <label>اسم المشروع <input type="text" id="p-name" maxlength="100" autocomplete="off" placeholder="مثال: البيت، سفرة العقبة، عرس أحمد"></label>
         <details class="extra"><summary>خيارات إضافية</summary>
           <label>المبلغ المتوقع قبضه (اختياري) <input type="text" id="p-contract" inputmode="decimal" maxlength="20" autocomplete="off"></label>
           <label>ميزانية المصروف (اختياري) <input type="text" id="p-budget" inputmode="decimal" maxlength="20" autocomplete="off"></label>
         </details>
-        <button type="submit" class="btn wide-block">إنشاء المجموعة</button>
+        <button type="submit" class="btn wide-block">إنشاء المشروع</button>
         <p id="p-msg" class="msg" role="status"></p>
       </form>
     </details>
@@ -239,7 +239,7 @@
     </div>
     <div id="proj-contract" class="card" hidden>
       <div class="line"><span>المتوقع قبضه</span><strong id="proj-value"></strong></div>
-      <div class="line"><span>الفرق المتوقع</span><strong id="proj-expected"></strong></div>
+      <div class="line"><span>ربحك المتوقع</span><strong id="proj-expected"></strong></div>
       <p class="hint">المتوقع قبضه − الأكبر من (الميزانية، الكلفة)</p>
     </div>
     <p id="cat-foreign" class="hint"></p>

@@ -1644,3 +1644,52 @@ body[data-screen=home] #tab-add{display:none}
 .agree-sum{display:flex;flex-wrap:wrap;row-gap:var(--s1)}
 .agree-sum>div{flex:1 0 auto;min-width:30%;padding-inline:var(--s1)}
 .agree-sum bdi{white-space:nowrap}
+
+/* ---------- توحيد الشكل ---------- */
+:root:not([data-theme=dark]){--mut:#5b6b74}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--mut:#8696a0}}
+:root{--r-card:12px;accent-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+.amount input:focus-visible{outline:none}
+#page-title,#chat-name{font-size:16px;line-height:1.5}
+#chat-sub{white-space:normal;line-height:1.35}
+[data-view=home] h2,section.card h2{font-size:var(--fs-m);font-weight:700}
+[data-view=home] .card,.sumcard,.stat,.rcard{border-radius:var(--r-card)}
+body[data-head=sub] section.card:is([data-view=money],[data-view=salary],[data-view=recurring],[data-view=form],[data-view=export],[data-view=bank],[data-view=sync],[data-view=custom]){margin:0 -12px;padding:var(--s4);border:0;border-radius:0;box-shadow:none}
+[data-view=export] .row .btn{flex:1}
+/* الأسماء الطويلة لا تُقص ما دام في السطر متسع */
+:is(#people,#proj-list) .side-col{flex:0 0 auto;max-width:42%}
+#people .side-col .bal:not(.zero-t){display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-end}
+#people .side-col .bal .w{flex:none}
+.side-col .bal .w,#w-people .bal .w,#people .bal .w,.mem .bals .w{font-size:11px}
+/* المصروف أحمر والدخل أخضر، كما في القوائم */
+#move-dialog[data-kind=expense] #mv-save,#m-expense{background:var(--take);border-color:var(--take)}
+#move-dialog[data-kind=income] #mv-save,#m-income{background:var(--give);border-color:var(--give)}
+#m-expense,#m-income{color:#fff}
+.book-add{left:auto;right:16px;border-radius:18px;background:var(--fab)}
+#f-amount::placeholder{font-size:16px;font-weight:400}
+/* النوافذ: النماذج من الأسفل، والتأكيد في الوسط */
+:is(#cat-dialog,#group-dialog,#opts-dialog,#agree-dialog,#contacts-dialog,#send-dialog,#inv-dialog,#sug-dialog,#wa-dialog,#pick-dialog){width:100%;max-width:640px;margin:auto auto 0;border-radius:20px 20px 0 0;border:0;padding:var(--s4) var(--s4) calc(14px + env(safe-area-inset-bottom));max-height:calc(100% - 40px)}
+:is(#update-dialog,#ask-dialog,#pass-dialog,#link-dialog,#pm-dialog){width:min(340px,calc(100% - 48px));border:0}
+dialog h2{margin:0 0 var(--s3);text-align:start}
+.dlg-actions,#group-form>.row,#opts-form>.row,#pass-form>.row{display:flex;gap:var(--s2);margin-top:var(--s2)}
+.dlg-actions>*,#group-form>.row>*,#opts-form>.row>*,#pass-form>.row>*{flex:1;min-height:var(--h);border-radius:var(--r-pill)}
+.dlg-actions>.link,#group-form>.row>.link,#opts-form>.row>.link,#pass-form>.row>.ghost{background:var(--fill);color:var(--acc);border:0}
+:is(#group-form,#opts-form,#pass-form)>.row>[type=submit]{order:2}
+.empty{font-size:var(--fs-s);line-height:1.7;padding:var(--s5) var(--s4);margin:0}
+[data-view=home] .empty{padding:var(--s3)}
+/* أرقام العملات الأخرى تحت رقم الدينار */
+small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
+/* رصيد الشخص رقم واحد أعلى صفه؛ أجزاؤه في روابط المشاريع */
+#people .person-row .net{display:none}
+#people .split .bals,#people .split .bal,#people .split .w{display:inline}
+#people-bar{min-width:0;max-width:calc(100% - 72px);box-sizing:border-box}
+#people-bar .line{overflow-wrap:anywhere}
+/* المصاريف: التعديل والحذف في سطر الحركة نفسه */
+#m-list .move{flex-wrap:nowrap;gap:8px}
+#m-list .move .info{flex:1 1 0;min-width:0}
+#m-list .move .acts{display:flex;flex:none;gap:0;margin:0 0 0 -8px}
+#m-list .move .acts button{display:flex;align-items:center;justify-content:center;width:36px;min-width:36px;min-height:44px;padding:0;border:0;background:none;color:var(--mut);font-size:0}
+#m-list .move .acts button::after{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:var(--ic-edit) center/contain no-repeat;mask:var(--ic-edit) center/contain no-repeat}
+#m-list .move .acts button.del::after{-webkit-mask-image:var(--ic-del);mask-image:var(--ic-del)}

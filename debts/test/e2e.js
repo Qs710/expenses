@@ -335,7 +335,7 @@ test('groups: filter, row plus, totals bar, ceiling warning, edit and delete', a
   await page.getByRole('checkbox', { name: 'سناء' }).check();
   await page.click('#group-form button[type=submit]');
   assert.strictEqual(await page.locator('#people .person-row:visible').count(), 1);
-  assert.match(await page.textContent('#people-bar'), /لك: 50\.000/);
+  assert.match(await page.textContent('#people-bar'), /لي: 50\.000/);
   await page.click('#people [data-person="سناء"]');
   await page.click('#acc-more summary');
   await page.click('#acc-opts');
@@ -2303,6 +2303,42 @@ test('agreement ux: list previews stay whole, no stray totals bar, and the add b
   }
   await tab(page, 'home');
   assert.strictEqual(await page.locator('#tab-add').isVisible(), false);
+});
+
+test('invoice: a number changed elsewhere is shown before anything is sent', async (page) => {
+  await android(page, {});
+  await load(page, sampleState({
+    cats: [{ id: 'p1', name: 'البيت', group: 'project', phone: '962791111111', app: 'wa' }],
+    moves: [{ id: 'm1', kind: 'income', amount: 900000, date: `${MONTH}-03`, note: '', cat: 'p1' }],
+    version: 7,
+  }));
+  await tab(page, 'projects');
+  await page.locator('#proj-list .proj').filter({ hasText: 'البيت' }).click();
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  await page.evaluate((k) => {
+    const s = JSON.parse(localStorage.getItem(k));
+    s.cats[0].phone = '962792222222';
+    localStorage.setItem(k, JSON.stringify(s));
+  }, KEY);
+  await page.click('#inv-form button[value=png]');
+  assert.deepStrictEqual(await sent(page), []);
+  assert.match(await text(page, '#inv-to'), /962792222222/);
+  assert.match(await text(page, '#inv-msg'), /تغيّر الرقم/);
+});
+
+test('foreign project debts are shown, not zero', async (page) => {
+  await load(page, sampleState({
+    cats: [{ id: 'p1', name: 'البيت', group: 'project' }],
+    members: [{ id: 'n', name: 'نجار', proj: 'p1' }],
+    dues: [{ id: 'd1', mem: 'n', kind: 'expense', amount: 1000000, cur: 'USD', date: `${MONTH}-02`, note: '' }],
+    version: 5,
+  }));
+  assert.match(await text(page, '#home-iowe'), /1,000\.000 دولار/);
+  await tab(page, 'projects');
+  assert.match(await text(page, '#proj-list'), /1,000\.000 دولار/);
+  await page.locator('#proj-list .proj').filter({ hasText: 'البيت' }).click();
+  assert.match(await text(page, '#grp-owe'), /1,000\.000 دولار/);
 });
 
 test('invoice: a project keeps its own number; «للزبون» by default leaks nothing, «كاملة» is asked for', async (page) => {

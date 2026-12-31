@@ -262,6 +262,21 @@
     return box;
   }
 
+  // رصيد واحد للشخص: ديونه العامة ومشاريعه معاً
+  function netBalances(net) {
+    var box = el('span', 'bals'), keys = Object.keys(L.CURRENCIES).filter(function (k) { return net[k]; });
+    if (!keys.length) box.append(balanceNode(0));
+    keys.forEach(function (k) { box.append(balanceNode(net[k], k)); });
+    return box;
+  }
+  function linkedOf(key) {
+    return L.people(state).filter(function (x) { return x.key === key && x.members.length; })[0];
+  }
+  function totalBalances(p) {
+    var linked = linkedOf(p.key);
+    return linked ? netBalances(linked.net) : balancesNode(p);
+  }
+
   function balanceNode(balance, cur) {
     var cls = balance > 0 ? 'owe-t' : balance < 0 ? 'owed-t' : 'zero-t';
     var span = el('span', 'bal ' + cls);
@@ -303,7 +318,10 @@
     split.hidden = !(lt.iOwe || lt.owedToMe);
     var part = function (name, x) {
       var line = el('span', '', name + ': ');
-      line.append('لي ', num(x.owedToMe), ' · عليّ ', num(x.iOwe));
+      if (x.owedToMe) line.append('لي ', num(x.owedToMe));
+      if (x.owedToMe && x.iOwe) line.append(' · ');
+      if (x.iOwe) line.append('عليّ ', num(x.iOwe));
+      line.hidden = !(x.owedToMe || x.iOwe);
       return line;
     };
     split.replaceChildren(part('ديون عامة', t), part('المشاريع', lt));
@@ -319,6 +337,15 @@
     else hint.replaceChildren(state.moves ? 'الراتب + الدخل + المستلم − المصاريف − المحوَّل' : 'الراتب + المستلم − المحوَّل، ' + (month === now.slice(0, 7) ? 'لهذا الشهر' : 'لشهر ' + monthName(month)));
     Object.keys(values).forEach(function (id) {
       $(id).replaceChildren(num(values[id]));
+    });
+    Object.keys(L.CURRENCIES).slice(1).forEach(function (cur) {
+      var x = L.allTotals(state, cur);
+      [['home-owed', x.owedToMe], ['home-iowe', x.iOwe]].forEach(function (pair) {
+        if (!pair[1]) return;
+        var line = el('small', 'fx');
+        line.append(num(pair[1]), ' ' + L.CURRENCIES[cur]);
+        $(pair[0]).append(line);
+      });
     });
     $('sum-remaining').classList.toggle('neg', main < 0);
     var current = now.slice(0, 7) === month;
@@ -392,7 +419,7 @@
       var badge = el('span', 'badge', String(p.count));
       badge.setAttribute('aria-hidden', 'true');
       var info = el('span', 'side-col');
-      info.append(el('small', 'when', lastEntry[p.key] ? listDay(last[p.key]) : ''), balancesNode(p));
+      info.append(el('small', 'when', lastEntry[p.key] ? listDay(last[p.key]) : ''), totalBalances(p));
       row.append(who, badge, info);
       row.addEventListener('click', function () { openAccount(p.key); });
       var contact = L.contactFor(state, p.person);
@@ -430,7 +457,9 @@
       if (linked) {
         var net = netNode(linked);
         wrap.dataset.side = sidesOf(linked.net);
-        wrap.append(el('small', 'split', 'ديون عامة أعلاه، ومشاريعه:'), lists.memberLinks(linked), net);
+        var split = el('small', 'split', 'ديون عامة: ');
+        split.append(balancesNode(p), ' · ومن مشاريعه:');
+        wrap.append(split, lists.memberLinks(linked), net);
       }
       box.append(wrap);
       var opt = el('option');
@@ -449,12 +478,12 @@
       var w = el('span', 'who');
       w.append(el('bdi', 'name', p.person), lastNode(lastEntry[p.key]));
       var side = el('span', 'side-col');
-      side.append(el('small', 'when', dayLabel(last[p.key])), balancesNode(p));
+      side.append(el('small', 'when', dayLabel(last[p.key])), totalBalances(p));
       mini.append(w, side);
       mini.addEventListener('click', function () { openAccount(p.key); });
       short.append(mini);
     });
-    if (!list.length) short.append(el('p', 'empty', 'لا يوجد أشخاص بعد. اضغط + لتسجّل أول مبلغ.'));
+    if (!list.length && !listOnly.length) short.append(el('p', 'empty', 'لا يوجد أشخاص بعد. اضغط + لتسجّل أول مبلغ.'));
     listOnly.sort(function (a, b) { return a.person.localeCompare(b.person, 'ar'); }).forEach(function (p) {
       var row = el('button', 'person');
       row.type = 'button';
@@ -474,6 +503,16 @@
       var opt = el('option');
       opt.value = p.person;
       options.append(opt);
+      var mini = el('button', 'person');
+      mini.type = 'button';
+      setAvatar(mini, p.person);
+      var w = el('span', 'who');
+      w.append(el('bdi', 'name', p.person), el('span', 'last', 'في المشاريع'));
+      var side = el('span', 'side-col');
+      side.append(netBalances(p.net));
+      mini.append(w, side);
+      mini.addEventListener('click', function () { lists.openMember(p.members[0].id); });
+      short.append(mini);
     });
     var foot = $('acc-totals');
     foot.replaceChildren();
@@ -484,8 +523,8 @@
       if (L.usedCurrencies(state).indexOf(cur) === -1 && !inList) return;
       var t = { iOwe: general.iOwe + lt.iOwe, owedToMe: general.owedToMe + lt.owedToMe };
       var line = el('span', '');
-      line.append(el('span', 'owe-t', 'عليك: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
-      if (inList) line.append(' (منها المشاريع: عليك ', num(lt.iOwe), '، لك ', num(lt.owedToMe), ')');
+      line.append(el('span', 'owe-t', 'عليّ: '), num(t.iOwe, 'owe-t'), ' · ', el('span', 'owed-t', 'لي: '), num(t.owedToMe, 'owed-t'), ' ' + L.CURRENCIES[cur]);
+      if (inList) line.append(' (منها المشاريع: عليّ ', num(lt.iOwe), '، لي ', num(lt.owedToMe), ')');
       foot.append(line);
     });
     foot.hidden = !foot.childElementCount;
@@ -521,7 +560,7 @@
   /* ---------- المكتبة: كل دفتر كتاب على رف ---------- */
   var PER_SHELF = 3, MIN_SHELVES = 4;
   function renderLibrary() {
-    var people = L.personBalances(state);
+    var people = L.people(state);
     var books = L.groupNames(state).map(function (name) { return { key: L.nameKey(name), name: name, edit: true }; });
     var rest = { key: '-', name: books.length ? 'بلا دفتر' : 'دفتر الديون' };
     var members = function (book) {
@@ -533,9 +572,7 @@
     if (members(rest).length) books.push(rest);
     var nodes = books.map(function (book) {
       var list = members(book), net = 0, hue = 0;
-      list.forEach(function (p) {
-        L.currenciesOf(p).forEach(function (x) { if (x[0] === 'JOD') net += x[1].balance; });
-      });
+      list.forEach(function (p) { net += p.net.JOD || 0; });
       Array.from(book.key).forEach(function (ch) { hue = (hue * 31 + ch.charCodeAt(0)) % 6; });
       var wrap = el('div', 'book');
       var open = el('button', 'cover c' + (book.key === '-' ? 'x' : hue));
@@ -719,7 +756,7 @@
     var bar = $('people-bar');
     bar.replaceChildren.apply(bar, Object.keys(sums).map(function (cur) {
       var line = el('span', 'line');
-      line.append(el('span', 'owe-t', 'عليك: '), num(sums[cur].owe, 'owe-t'), ' · ', el('span', 'owed-t', 'لك: '), num(sums[cur].owed, 'owed-t'), ' ' + L.CURRENCIES[cur]);
+      line.append(el('span', 'owe-t', 'عليّ: '), num(sums[cur].owe, 'owe-t'), ' · ', el('span', 'owed-t', 'لي: '), num(sums[cur].owed, 'owed-t'), ' ' + L.CURRENCIES[cur]);
       return line;
     }));
     // عند عرض الكل البطاقات تحت القائمة تكفي؛ الشريط للمجموع المفلتر فقط
@@ -740,7 +777,7 @@
     var face = el('span', 'face', Array.from(p.person)[0]);
     face.classList.add(avatarClass(p.person));
     face.setAttribute('aria-hidden', 'true');
-    $('person-summary').replaceChildren(face, el('bdi', 'name', p.person), balancesNode(p), totalsLine);
+    $('person-summary').replaceChildren(face, el('bdi', 'name', p.person), totalBalances(p), totalsLine);
     renderAfterSend(p);
     var account = L.accountFor(state, p.person);
     if (account) {
@@ -750,7 +787,7 @@
       if (account.capIn) about.append('· سقف له ', num(account.capIn));
       $('person-summary').append(about);
     }
-    var linked = L.people(state).filter(function (x) { return x.key === p.key && x.members.length; })[0];
+    var linked = linkedOf(p.key);
     if (linked) $('person-summary').append(lists.memberLinks(linked), netNode(linked));
     renderAccActions(p);
     return p;
@@ -1482,8 +1519,9 @@
   function renderStats() {
     var box = $('stats');
     box.replaceChildren();
-    if (!state.entries.length) return;
-    var t = L.totals(state), sum = t.owedToMe + t.iOwe;
+    var t0 = L.allTotals(state);
+    if (!state.entries.length && !t0.iOwe && !t0.owedToMe) return;
+    var t = L.allTotals(state), sum = t.owedToMe + t.iOwe;
     if (sum) {
       var part = Math.round(t.owedToMe / sum * 1000) / 10;
       var ring = svg('svg', { viewBox: '0 0 42 42', class: 'donut', role: 'img', 'aria-label': 'إلي عند الناس ' + part + ' بالمئة' });
@@ -2073,6 +2111,10 @@
         ([['sections', 'أقسام المشاريع'], ['members', 'أعضاء المشاريع'], ['dues', 'مستحقات المشاريع']].filter(function (k) {
           return state[k[0]] && !res.state[k[0]];
         }).map(function (k) { return 'تنبيه: ' + k[1] + ' (' + state[k[0]].length + ') غير موجودة في الملف وستُحذف. '; }).join('')) +
+        ([['accounts', 'إعدادات الحسابات (الدفاتر والسقوف)'], ['groups', 'قائمة الدفاتر'], ['salaries', 'رواتب الشهور'], ['salaryFrom', 'الراتب الثابت']].filter(function (k) {
+          var gone = res.state[k[0]] || {};
+          return Object.keys(state[k[0]] || {}).some(function (x) { return !Object.prototype.hasOwnProperty.call(gone, x); });
+        }).map(function (k) { return 'تنبيه: بعض ' + k[1] + ' غير موجودة في الملف وستُحذف. '; }).join('')) +
         (phones.length ? '\nتنبيه: أرقام واتساب ستتغير، تأكد منها:\n' + phones.join('\n') + '\n' : '') +
         (!syncConfig() ? '' : corrupt ? 'المزامنة مفعّلة: الحركات الموجودة بالسحابة سترجع وتندمج مع الملف. '
           : 'المزامنة مفعّلة، فالاستبدال سينتقل لكل أجهزتك. ') +
@@ -2507,7 +2549,7 @@
 
   /* ---------- الفاتورة ---------- */
   // لشخص الصفحة المفتوحة: حسابه العام وكل مشاريعه معاً، أو عضو المشروع وحده
-  var invFor = null, invPicked = null;
+  var invFor = null, invPicked = null, invShown = '';
   // projectId: من قائمة المشاريع دون فتح المشروع
   function openInvoice(projectId) {
     sync();
@@ -2550,6 +2592,7 @@
   }
   function invoiceTo(c) {
     $('inv-change').hidden = !invFor.project || !$('inv-number').hidden;
+    invShown = c ? c.phone : '';
     $('inv-to').hidden = !c;
     $('inv-to').querySelector('bdi').textContent = c ? '+' + c.phone : '';
   }
@@ -2577,7 +2620,14 @@
   function sendInvoice(fmt) {
     sync();
     if (!invFor || corrupt) { render(); return; }
-    if ((!$('inv-number').hidden || !invoiceContact()) && !linkForInvoice(invFor.name)) return;
+    var now = invoiceContact();
+    if ($('inv-number').hidden && now && now.phone !== invShown) {
+      invoiceTo(now);
+      $('inv-app').value = now.app;
+      waMsg('inv-msg', 'تغيّر الرقم المحفوظ. تأكد منه ثم أرسل من جديد.', true);
+      return;
+    }
+    if ((!$('inv-number').hidden || !now) && !linkForInvoice(invFor.name)) return;
     var full = fullInvoice(), notes = $('inv-notes').checked;
     var data = invFor.project ? X.projectInvoice(state, invFor.project, { asOf: today(), full: full, notes: full && notes })
       : X.invoice(state, invFor.key, { asOf: today(), notes: notes, proj: invFor.proj, general: !invFor.proj });
@@ -2816,6 +2866,7 @@
       // بدون نسخة محلية أو سحابية لا نعتبر أي شيء محذوفاً
       var base = saved && !replaced && remote && localRaw !== null ? saved.state : null;
       var merged = remote ? L.mergeStates(base, state, remote) : state;
+      if (remote && !L.deserialize(L.serialize(merged)).ok) throw new Error('تعذّر دمج النسختين، فلم يتغير شيء. احفظ نسخة احتياطية.');
       var push = !remote || !L.sameData(merged, remote)
         ? S.tag(L.serialize(merged)).then(function (h) {
           checkRoom(L.serialize(merged));
@@ -3144,7 +3195,7 @@
     var p = view === 'entries' && selectedPerson();
     if (p) {
       name = p.person;
-      sub = [balancesNode(p)];
+      sub = [totalBalances(p)];
       items.push(['خيارات الحساب', function () { reveal('acc-more'); }]);
     } else if (view === 'member') {
       name = text('mb-title');

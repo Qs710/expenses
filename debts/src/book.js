@@ -608,6 +608,7 @@ window.Book = function (c) {
       var person = personFor(x.name);
       if (person) sub.append(' · الدين: ' + c.masked(c.balanceText(person)));
       info.append(el('bdi', 'name', x.name), sub);
+      if (x.budget && x.flow !== 'income' && t.expense > x.budget) info.append(el('span', 'late', 'تجاوز الميزانية'));
       // في «الكل» لا نخفي مبلغاً من الاتجاه الآخر
       var kinds = catTab !== 'all' ? [catTab] : ['expense', 'income'].filter(function (k) { return t[k] || k === x.flow; });
       if (!kinds.length) kinds = ['expense'];
@@ -781,8 +782,17 @@ window.Book = function (c) {
       };
       if (roll.claim) sum('لي ', roll.claim, 'owed-t');
       if (roll.owe) sum('عليّ ', roll.owe, 'owe-t');
+      var other = false;
+      Object.keys(roll.foreign).forEach(function (cur) {
+        [['لي ', roll.foreign[cur].claim, 'owed-t'], ['عليّ ', roll.foreign[cur].owe, 'owe-t']].forEach(function (x) {
+          if (!x[1]) return;
+          sum(x[0], x[1], x[2]);
+          side.lastChild.append(' ' + L.CURRENCIES[cur]);
+          other = true;
+        });
+      });
       // بلا أرصدة أعضاء: الصافي النقدي
-      if (!roll.claim && !roll.owe) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : p.cash > 0 ? 'owed-t' : 'zero-t');
+      if (!roll.claim && !roll.owe && !other) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : p.cash > 0 ? 'owed-t' : 'zero-t');
       row.append(face, who, side);
       // زر الخيارات خارج الصف: لا يفتح المشروع
       var item = el('div', 'proj-item'), more = button('proj-more', '', 'خيارات ' + x.name, function () { openMenu(x.id); });
