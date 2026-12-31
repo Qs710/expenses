@@ -102,22 +102,16 @@ window.Lists = function (c) {
     var members = list('members').filter(function (x) { return x.proj === id; });
     box.replaceChildren();
     $('proj-count').textContent = members.length || '';
-    if (sections.length || members.length) {
-      var roll = L.listRoll(state, id);
-      var cards = el('div', 'two grp-totals');
-      [['لي', roll.claim, 'owed-t', 'claim'], ['عليّ', roll.owe, 'owe-t', 'owe']].forEach(function (x) {
-        var card = el('div', 'sumcard');
-        var value = el('strong', x[1] ? x[2] : 'zero-t');
-        value.dataset.total = x[3];
-        value.append(num(x[1]));
-        card.append(el('span', '', x[0]), value);
-        cards.append(card);
-      });
-      // الأرصدة في البطاقتين، فلا تتكرر هنا: الكلفة، والعملات الأخرى
-      var top = el('p', 'roll-top');
-      top.append(totalsLine({ cost: roll.cost, foreignCost: roll.foreignCost, owe: 0, claim: 0, foreign: roll.foreign }));
-      box.append(cards, top);
-    }
+    // «عليك للعمال» في البطاقة، و«باقي لك» والكلفة في التفاصيل
+    var roll = L.listRoll(state, id);
+    [['grp-owe', roll.owe, 'owe-t'], ['grp-claim', roll.claim, 'owed-t']].forEach(function (x) {
+      $(x[0]).className = x[1] ? x[2] : 'zero-t';
+      $(x[0]).replaceChildren(num(x[1]));
+    });
+    $('grp-claim-row').hidden = !roll.claim;
+    var foreign = Object.keys(roll.foreignCost).length || Object.keys(roll.foreign).length;
+    // الأرصدة بالدينار ظاهرة أعلاه، فلا تتكرر هنا
+    $('grp-cost').replaceChildren(roll.cost || foreign ? totalsLine({ cost: roll.cost, foreignCost: roll.foreignCost, owe: 0, claim: 0, foreign: roll.foreign }) : '');
     sections.forEach(function (s) {
       var r = L.sectionRoll(state, s.id);
       var card = button('proj sec', '', function () { openSection(s.id); });

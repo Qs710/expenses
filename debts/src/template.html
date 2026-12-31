@@ -224,11 +224,18 @@
     <p id="grp-names" class="grp-names" hidden></p>
     <p id="cat-type" class="hint"></p>
     <button type="button" id="cat-edit" class="btn ghost small" hidden>تعديل الفئة</button>
-    <h3 id="grp-cash-h" class="grp-h" hidden>صندوق المشروع</h3>
     <div class="trio card">
       <div><span id="cat-income-label">دخل</span><strong id="cat-income" class="owed-t"></strong></div>
       <div><span id="cat-expense-label">صرفت</span><strong id="cat-expense" class="owe-t"></strong></div>
-      <div><span id="cat-net-label">الصافي</span><strong id="cat-net"></strong></div>
+      <div id="cat-net-box"><span id="cat-net-label">الصافي</span><strong id="cat-net"></strong></div>
+      <div id="grp-owe-box" hidden><span>عليك للعمال</span><strong id="grp-owe" data-total="owe"></strong></div>
+    </div>
+    <details id="grp-more" open>
+    <summary id="grp-more-sum" hidden>تفاصيل المشروع<span id="grp-alarm" class="owe-t"></span></summary>
+    <div id="grp-lines" class="card" hidden>
+      <div id="grp-net" class="line"><span>الصافي النقدي</span></div>
+      <div id="grp-claim-row" class="line"><span>باقي لك عندهم</span><strong id="grp-claim" data-total="claim"></strong></div>
+      <p id="grp-cost" class="hint"></p>
     </div>
     <div id="proj-contract" class="card" hidden>
       <div class="line"><span>المتوقع قبضه</span><strong id="proj-value"></strong></div>
@@ -245,6 +252,7 @@
       <h3>المصروف حسب النوع</h3>
       <div id="proj-types"></div>
     </div>
+    </details>
     <div class="row cat-actions">
       <button type="button" id="cat-add-expense" class="btn wide">مصروف</button>
       <button type="button" id="cat-add-income" class="btn ghost wide">دخل</button>
@@ -254,7 +262,7 @@
       <div class="row list-add"><h3 class="grp-h">الأعضاء <span id="proj-count"></span></h3><button type="button" id="list-add-person" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>إضافة عضو</button><button type="button" id="list-add-section" class="btn ghost small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>قسم</button></div>
       <div id="proj-people"></div>
     </div>
-    <div class="card">
+    <div id="cat-moves-card" class="card">
       <h3>الحركات</h3>
       <div id="cat-moves"></div>
     </div>

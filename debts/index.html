@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WGGHGWQ37hRSOHQ1qqXPmFYfs3ECD8MHu/KFGlfQMN8=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-mboxDgnc2hoUeoU3bJoA7TQ/XPjzy1xUWjKfvZy4DyY=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-x6hx6UD1KdVh8R3nCWAy5pXJX5DJ0NvVJPoaPelHfqg=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-nhX/nIYrmFnFuGiC6/Iv3NcWokOoe01mxDM7HQ2wutM=' 'sha256-UNqJoa/+IALJn5avrlwwELifLNCSEMKGMH+LLbWtKMA='; style-src 'sha256-DEU0GkZ54WYqT/j86+8yjysIQUtRCiyDXj/6jXgne5Y='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WGGHGWQ37hRSOHQ1qqXPmFYfs3ECD8MHu/KFGlfQMN8=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-mboxDgnc2hoUeoU3bJoA7TQ/XPjzy1xUWjKfvZy4DyY=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-GBhcVIwDDtZ/dKkN2PlfpZvbaXFKe8/2wVcilU5ujYM=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-mcsXLohrXdFOkrYpqTLZpoHnmG2nRXxbbEPEF/5IsEA=' 'sha256-JeC+1RY658TozuLIKQve+FoSZ8n+IATDh8+Iz/93jC8='; style-src 'sha256-tw/LYHGkDg2GCEYAGBXy8i9HNnJDDvonDim8Almp3P4='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
@@ -859,9 +859,8 @@ section.group>#grp-face .i{width:38px;height:38px}
 section.group>#cat-title{order:2;text-align:center;margin-top:4px}
 section.group>#cat-title .cdot{display:none}
 section.group>.grp-names{order:3;margin:0;text-align:center;color:var(--mut);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-section.group>#list-people{order:4}
-section.group>.trio{order:5;margin-top:16px}
-.grp-totals{margin-top:10px}
+section.group>.trio{order:4;margin-top:16px}
+section.group>#list-people{order:5}
 .sumcard strong.owe-t{color:var(--red)}
 #list-people .list-add .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
 #list-people .list-add #list-add-section{flex:none}
@@ -1442,30 +1441,27 @@ body[data-screen=entries][data-account] section.card[data-view=entries]:not([hid
 body[data-head=chat][data-screen=cat]{background:var(--band)}
 body[data-head=chat] section.group>*{flex:none}
 body[data-head=chat] section.group .grp-h{margin:0;padding:0;border:0;font-size:13px;font-weight:700;color:var(--mut)}
-body[data-head=chat] section.group>#grp-cash-h{order:5;margin:8px -12px 0;padding:10px 16px 0;background:var(--card)}
-body[data-head=chat] section.group>.trio{order:5;margin:0 -12px;padding:6px 8px 10px;border:0;border-radius:0;box-shadow:none;background:var(--card);gap:0}
+body[data-head=chat] section.group>.trio{order:4;margin:0 -12px;padding:10px 8px;border:0;border-radius:0;box-shadow:none;background:var(--card);gap:0}
 body[data-head=chat] section.group>.trio>div+div{border-inline-start:1px solid var(--line)}
 body[data-head=chat] section.group>.trio span{font-size:12px}
 body[data-head=chat] section.group>.trio strong{font-size:clamp(13px,4.1vw,16px)}
-body[data-head=chat] section.group>.card{margin:8px -12px 0;padding:10px 16px;border:0;border-radius:0;box-shadow:none;background:var(--card)}
-body[data-head=chat] section.group>.trio.card{margin-top:0;padding:6px 8px 10px}
+body[data-head=chat] section.group>.card,body[data-head=chat] section.group>#grp-more{margin:8px -12px 0;padding:10px 16px;border:0;border-radius:0;box-shadow:none;background:var(--card)}
+body[data-head=chat] section.group>.trio.card{margin-top:0;padding:10px 8px}
+body[data-head=chat] section.group>#grp-more{padding-block:0}
+#grp-more-sum{min-height:52px;line-height:52px;font-weight:700;cursor:pointer}
+section.group #grp-more>.card{margin:0;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+section.group #grp-more>.card>h3{margin:0 0 4px;font-size:13px;color:var(--mut)}
+#grp-cost:empty{display:none}
+#grp-cost{margin:4px 0 0}
+#cat-foreign:empty{display:none}
 body[data-head=chat] section.group>.card>h3{margin:0 0 4px;font-size:13px;color:var(--mut)}
-body[data-head=chat] section.group>#cat-foreign{margin:0 -12px;padding:0 16px;background:var(--card)}
-body[data-head=chat] section.group>#cat-foreign:empty{display:none}
 body[data-head=chat] section.group>#cat-person{margin:8px -12px 0;width:calc(100% + 24px);min-height:44px;border:0;border-radius:0;text-align:start;padding-inline:16px}
 
 /* الملخص ثم رأس الأعضاء ثم القائمة */
 body[data-head=chat] #list-people:not([hidden]){display:flex;flex-direction:column;margin:0 -12px;background:var(--card)}
 body[data-head=chat] #proj-people{display:contents}
 body[data-head=chat] #proj-people>*{order:2;margin:0}
-body[data-head=chat] #proj-people>.grp-totals{order:0;gap:0;padding:10px 0 0}
-#proj-people .grp-totals .sumcard{padding:0 8px;border:0;border-radius:0;background:none;box-shadow:none}
-#proj-people .grp-totals .sumcard+.sumcard{border-inline-start:1px solid var(--line)}
-#proj-people .grp-totals span{font-size:12px}
-#proj-people .grp-totals strong{font-size:20px;line-height:1.35}
 .sumcard strong.zero-t{color:var(--mut)}
-body[data-head=chat] #proj-people>.roll-top{order:0;padding:2px 12px 10px;border-bottom:8px solid var(--band)}
-#proj-people .roll-top .roll{font-size:12px}
 body[data-head=chat] #list-people .list-add{order:1;align-items:center;gap:6px;margin:0;padding:6px 16px 2px}
 #list-people .list-add .grp-h{flex:1;min-width:0}
 #list-people .list-add .btn{flex:none;gap:4px;min-height:40px;padding:0 14px;font-size:13px;border-radius:20px}
@@ -1505,7 +1501,7 @@ body[data-head=chat] section.group #cat-moves.timeline .acts button{min-width:36
 /* شريط سفلي خفيف */
 body[data-head=chat] [data-view=cat].group .row.cat-actions{gap:8px;margin:auto -12px 0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 body[data-head=chat] [data-view=cat].group .cat-actions .btn{min-height:40px;margin:0;font-size:14.5px;border-radius:20px}
-body[data-head=chat] section.group>#cat-moves,body[data-head=chat] section.group>.card:has(#cat-moves){margin-bottom:8px}
+body[data-head=chat] section.group>#grp-more{margin-bottom:8px}
 #proj-people .mem .last,#sec-people .mem .last{white-space:normal;overflow:visible}
 #cat-moves.timeline .move .info .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -1644,7 +1640,7 @@ body[data-screen=home] #tab-add{display:none}
 /* المبالغ لا تُقص: السطر يلتف */
 #people .last,#w-people .last,#proj-list .last{white-space:normal;overflow:visible;text-overflow:clip}
 /* المجاميع الكبيرة لا توسّع الصفحة */
-.sumcard strong,.home-debts .sumcard strong,#proj-people .grp-totals strong,[data-view=people]>.owes .stat strong{font-size:clamp(14px,4.4vw,20px);white-space:normal;overflow-wrap:anywhere;min-width:0}
+.sumcard strong,.home-debts .sumcard strong,[data-view=people]>.owes .stat strong{font-size:clamp(14px,4.4vw,20px);white-space:normal;overflow-wrap:anywhere;min-width:0}
 /* «مستحق» تزول بعد السداد */
 #mb-log .move.log.due.paid-up{border-inline-start:0}
 #mb-log .move.log.due.paid-up .name::after{content:none}
@@ -1874,11 +1870,18 @@ body[data-screen=home] #tab-add{display:none}
     <p id="grp-names" class="grp-names" hidden></p>
     <p id="cat-type" class="hint"></p>
     <button type="button" id="cat-edit" class="btn ghost small" hidden>تعديل الفئة</button>
-    <h3 id="grp-cash-h" class="grp-h" hidden>صندوق المشروع</h3>
     <div class="trio card">
       <div><span id="cat-income-label">دخل</span><strong id="cat-income" class="owed-t"></strong></div>
       <div><span id="cat-expense-label">صرفت</span><strong id="cat-expense" class="owe-t"></strong></div>
-      <div><span id="cat-net-label">الصافي</span><strong id="cat-net"></strong></div>
+      <div id="cat-net-box"><span id="cat-net-label">الصافي</span><strong id="cat-net"></strong></div>
+      <div id="grp-owe-box" hidden><span>عليك للعمال</span><strong id="grp-owe" data-total="owe"></strong></div>
+    </div>
+    <details id="grp-more" open>
+    <summary id="grp-more-sum" hidden>تفاصيل المشروع<span id="grp-alarm" class="owe-t"></span></summary>
+    <div id="grp-lines" class="card" hidden>
+      <div id="grp-net" class="line"><span>الصافي النقدي</span></div>
+      <div id="grp-claim-row" class="line"><span>باقي لك عندهم</span><strong id="grp-claim" data-total="claim"></strong></div>
+      <p id="grp-cost" class="hint"></p>
     </div>
     <div id="proj-contract" class="card" hidden>
       <div class="line"><span>المتوقع قبضه</span><strong id="proj-value"></strong></div>
@@ -1895,6 +1898,7 @@ body[data-screen=home] #tab-add{display:none}
       <h3>المصروف حسب النوع</h3>
       <div id="proj-types"></div>
     </div>
+    </details>
     <div class="row cat-actions">
       <button type="button" id="cat-add-expense" class="btn wide">مصروف</button>
       <button type="button" id="cat-add-income" class="btn ghost wide">دخل</button>
@@ -1904,7 +1908,7 @@ body[data-screen=home] #tab-add{display:none}
       <div class="row list-add"><h3 class="grp-h">الأعضاء <span id="proj-count"></span></h3><button type="button" id="list-add-person" class="btn small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>إضافة عضو</button><button type="button" id="list-add-section" class="btn ghost small"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>قسم</button></div>
       <div id="proj-people"></div>
     </div>
-    <div class="card">
+    <div id="cat-moves-card" class="card">
       <h3>الحركات</h3>
       <div id="cat-moves"></div>
     </div>
@@ -6624,6 +6628,7 @@ window.Book = function (c) {
   }
   function openCat(id) {
     cat = id;
+    $('grp-more').open = false;
     $('e-msg').textContent = '';
     renderCat(true);
     c.go('cat');
@@ -6646,15 +6651,20 @@ window.Book = function (c) {
     $('grp-face').toggleAttribute('hidden', !project);
     var names = (c.state().members || []).filter(function (m) { return m.proj === x.id; }).map(function (m) { return m.name; });
     $('grp-names').hidden = !project;
-    $('grp-cash-h').hidden = !project;
+    // المشروع: ثلاثة أرقام في البطاقة، والباقي مطوي تحت «تفاصيل المشروع»
+    $('grp-more-sum').hidden = $('grp-lines').hidden = $('grp-owe-box').hidden = !project;
+    $('cat-net-box').hidden = project;
+    if (!project) $('grp-more').open = true;
+    $(project ? 'grp-net' : 'cat-net-box').append($('cat-net'));
+    if (project) $('grp-more').append($('cat-moves-card'));
+    else $('cat-edit-box').before($('cat-moves-card'));
     $('grp-names').textContent = names.length ? members(names.length) + ': ' + names.join('، ') : 'لا أعضاء بعد';
     $('cat-type').textContent = project ? '' : flowLabel(x) + (x.group === 'general' ? '' : ' · النوع: ' + typeName(x.group));
     $('cat-edit').hidden = project;
     $('cat-edit-box').hidden = !project;
     $('cat-back-text').textContent = project ? 'المشاريع' : 'كل الفئات';
-    $('cat-income-label').textContent = project ? 'المقبوض' : 'دخل';
-    $('cat-expense-label').textContent = project ? 'المصروف' : 'صرفت';
-    $('cat-net-label').textContent = project ? 'الصافي النقدي' : 'الصافي';
+    $('cat-income-label').textContent = project ? 'قبضت' : 'دخل';
+    $('cat-expense-label').textContent = project ? 'دفعت' : 'صرفت';
     amount($('cat-expense'), t.expense);
     amount($('cat-income'), t.income);
     amount($('cat-net'), t.income - t.expense);
@@ -6669,6 +6679,8 @@ window.Book = function (c) {
       $('proj-expected').className = p.expected < 0 ? 'owe-t' : 'owed-t';
     }
 
+    // تجاوز الميزانية يبقى ظاهراً والتفاصيل مطوية
+    $('grp-alarm').textContent = project && x.budget && p.cost > x.budget ? ' ⚠ تجاوزت الميزانية' : '';
     var box = $('cat-budget-box'), bar = $('cat-budget'), text = $('cat-budget-text');
     box.hidden = bar.hidden = text.hidden = !x.budget || x.flow === 'income';
     if (x.budget) {
@@ -7366,22 +7378,16 @@ window.Lists = function (c) {
     var members = list('members').filter(function (x) { return x.proj === id; });
     box.replaceChildren();
     $('proj-count').textContent = members.length || '';
-    if (sections.length || members.length) {
-      var roll = L.listRoll(state, id);
-      var cards = el('div', 'two grp-totals');
-      [['لي', roll.claim, 'owed-t', 'claim'], ['عليّ', roll.owe, 'owe-t', 'owe']].forEach(function (x) {
-        var card = el('div', 'sumcard');
-        var value = el('strong', x[1] ? x[2] : 'zero-t');
-        value.dataset.total = x[3];
-        value.append(num(x[1]));
-        card.append(el('span', '', x[0]), value);
-        cards.append(card);
-      });
-      // الأرصدة في البطاقتين، فلا تتكرر هنا: الكلفة، والعملات الأخرى
-      var top = el('p', 'roll-top');
-      top.append(totalsLine({ cost: roll.cost, foreignCost: roll.foreignCost, owe: 0, claim: 0, foreign: roll.foreign }));
-      box.append(cards, top);
-    }
+    // «عليك للعمال» في البطاقة، و«باقي لك» والكلفة في التفاصيل
+    var roll = L.listRoll(state, id);
+    [['grp-owe', roll.owe, 'owe-t'], ['grp-claim', roll.claim, 'owed-t']].forEach(function (x) {
+      $(x[0]).className = x[1] ? x[2] : 'zero-t';
+      $(x[0]).replaceChildren(num(x[1]));
+    });
+    $('grp-claim-row').hidden = !roll.claim;
+    var foreign = Object.keys(roll.foreignCost).length || Object.keys(roll.foreign).length;
+    // الأرصدة بالدينار ظاهرة أعلاه، فلا تتكرر هنا
+    $('grp-cost').replaceChildren(roll.cost || foreign ? totalsLine({ cost: roll.cost, foreignCost: roll.foreignCost, owe: 0, claim: 0, foreign: roll.foreign }) : '');
     sections.forEach(function (s) {
       var r = L.sectionRoll(state, s.id);
       var card = button('proj sec', '', function () { openSection(s.id); });
@@ -9216,7 +9222,7 @@ window.Lists = function (c) {
   });
 
   /* ---------- حول التطبيق ---------- */
-  var VERSION = +'23';
+  var VERSION = +'24';
   var SITE = 'https://qs710.github.io/expenses/debts/';
   $('about-version').textContent = '1.' + VERSION;
   var UPDATE_AT = KEY + '-update-at';

@@ -1678,8 +1678,8 @@ test('groups: a project opens like a group with members, totals and a member cha
   const group = page.locator('#proj-list .grp').filter({ hasText: 'عمارة' });
   assert.match(clean(await group.textContent()), /سباك: قبض 10\.000.*لي 15\.000/);
   await group.click();
-  await expectAmount(page, '#proj-people [data-total="claim"]', '15.000');
-  await expectAmount(page, '#proj-people [data-total="owe"]', '0.000');
+  await expectAmount(page, '#grp-claim', '15.000');
+  await expectAmount(page, '#grp-owe', '0.000');
   assert.ok(await fits(page), 'group fits 360px');
 });
 
@@ -1715,7 +1715,7 @@ test('lists: section, person, bill then payment counts once, both directions, ca
   await page.evaluate(() => window.appBack());
   assert.strictEqual(await shown(page), 'cat');
   await expectAmount(page, '#cat-expense', '60.000', 'cash spent');
-  await expectAmount(page, '#proj-people .roll-top', '100.000', 'cost');
+  await expectAmount(page, '#grp-cost', '100.000', 'cost');
   assert.ok(await fits(page), 'list page fits 360px');
   // الاتجاه الآخر
   await addPerson(page, '#list-add-person', 'سامي');
@@ -2191,7 +2191,7 @@ test('agreement: popup on a new member, skip is remembered, auto total, remainin
   await page.click('#chat-back');
   const row = clean(await mem('نجار').textContent());
   assert.match(row, /باقي لي عنده 70\.000/);
-  await expectAmount(page, '#proj-people [data-total=claim]', '70.000');
+  await expectAmount(page, '#grp-claim', '70.000');
   await page.reload();
   assert.strictEqual((await stored(page)).dues.filter((d) => d.deal).length, 2);
 });

@@ -840,6 +840,7 @@ window.Book = function (c) {
   }
   function openCat(id) {
     cat = id;
+    $('grp-more').open = false;
     $('e-msg').textContent = '';
     renderCat(true);
     c.go('cat');
@@ -862,15 +863,20 @@ window.Book = function (c) {
     $('grp-face').toggleAttribute('hidden', !project);
     var names = (c.state().members || []).filter(function (m) { return m.proj === x.id; }).map(function (m) { return m.name; });
     $('grp-names').hidden = !project;
-    $('grp-cash-h').hidden = !project;
+    // المشروع: ثلاثة أرقام في البطاقة، والباقي مطوي تحت «تفاصيل المشروع»
+    $('grp-more-sum').hidden = $('grp-lines').hidden = $('grp-owe-box').hidden = !project;
+    $('cat-net-box').hidden = project;
+    if (!project) $('grp-more').open = true;
+    $(project ? 'grp-net' : 'cat-net-box').append($('cat-net'));
+    if (project) $('grp-more').append($('cat-moves-card'));
+    else $('cat-edit-box').before($('cat-moves-card'));
     $('grp-names').textContent = names.length ? members(names.length) + ': ' + names.join('، ') : 'لا أعضاء بعد';
     $('cat-type').textContent = project ? '' : flowLabel(x) + (x.group === 'general' ? '' : ' · النوع: ' + typeName(x.group));
     $('cat-edit').hidden = project;
     $('cat-edit-box').hidden = !project;
     $('cat-back-text').textContent = project ? 'المشاريع' : 'كل الفئات';
-    $('cat-income-label').textContent = project ? 'المقبوض' : 'دخل';
-    $('cat-expense-label').textContent = project ? 'المصروف' : 'صرفت';
-    $('cat-net-label').textContent = project ? 'الصافي النقدي' : 'الصافي';
+    $('cat-income-label').textContent = project ? 'قبضت' : 'دخل';
+    $('cat-expense-label').textContent = project ? 'دفعت' : 'صرفت';
     amount($('cat-expense'), t.expense);
     amount($('cat-income'), t.income);
     amount($('cat-net'), t.income - t.expense);
@@ -885,6 +891,8 @@ window.Book = function (c) {
       $('proj-expected').className = p.expected < 0 ? 'owe-t' : 'owed-t';
     }
 
+    // تجاوز الميزانية يبقى ظاهراً والتفاصيل مطوية
+    $('grp-alarm').textContent = project && x.budget && p.cost > x.budget ? ' ⚠ تجاوزت الميزانية' : '';
     var box = $('cat-budget-box'), bar = $('cat-budget'), text = $('cat-budget-text');
     box.hidden = bar.hidden = text.hidden = !x.budget || x.flow === 'income';
     if (x.budget) {
