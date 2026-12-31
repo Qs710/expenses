@@ -17,6 +17,25 @@ const OTHER = '2026-04';
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
+test('a newer version pops up asking to update; later hides it, update now installs', async (page) => {
+  await page.route(/version\.json/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"code":999}' }));
+  await page.addInitScript(() => {
+    window.calls = [];
+    window.AndroidApp = new Proxy({}, { get: (t, name) => name === 'setWidget' ? undefined : (...args) => (/^(autoBackup|canBio)/.test(name) ? '' : window.calls.push([name, ...args])) });
+  });
+  await page.reload();
+  await page.locator('#update-dialog[open]').waitFor({ timeout: 4000 });
+  assert.match(await page.locator('#up-text').textContent(), /1\.999/);
+  await page.locator('#up-later').click();
+  assert.strictEqual(await page.locator('#update-dialog[open]').count(), 0);
+  await page.reload();
+  await page.locator('#update-dialog[open]').waitFor({ timeout: 4000 });
+  await page.locator('#up-now').click();
+  assert.ok((await page.evaluate(() => window.calls)).some((c) => c[0] === 'installUpdate'));
+  assert.ok(page.external.every((u) => u.includes('/debts/version.json')), page.external.join());
+  page.external.length = 0; // the update check is the only request, and it is answered here
+});
+
 // ---------- helpers ----------
 const clean = (s) => String(s).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u2212/g, '-');
 const text = async (page, sel) => clean(await page.locator(sel).first().textContent({ timeout: 3000 }));

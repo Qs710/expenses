@@ -538,7 +538,7 @@
       <button type="button" id="custom-open" class="btn ghost">تخصيص الأيقونة والاسم</button>
       <p class="hint">أظهر التطبيق على الهاتف بأيقونة واسم من اختيارك.</p>
     </div>
-    <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
+    <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً </label>
     </details>
     <details class="set"><summary><span class="sic"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg></span>خيارات الإشعارات</summary>
       <label class="check"><input type="checkbox" id="set-notice"> اعرض الإرسال (واتساب / رسالة) بعد إضافة مبلغ</label>
@@ -653,6 +653,15 @@
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="update-dialog" aria-labelledby="up-title">
+  <h2 id="up-title">تحديث جديد</h2>
+  <p id="up-text"></p>
+  <div class="row">
+    <button type="button" id="up-now" class="btn">تحديث الآن</button>
+    <button type="button" id="up-later" class="btn ghost">لاحقاً</button>
+  </div>
+</dialog>
+
 <dialog id="group-dialog" aria-labelledby="gd-title">
   <form id="group-form" novalidate>
     <h2 id="gd-title">دفتر جديد</h2>

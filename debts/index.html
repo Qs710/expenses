@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-Uzp8HODrRYTK7L+FAc2GPhKzyUJ1Q6H4uaccbon1vEU=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-HgyrMPsoT5hQh7BV6JhLAgd9AXEr1excnajROIpH+b4=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-q17glbAeQHaEjy/p2w4fTkcyhqlMhhiaS5jL5qsKsB8=' 'sha256-jmYaa5E37whgdSQHr9zqrlgDcifr9NWn6Bvb95gnOmE='; style-src 'sha256-H/xCcZcb5dNYDF1cqMj65JlVyaj/vfFZ0gLy/XIW4fs='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2oPolYT4hvUpiM2VBJrVs8bCSTpwCspbawyVYS+YSwA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-Uzp8HODrRYTK7L+FAc2GPhKzyUJ1Q6H4uaccbon1vEU=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-HgyrMPsoT5hQh7BV6JhLAgd9AXEr1excnajROIpH+b4=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-q17glbAeQHaEjy/p2w4fTkcyhqlMhhiaS5jL5qsKsB8=' 'sha256-qkogddg/bpd4ZEH0ysENSuHSw3e2b5WUboxPcjESUbw='; style-src 'sha256-H/xCcZcb5dNYDF1cqMj65JlVyaj/vfFZ0gLy/XIW4fs='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
@@ -1587,7 +1587,7 @@ body[data-head=chat] section.group:not([hidden]){min-height:calc(100dvh - 70px);
       <button type="button" id="custom-open" class="btn ghost">تخصيص الأيقونة والاسم</button>
       <p class="hint">أظهر التطبيق على الهاتف بأيقونة واسم من اختيارك.</p>
     </div>
-    <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً (مرة في اليوم)</label>
+    <label class="check" id="pref-update-row" hidden><input type="checkbox" id="pref-update"> فحص التحديثات تلقائياً </label>
     </details>
     <details class="set"><summary><span class="sic"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg></span>خيارات الإشعارات</summary>
       <label class="check"><input type="checkbox" id="set-notice"> اعرض الإرسال (واتساب / رسالة) بعد إضافة مبلغ</label>
@@ -1702,6 +1702,15 @@ body[data-head=chat] section.group:not([hidden]){min-height:calc(100dvh - 70px);
     <p id="backup-msg" class="msg" role="status"></p>
   </section>
 </main>
+<dialog id="update-dialog" aria-labelledby="up-title">
+  <h2 id="up-title">تحديث جديد</h2>
+  <p id="up-text"></p>
+  <div class="row">
+    <button type="button" id="up-now" class="btn">تحديث الآن</button>
+    <button type="button" id="up-later" class="btn ghost">لاحقاً</button>
+  </div>
+</dialog>
+
 <dialog id="group-dialog" aria-labelledby="gd-title">
   <form id="group-form" novalidate>
     <h2 id="gd-title">دفتر جديد</h2>
@@ -8067,16 +8076,32 @@ window.Lists = function (c) {
     else updateSay(state === 'bad' ? 'الملف المنزَّل ليس تحديثاً صالحاً، لم يُثبَّت.' : 'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة ثانية.', true);
   };
   $('update-flag').addEventListener('click', function () { go('about'); });
-  // داخل تطبيق أندرويد: فحص هادئ مرة في اليوم، ويمكن إيقافه من الإعدادات
+  // نافذة تطلب التحديث: تنتظر فتح القفل وإغلاق أي نافذة أخرى. «لاحقاً» يؤجلها لحين فتح التطبيق من جديد
+  var updateLater = 0;
+  function askUpdate(code) {
+    if (code === updateLater || $('update-dialog').open) return;
+    if ((window.Lock && window.Lock.locked()) || document.querySelector('dialog[open]')) { setTimeout(function () { askUpdate(code); }, 1000); return; }
+    $('up-text').textContent = 'يوجد إصدار جديد 1.' + code + '. حدّث الآن، وبياناتك تبقى كما هي.';
+    $('update-dialog').dataset.code = code;
+    $('update-dialog').showModal();
+  }
+  $('up-later').addEventListener('click', function () { $('update-dialog').close(); });
+  $('update-dialog').addEventListener('close', function () { updateLater = +$('update-dialog').dataset.code; });
+  $('up-now').addEventListener('click', function () {
+    $('update-dialog').close();
+    go('about');
+    $('update-install').click();
+  });
+  // داخل تطبيق أندرويد: فحص هادئ عند فتح التطبيق (مرة في الساعة على الأكثر)، ويمكن إيقافه من الإعدادات
   function autoCheckUpdate() {
     $('pref-update-row').hidden = !canInstall;
     if (!canInstall || !prefs().autoUpdate) return;
     var last = 0;
     try { last = +localStorage.getItem(UPDATE_AT) || 0; } catch (e) { /* لا تخزين */ }
-    if (last > Date.now() - 86400000 && last <= Date.now()) return;
+    if (last > Date.now() - 3600000 && last <= Date.now()) return;
     latestCode().then(function (code) {
       // لا نسجّل الفحص إذا وُجد تحديث، حتى يبقى التنبيه في المرة القادمة
-      if (code > VERSION) offerUpdate(code);
+      if (code > VERSION) { offerUpdate(code); askUpdate(code); }
       else try { localStorage.setItem(UPDATE_AT, String(Date.now())); } catch (e) { /* لا تخزين */ }
     }).catch(function () { /* بدون إنترنت: نحاول لاحقاً */ });
   }
@@ -9939,7 +9964,7 @@ window.Lists = function (c) {
     if (syncConfig()) syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.');
     syncHealth(true);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshToday(); runSync(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshToday(); runSync(); autoCheckUpdate(); } });
   window.addEventListener('focus', refreshToday);
   // التطبيق المفتوح عبر منتصف الليل، وإعادة محاولة المزامنة الفاشلة
   setInterval(function () {

@@ -1014,16 +1014,32 @@
     else updateSay(state === 'bad' ? 'الملف المنزَّل ليس تحديثاً صالحاً، لم يُثبَّت.' : 'تعذّر التنزيل. تأكد من الإنترنت وحاول مرة ثانية.', true);
   };
   $('update-flag').addEventListener('click', function () { go('about'); });
-  // داخل تطبيق أندرويد: فحص هادئ مرة في اليوم، ويمكن إيقافه من الإعدادات
+  // نافذة تطلب التحديث: تنتظر فتح القفل وإغلاق أي نافذة أخرى. «لاحقاً» يؤجلها لحين فتح التطبيق من جديد
+  var updateLater = 0;
+  function askUpdate(code) {
+    if (code === updateLater || $('update-dialog').open) return;
+    if ((window.Lock && window.Lock.locked()) || document.querySelector('dialog[open]')) { setTimeout(function () { askUpdate(code); }, 1000); return; }
+    $('up-text').textContent = 'يوجد إصدار جديد 1.' + code + '. حدّث الآن، وبياناتك تبقى كما هي.';
+    $('update-dialog').dataset.code = code;
+    $('update-dialog').showModal();
+  }
+  $('up-later').addEventListener('click', function () { $('update-dialog').close(); });
+  $('update-dialog').addEventListener('close', function () { updateLater = +$('update-dialog').dataset.code; });
+  $('up-now').addEventListener('click', function () {
+    $('update-dialog').close();
+    go('about');
+    $('update-install').click();
+  });
+  // داخل تطبيق أندرويد: فحص هادئ عند فتح التطبيق (مرة في الساعة على الأكثر)، ويمكن إيقافه من الإعدادات
   function autoCheckUpdate() {
     $('pref-update-row').hidden = !canInstall;
     if (!canInstall || !prefs().autoUpdate) return;
     var last = 0;
     try { last = +localStorage.getItem(UPDATE_AT) || 0; } catch (e) { /* لا تخزين */ }
-    if (last > Date.now() - 86400000 && last <= Date.now()) return;
+    if (last > Date.now() - 3600000 && last <= Date.now()) return;
     latestCode().then(function (code) {
       // لا نسجّل الفحص إذا وُجد تحديث، حتى يبقى التنبيه في المرة القادمة
-      if (code > VERSION) offerUpdate(code);
+      if (code > VERSION) { offerUpdate(code); askUpdate(code); }
       else try { localStorage.setItem(UPDATE_AT, String(Date.now())); } catch (e) { /* لا تخزين */ }
     }).catch(function () { /* بدون إنترنت: نحاول لاحقاً */ });
   }
@@ -2886,7 +2902,7 @@
     if (syncConfig()) syncStatus('بدون إنترنت — محفوظ على الجهاز وسيُزامَن لاحقاً.');
     syncHealth(true);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshToday(); runSync(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshToday(); runSync(); autoCheckUpdate(); } });
   window.addEventListener('focus', refreshToday);
   // التطبيق المفتوح عبر منتصف الليل، وإعادة محاولة المزامنة الفاشلة
   setInterval(function () {
