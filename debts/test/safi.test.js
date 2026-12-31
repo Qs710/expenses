@@ -63,7 +63,7 @@ test('العقد والمشروع: الصيغة 5 فقط عند الحاجة، �
   assert.equal(spoil((d) => { d.cats[0].contract = -1; }).ok, false);
   assert.equal(spoil((d) => { d.cats[1].group = ''; }).ok, false);
   assert.equal(spoil((d) => { d.cats[1].extra = 1; }).ok, false);
-  assert.equal(spoil((d) => { d.version = 7; }).newer, true);
+  assert.equal(spoil((d) => { d.version = 8; }).newer, true);
 });
 
 test('النسخ القديمة (1 إلى 4) تُستورد كما هي', () => {

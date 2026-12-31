@@ -2305,6 +2305,106 @@ test('agreement ux: list previews stay whole, no stray totals bar, and the add b
   assert.strictEqual(await page.locator('#tab-add').isVisible(), false);
 });
 
+test('invoice: a project keeps its own number; «للزبون» by default leaks nothing, «كاملة» is asked for', async (page) => {
+  await android(page, {});
+  const id = 'p1';
+  await load(page, sampleState({
+    cats: [{ id, name: 'البيت', group: 'project' }],
+    members: [{ id: 'n', name: 'نجار', proj: id }],
+    dues: [{ id: 'd1', mem: 'n', kind: 'expense', amount: 500000, date: `${MONTH}-02`, note: '' }],
+    moves: [{ id: 'm1', kind: 'income', amount: 900000, date: `${MONTH}-03`, note: 'ملاحظة سرية', cat: id },
+      { id: 'm2', kind: 'expense', amount: 123000, date: `${MONTH}-04`, note: '', cat: '', proj: id, mem: 'n' }],
+    version: 5,
+  }));
+  await tab(page, 'projects');
+  await page.locator('#proj-list .proj').filter({ hasText: 'البيت' }).click();
+  await drawSpy(page);
+  await page.click('#inv-btn');
+  assert.ok(await page.locator('input[name=kind][value=client]').isChecked());
+  await page.click('#inv-form button[value=png]');
+  assert.deepStrictEqual(await sent(page), []);
+  await page.fill('#inv-phone', '0791234567');
+  await page.click('#inv-form button[value=png]');
+  let drawn = await drawnText(page);
+  for (const want of ['البيت', 'دفعة مستلمة', 'مجموع المقبوض منك: 900.000 دينار']) assert.ok(drawn.includes(want), `${want}: ${drawn}`);
+  for (const leak of ['نجار', '500.000', '123.000', 'سرية', 'مصروف', 'الصافي']) assert.ok(!drawn.includes(leak), `${leak}: ${drawn}`);
+  let state = await stored(page);
+  assert.deepStrictEqual([state.version, state.cats[0].phone, state.contacts], [7, '962791234567', undefined]);
+  // تغيير الرقم والتطبيق لاحقاً
+  await page.click('#inv-change');
+  await page.fill('#inv-phone', '0781111111');
+  await page.selectOption('#inv-app', 'wab');
+  await page.click('#inv-save');
+  assert.strictEqual((await stored(page)).cats[0].phone, '962781111111');
+  await page.locator('#inv-kind label', { hasText: 'كاملة' }).click();
+  page.confirmAnswer = false;
+  await page.click('#inv-form button[value=pdf]');
+  assert.strictEqual((await sent(page)).length, 1);
+  page.confirmAnswer = true;
+  await drawnText(page);
+  await page.click('#inv-form button[value=pdf]');
+  drawn = await drawnText(page);
+  for (const want of ['نجار', '500.000', 'له 377.000', 'الصافي النقدي: 777.000 دينار']) assert.ok(drawn.includes(want), `${want}: ${drawn}`);
+  assert.deepStrictEqual((await sent(page)).map((c) => [c[2], c[4], c[5]]),
+    [['image/png', '962791234567', 'wa'], ['application/pdf', '962781111111', 'wab']]);
+  await page.click('#inv-close');
+  // تغيير اسم المشروع لا يضيّع رقمه
+  await page.locator('#cat-edit-box').evaluate((d) => { d.open = true; });
+  await page.fill('#e-name', 'القصر');
+  await page.click('#e-save');
+  state = await stored(page);
+  assert.deepStrictEqual([state.cats[0].name, state.cats[0].phone], ['القصر', '962781111111']);
+});
+
+test('projects list: ⋮ pins to the top across restarts, and offers invoice, rename and delete', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await load(page, sampleState({
+    cats: [{ id: 'p1', name: 'القديم', group: 'project' }, { id: 'p2', name: 'الجديد', group: 'project' }],
+    moves: [{ id: 'm1', kind: 'expense', amount: 1000, date: `${MONTH}-01`, note: '', cat: 'p1' },
+      { id: 'm2', kind: 'expense', amount: 2000, date: `${MONTH}-09`, note: '', cat: 'p2' }],
+    version: 4,
+  }));
+  await tab(page, 'projects');
+  const names = () => page.locator('#proj-list .proj .name').allTextContents();
+  const menu = async (name) => { await page.locator(`#proj-list [aria-label="خيارات ${name}"]`).click(); await page.locator('#pm-dialog[open]').waitFor(); };
+  assert.deepStrictEqual(await names(), ['الجديد', 'القديم']);
+  const before = await stored(page);
+  await menu('القديم');
+  assert.strictEqual(await shown(page), 'projects', 'the menu must not open the project');
+  await page.click('#pm-pin');
+  assert.deepStrictEqual(await names(), ['القديم', 'الجديد']);
+  assert.strictEqual(await page.locator('#proj-list .pin').count(), 1);
+  assert.deepStrictEqual(await stored(page), before, 'pinning is a device pref, not data');
+  assert.ok(await fits(page));
+  await page.reload();
+  await tab(page, 'projects');
+  assert.deepStrictEqual(await names(), ['القديم', 'الجديد']);
+  await menu('القديم');
+  assert.strictEqual(await text(page, '#pm-pin'), 'إلغاء التثبيت');
+  await page.click('#pm-pin');
+  assert.deepStrictEqual(await names(), ['الجديد', 'القديم']);
+  assert.strictEqual(await page.locator('#proj-list .pin').count(), 0);
+  await menu('القديم');
+  await page.click('#pm-invoice');
+  assert.ok(await page.locator('#inv-dialog[open] #inv-kind').isVisible());
+  assert.match(await text(page, '#inv-title'), /القديم/);
+  await page.click('#inv-close');
+  await menu('القديم');
+  page.confirmAnswer = false;
+  await page.click('#pm-delete');
+  assert.strictEqual((await stored(page)).cats.length, 2);
+  page.confirmAnswer = true;
+  await menu('القديم');
+  await page.click('#pm-delete');
+  assert.deepStrictEqual((await stored(page)).cats.map((c) => c.id), ['p2']);
+  assert.match(page.dialogs[page.dialogs.length - 1].message, /حذف المشروع «القديم»/);
+  await menu('الجديد');
+  await page.click('#pm-rename');
+  assert.strictEqual(await shown(page), 'cat');
+  assert.strictEqual(await page.inputValue('#e-name'), 'الجديد');
+  assert.ok(await page.locator('#e-name').isVisible());
+});
+
 // ---------- runner ----------
 (async () => {
   if (!fs.existsSync(INDEX)) { console.error(`missing ${INDEX}`); process.exit(2); }

@@ -821,7 +821,16 @@ button.setrow::after{content:"‹";margin-inline-start:auto;color:var(--mut);fon
 #proj-list{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 #proj-list .empty{padding:14px;margin:0}
 #proj-list .proj.grp{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:10px 12px;min-height:76px;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
-#proj-list .proj.grp:first-child{border-top:0}
+#proj-list .proj-item{position:relative;display:flex;align-items:center}
+#proj-list .proj-item:first-child .proj.grp{border-top:0}
+#proj-list .proj-item .proj.grp{flex:1;min-width:0;padding-inline-end:4px}
+.proj-more{flex:none;width:40px;height:44px;min-height:44px;margin-inline-end:4px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.proj-more:active{background:var(--fill)}
+.proj-title{display:flex;align-items:center;gap:4px;min-width:0}
+.proj-title .name{min-width:0;flex:0 1 auto}
+.proj-title .pin{flex:none;width:14px;height:14px;color:var(--mut)}
+.pm-list .setrow{width:100%}
+.pm-list .setrow.owe-t{color:var(--red)}
 .gface{flex:none;width:50px;height:50px;border-radius:50%;background:var(--c,var(--acc));color:#fff;display:flex;align-items:center;justify-content:center}
 .gface[hidden]{display:none}
 .gface .i{width:26px;height:26px}
@@ -909,7 +918,7 @@ body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
 body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
 body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
 #mb-send{display:none}
-body:not([data-screen=member],[data-screen=entries][data-account]) #inv-btn{display:none}
+body:not([data-screen=member],[data-screen=entries][data-account],[data-screen=cat][data-head=chat]) #inv-btn{display:none}
 #tabs{display:flex}
 #tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
 #tabs [aria-current]{color:var(--tab);border-bottom-color:var(--tab)}
@@ -938,7 +947,7 @@ body:not([data-screen=home],[data-screen=people],[data-screen=projects],[data-sc
 .chips button{border-radius:18px;background:var(--fill);border:0;color:var(--mut)}
 .chips button[aria-pressed=true]{background:var(--out);color:var(--ink)}
 #people .person-row,#people .person-row:first-child{display:flex;flex-wrap:wrap;align-items:center;position:relative;gap:0;padding:0;margin:0;border:0;border-radius:0;background:none}
-#people .person-row+.person-row::before,.people-card .person+.person::after,#proj-list .grp+.grp::before,.sec-members .person+.person::after{content:"";position:absolute;top:0;inset-inline:78px 0;border-top:1px solid var(--line)}
+#people .person-row+.person-row::before,.people-card .person+.person::after,#proj-list .proj-item+.proj-item::before,.sec-members .person+.person::after{content:"";position:absolute;top:0;inset-inline:78px 0;border-top:1px solid var(--line)}
 #people .person-row .person{flex:1 0 100%;width:100%;min-height:74px;padding:9px 14px;gap:14px}
 .person .who>.name{order:-2}.person .who>.last{order:-1}
 #people .person-row .count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1205,7 +1214,7 @@ section[data-view=people]:not([hidden]){column-gap:6px}
 /* الصفوف */
 #people .person-row .person,.people-card .person,.sec-members .person{min-height:72px;padding:10px 16px;gap:12px}
 #people .person::before{width:48px;height:48px;font-size:19px;font-weight:600}
-#people .person-row+.person-row::before,#proj-list .grp+.grp::before{inset-inline:76px 0}
+#people .person-row+.person-row::before,#proj-list .proj-item+.proj-item::before{inset-inline:76px 0}
 #people .name,#proj-list .name{font-size:16px;font-weight:600;line-height:1.55}
 #people .last,#proj-list .last{font-size:13.5px;line-height:1.5;color:var(--mut)}
 #people .late{font-size:11.5px}

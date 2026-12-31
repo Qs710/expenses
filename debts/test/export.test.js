@@ -53,3 +53,53 @@ test('wrap: long notes keep every word; long unbroken words are split', () => {
   assert.equal(X.wrap('ا'.repeat(50), 120, measure).join(''), 'ا'.repeat(50));
   assert.deepEqual(X.wrap('', 120, measure), ['']);
 });
+
+function project() {
+  let s = L.saveCat(L.emptyState(), { name: 'فيلا', group: 'project' }).state;
+  const id = s.cats[0].id;
+  s = Object.assign({}, s, { members: [{ id: 'n', name: 'نجار', proj: id }, { id: 'z', name: 'أبو الدار', proj: id }],
+    dues: [{ id: 'd1', mem: 'n', kind: 'expense', amount: 500000, date: '2026-01-02', note: 'سر' }] });
+  const move = (kind, amount, extra) => { s = L.saveMove(s, Object.assign({ kind, amount, date: '2026-01-05', cat: id, note: 'سر' }, extra)).state; };
+  move('income', '1000', {});
+  move('income', '300', { mem: 'z', cat: '', proj: id });
+  move('income', '50', { cur: 'USD' });
+  move('income', '7', { mem: 'n', cat: '', proj: id }); // مرتجع من عامل: ليس دفعة زبون
+  move('expense', '200', { mem: 'n', cat: '', proj: id });
+  move('expense', '33', {});
+  return { s, id };
+}
+
+test('project invoice for the client: receipts only, per currency, nothing else', () => {
+  const { s, id } = project();
+  const data = X.projectInvoice(s, id, { asOf: '2026-02-01', notes: true });
+  assert.deepEqual(data.due, ['مجموع المقبوض منك: 1,300.000 دينار', 'مجموع المقبوض منك: 50.000 دولار']);
+  const all = JSON.stringify(data);
+  for (const leak of ['نجار', 'أبو الدار', 'سر', '500.000', '200.000', '33.000', '7.000', 'مصروف']) assert.ok(!all.includes(leak), leak);
+});
+
+test('project invoice in full: members, receipts, expenses and cash net', () => {
+  const { s, id } = project();
+  const data = X.projectInvoice(s, id, { full: true });
+  for (const want of ['المقبوض: 1,307.000 دينار', 'المصروف: 233.000 دينار', 'الصافي النقدي: 1,074.000 دينار', 'المقبوض: 50.000 دولار', 'الباقي للأعضاء: 307.000 دينار']) {
+    assert.ok(data.due.includes(want), want + ' in ' + data.due.join('|'));
+  }
+  assert.deepEqual(data.sections[0].rows[0], ['نجار', '500.000', '200.000', 'له 307.000']);
+  assert.ok(!JSON.stringify(data).includes('سر'));
+});
+
+test('project number: validated, survives rename, merge and reload; older data loads', () => {
+  const { s, id } = project();
+  assert.equal(L.setProjectNumber(s, id, '079', 'wa').ok, false);
+  const set = L.setProjectNumber(s, id, '0791234567', 'wab').state;
+  const renamed = L.saveCat(set, { id, name: 'قصر', group: 'project' }).state;
+  assert.equal(renamed.cats[0].phone, '962791234567');
+  assert.equal(renamed.contacts, undefined);
+  const text = L.serialize(renamed);
+  assert.equal(JSON.parse(text).version, 7);
+  assert.equal(L.deserialize(text).state.cats[0].app, 'wab');
+  assert.equal(L.deserialize(text.replace('"version":7', '"version":6')).ok, false);
+  assert.equal(L.deserialize(text.replace('962791234567', '12')).ok, false);
+  assert.equal(L.deserialize(L.serialize(s)).ok, true);
+  assert.equal(L.mergeStates(s, s, renamed).cats[0].phone, '962791234567');
+  assert.equal(L.setProjectNumber(renamed, id, '').state.cats[0].phone, undefined);
+});

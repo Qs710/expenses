@@ -737,6 +737,10 @@ window.Book = function (c) {
       var p = L.projectStats(c.state(), x.id), info = lastOf(x.id, p);
       return { x: x, p: p, info: info, date: info.last ? info.last.item.date : '' };
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    // المثبّتة أولاً، وكل فريق بترتيبه
+    var pins = c.prefs().pins;
+    var pinned = function (it) { return pins.indexOf(it.x.id) !== -1; };
+    list = list.filter(pinned).concat(list.filter(function (it) { return !pinned(it); }));
     if (!list.length) empty(box, 'لا مشاريع بعد. أنشئ أول مجموعة وأضف أعضاءها.');
     list.forEach(function (it) {
       var x = it.x, p = it.p, info = it.info, last = info.last;
@@ -744,7 +748,17 @@ window.Book = function (c) {
       var face = el('span', 'gface');
       face.append(c.icon('users'));
       var who = el('span', 'who'), line = el('small', 'last');
-      who.append(el('bdi', 'name', x.name));
+      var title = el('span', 'proj-title');
+      if (pinned(it)) {
+        var pin = c.icon('pin');
+        pin.classList.add('pin');
+        pin.removeAttribute('aria-hidden');
+        pin.setAttribute('role', 'img');
+        pin.setAttribute('aria-label', 'مثبّت');
+        title.append(pin);
+      }
+      title.append(el('bdi', 'name', x.name));
+      who.append(title);
       if (last) {
         if (info.names.has(last.mem)) line.append(el('bdi', '', info.names.get(last.mem)), ': ');
         line.append(last.what + ' ', num(last.item.amount));
@@ -770,11 +784,52 @@ window.Book = function (c) {
       // بلا أرصدة أعضاء: الصافي النقدي
       if (!roll.claim && !roll.owe) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : p.cash > 0 ? 'owed-t' : 'zero-t');
       row.append(face, who, side);
-      box.append(row);
+      // زر الخيارات خارج الصف: لا يفتح المشروع
+      var item = el('div', 'proj-item'), more = button('proj-more', '', 'خيارات ' + x.name, function () { openMenu(x.id); });
+      more.append(c.icon('more'));
+      item.append(row, more);
+      box.append(item);
     });
     // أول مرة: النموذج مفتوح
     if (!list.length) $('proj-new').open = true;
   }
+  /* ---------- خيارات المشروع من القائمة ---------- */
+  var menuFor = null;
+  function openMenu(id) {
+    c.sync();
+    var x = catById(id);
+    if (!x) return;
+    menuFor = id;
+    $('pm-title').replaceChildren(el('bdi', '', x.name));
+    $('pm-pin').textContent = c.prefs().pins.indexOf(id) === -1 ? 'تثبيت المشروع' : 'إلغاء التثبيت';
+    $('pm-dialog').showModal();
+    c.guard();
+  }
+  // يغلق القائمة ثم ينفّذ، إن بقي المشروع موجوداً
+  function fromMenu(button, act) {
+    $(button).addEventListener('click', function () {
+      $('pm-dialog').close();
+      c.sync();
+      if (catById(menuFor)) act(menuFor);
+    });
+  }
+  function unpin(id) { return c.prefs().pins.filter(function (x) { return x !== id; }); }
+  fromMenu('pm-pin', function (id) {
+    var pins = unpin(id);
+    if (pins.length === c.prefs().pins.length) pins.push(id);
+    c.setPref('pins', pins);
+    renderProjects();
+  });
+  fromMenu('pm-invoice', function (id) { c.invoice(id); });
+  fromMenu('pm-rename', function (id) {
+    openCat(id);
+    $('cat-edit-box').open = true;
+    $('cat-edit-box').scrollIntoView();
+    $('e-name').focus();
+  });
+  // نفس الحذف وتأكيده من صفحة المشروع
+  fromMenu('pm-delete', function (id) { cat = id; removeShown(); });
+  $('pm-close').addEventListener('click', function () { $('pm-dialog').close(); });
   function members(n) { return n === 1 ? 'عضو واحد' : n === 2 ? 'عضوان' : n + (n <= 10 ? ' أعضاء' : ' عضواً'); }
   function meter(value, max, label) {
     var bar = el('progress', value > max ? 'over' : '');
@@ -917,6 +972,7 @@ window.Book = function (c) {
     cat = null;
     if (apply({ ok: true, state: L.removeCat(c.state(), gone) })) cat = gone;
     else {
+      c.setPref('pins', unpin(gone));
       if ($('cat-dialog').open) $('cat-dialog').close();
       c.go(back);
     }

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-STFwttHtNYSsgkSyf/4iuWE9/wqSN8fwkqDKCW1l4sA=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-russmjksEW9qwnWDu4yOkFMWfcDKZf6rGrUkNTdjUCs=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-VCWWVJ8wG7CIWBko39W8/EuqynTZmVhO2AOV3/Vi29k=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-nhX/nIYrmFnFuGiC6/Iv3NcWokOoe01mxDM7HQ2wutM=' 'sha256-dNCMZ8W1M7hRdp00vGfXB+JWA0O0i8EMc7I3QWQ/kfk='; style-src 'sha256-WaWBQUeppOlXMC7RwanzCQfbaspEm+isp0SDEW5OJ2w='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WGGHGWQ37hRSOHQ1qqXPmFYfs3ECD8MHu/KFGlfQMN8=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-mboxDgnc2hoUeoU3bJoA7TQ/XPjzy1xUWjKfvZy4DyY=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-x6hx6UD1KdVh8R3nCWAy5pXJX5DJ0NvVJPoaPelHfqg=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-nhX/nIYrmFnFuGiC6/Iv3NcWokOoe01mxDM7HQ2wutM=' 'sha256-8tgXq+flwfbEBPZ99ocHpGvedYBTUqXWe/2Ep9qiylg='; style-src 'sha256-DEU0GkZ54WYqT/j86+8yjysIQUtRCiyDXj/6jXgne5Y='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
@@ -834,7 +834,16 @@ button.setrow::after{content:"‹";margin-inline-start:auto;color:var(--mut);fon
 #proj-list{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 #proj-list .empty{padding:14px;margin:0}
 #proj-list .proj.grp{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:10px 12px;min-height:76px;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
-#proj-list .proj.grp:first-child{border-top:0}
+#proj-list .proj-item{position:relative;display:flex;align-items:center}
+#proj-list .proj-item:first-child .proj.grp{border-top:0}
+#proj-list .proj-item .proj.grp{flex:1;min-width:0;padding-inline-end:4px}
+.proj-more{flex:none;width:40px;height:44px;min-height:44px;margin-inline-end:4px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.proj-more:active{background:var(--fill)}
+.proj-title{display:flex;align-items:center;gap:4px;min-width:0}
+.proj-title .name{min-width:0;flex:0 1 auto}
+.proj-title .pin{flex:none;width:14px;height:14px;color:var(--mut)}
+.pm-list .setrow{width:100%}
+.pm-list .setrow.owe-t{color:var(--red)}
 .gface{flex:none;width:50px;height:50px;border-radius:50%;background:var(--c,var(--acc));color:#fff;display:flex;align-items:center;justify-content:center}
 .gface[hidden]{display:none}
 .gface .i{width:26px;height:26px}
@@ -922,7 +931,7 @@ body:not([data-head=chat]) :is(#chat-face,#chat-name,#chat-sub){display:none}
 body[data-head=main] :is(#chat-back,#page-title),body:not([data-head=main]) :is(.hbar h1,#tabs),body[data-head=chat] :is(.month,#page-title,#search-btn,#eye){display:none}
 body:not([data-screen=entries][data-account]) :is(#acc-wa,#acc-call){display:none}
 #mb-send{display:none}
-body:not([data-screen=member],[data-screen=entries][data-account]) #inv-btn{display:none}
+body:not([data-screen=member],[data-screen=entries][data-account],[data-screen=cat][data-head=chat]) #inv-btn{display:none}
 #tabs{display:flex}
 #tabs button{flex:1;min-height:46px;padding:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgba(255,255,255,.7);font-weight:700;font-size:14.5px}
 #tabs [aria-current]{color:var(--tab);border-bottom-color:var(--tab)}
@@ -951,7 +960,7 @@ body:not([data-screen=home],[data-screen=people],[data-screen=projects],[data-sc
 .chips button{border-radius:18px;background:var(--fill);border:0;color:var(--mut)}
 .chips button[aria-pressed=true]{background:var(--out);color:var(--ink)}
 #people .person-row,#people .person-row:first-child{display:flex;flex-wrap:wrap;align-items:center;position:relative;gap:0;padding:0;margin:0;border:0;border-radius:0;background:none}
-#people .person-row+.person-row::before,.people-card .person+.person::after,#proj-list .grp+.grp::before,.sec-members .person+.person::after{content:"";position:absolute;top:0;inset-inline:78px 0;border-top:1px solid var(--line)}
+#people .person-row+.person-row::before,.people-card .person+.person::after,#proj-list .proj-item+.proj-item::before,.sec-members .person+.person::after{content:"";position:absolute;top:0;inset-inline:78px 0;border-top:1px solid var(--line)}
 #people .person-row .person{flex:1 0 100%;width:100%;min-height:74px;padding:9px 14px;gap:14px}
 .person .who>.name{order:-2}.person .who>.last{order:-1}
 #people .person-row .count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1218,7 +1227,7 @@ section[data-view=people]:not([hidden]){column-gap:6px}
 /* الصفوف */
 #people .person-row .person,.people-card .person,.sec-members .person{min-height:72px;padding:10px 16px;gap:12px}
 #people .person::before{width:48px;height:48px;font-size:19px;font-weight:600}
-#people .person-row+.person-row::before,#proj-list .grp+.grp::before{inset-inline:76px 0}
+#people .person-row+.person-row::before,#proj-list .proj-item+.proj-item::before{inset-inline:76px 0}
 #people .name,#proj-list .name{font-size:16px;font-weight:600;line-height:1.55}
 #people .last,#proj-list .last{font-size:13.5px;line-height:1.5;color:var(--mut)}
 #people .late{font-size:11.5px}
@@ -1656,7 +1665,7 @@ body[data-screen=home] #tab-add{display:none}
 </head>
 <body>
 <svg class="sprite" aria-hidden="true"><symbol id="i-logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#0f6466"/><path d="M150 196L332 114q12-5 17 7l33 75z" fill="#f6f0e2"/><path d="M174 196L334 134q10-4 14 6l22 56z" fill="#8fc4bd"/><path d="M140 156h216a34 34 0 0 1 34 34v22a34 34 0 0 1 -34 34h-216a34 34 0 0 1 -34 -34v-22a34 34 0 0 1 34 -34z" fill="#c8973c"/><path d="M142 190h226a36 36 0 0 1 36 36v136a36 36 0 0 1 -36 36h-226a36 36 0 0 1 -36 -36v-136a36 36 0 0 1 36 -36z" fill="#ebbd5a"/><path d="M106 248L170 306L109 372Q106 366 106 362z" fill="#d7a443"/><path d="M142 224H278V262L212 328H278V364H136V326L200 262H142z" fill="#0f6466"/><path d="M322 260h78a14 14 0 0 1 14 14v48a14 14 0 0 1 -14 14h-78a38 38 0 0 1 0 -76z" fill="#f4cd74" stroke="#b98a30" stroke-width="6" stroke-linecap="round"/><path d="M311 298a15 15 0 1 0 30 0a15 15 0 1 0 -30 0z" fill="#0f6466"/><path d="M148 379h14M176 379h14M204 379h14M232 379h14M260 379h14M288 379h14M316 379h14M344 379h14" fill="none" stroke="#a97c2a" stroke-width="6" stroke-linecap="round"/></symbol><symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol><symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 4 7.5 20M16.5 4l-2 16M5 9h15M4 15h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 6C10 4.500 7 4 3 4v15c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zm0 0v15"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-invoice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500zM9 8h6M9 12h6M9 16h3"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.700 1.700 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.400 3.600 5.200"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M9.500 5.300A9.700 9.700 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3.200 4M6.200 7.200A16 16 0 0 0 2 12s3.500 7 10 7a9.600 9.600 0 0 0 4-.8"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/></symbol><symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.500 10.500h8M8.500 14h5"/></symbol><symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.500l2 11h10.500l2.500-8H6"/><circle cx="9" cy="20" r="1.300"/><circle cx="17" cy="20" r="1.300"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol><symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM7 3v6h8V3M7 21v-7h10v7"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></symbol><symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol><symbol id="i-invoice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500zM9 8h6M9 12h6M9 16h3"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3.500 3.500v1.500h-11v-1.500L10 9z"/><path d="M12 14v7" fill="none"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10l7 3 3 7zM10 13l11-10"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></symbol><symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></symbol></svg>
 <header>
   <div class="hbar">
     <button type="button" id="chat-back" class="hbtn" aria-label="رجوع"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
@@ -2521,17 +2530,33 @@ body[data-screen=home] #tab-add{display:none}
   </form>
 </dialog>
 
+<dialog id="pm-dialog" aria-labelledby="pm-title">
+  <h2 id="pm-title"></h2>
+  <div class="pm-list">
+    <button type="button" id="pm-pin" class="setrow"></button>
+    <button type="button" id="pm-invoice" class="setrow">فاتورة المشروع</button>
+    <button type="button" id="pm-rename" class="setrow">تعديل الاسم</button>
+    <button type="button" id="pm-delete" class="setrow owe-t">حذف المشروع</button>
+  </div>
+  <div class="row dlg-actions"><button type="button" id="pm-close" class="link">إغلاق</button></div>
+</dialog>
+
 <dialog id="inv-dialog" aria-labelledby="inv-title">
   <h2 id="inv-title"></h2>
-  <p id="inv-to" class="hint" hidden>إلى: <bdi dir="ltr"></bdi></p>
+  <p id="inv-to" class="hint" hidden>إلى: <bdi dir="ltr"></bdi> <button type="button" id="inv-change" class="link" hidden>تغيير الرقم</button></p>
   <form id="inv-form" novalidate>
     <div id="inv-number" hidden>
       <p class="hint">لا يوجد رقم محفوظ. اختر جهة اتصال أو اكتب الرقم، وسنحفظه.</p>
       <label>رقم الواتساب <input type="tel" id="inv-phone" dir="ltr" maxlength="40" autocomplete="off" placeholder="07XXXXXXXX"></label>
       <button type="button" id="inv-pick" class="btn ghost">من جهات الاتصال</button>
       <label>التطبيق <select id="inv-app"><option value="wa">واتساب</option><option value="wab">واتساب الأعمال</option></select></label>
+      <button type="button" id="inv-save" class="btn ghost" hidden>حفظ الرقم</button>
     </div>
-    <label class="check"><input type="checkbox" id="inv-notes"> أرفق ملاحظاتي (قد تذكر غيره)</label>
+    <fieldset id="inv-kind" class="pills" hidden><legend>محتوى الفاتورة</legend>
+      <label><input type="radio" name="kind" value="client"><span>للزبون</span></label><label><input type="radio" name="kind" value="full"><span>كاملة</span></label>
+    </fieldset>
+    <p id="inv-kind-hint" class="hint" hidden></p>
+    <label class="check" id="inv-notes-row"><input type="checkbox" id="inv-notes"> أرفق ملاحظاتي (قد تذكر غيره)</label>
     <p class="hint">أرسل الفاتورة بصيغة:</p>
     <div class="row wrap"><button type="submit" class="btn" value="pdf">PDF</button><button type="submit" class="btn ghost" value="png">صورة</button></div>
     <p id="inv-msg" class="msg" role="status"></p>
@@ -3279,7 +3304,7 @@ body[data-screen=home] #tab-add{display:none}
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
     // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو اتجاه أو لون لفئة أو حركة مربوطة بمشروع
-    var v = hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    var v = hasProjectNumber(state) ? 7 : hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
@@ -3323,7 +3348,7 @@ body[data-screen=home] #tab-add{display:none}
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 6) {
+    if (isObject(d) && d.version > 7) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
@@ -3334,7 +3359,7 @@ body[data-screen=home] #tab-add{display:none}
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
     ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if ([1, 2, 3, 4, 5, 6].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4, 5, 6, 7].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
     if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
@@ -3345,7 +3370,7 @@ body[data-screen=home] #tab-add{display:none}
     if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
-    if (hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
+    if (hasProjectNumber(d) ? d.version !== 7 : hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -3477,6 +3502,8 @@ body[data-screen=home] #tab-add{display:none}
     // flow: مصروف أو دخل؛ بلا قيمة = الاثنان
     if (o.flow) c.flow = o.flow;
     if (o.color) c.color = o.color;
+    // رقم واتساب المشروع (زبونه) يعيش مع المشروع نفسه: لا يختلط باسم شخص ولا يضيع بتغيير الاسم
+    if (o.phone) { c.phone = o.phone; c.app = o.app; }
     return c;
   }
   function checkCat(c) {
@@ -3487,6 +3514,8 @@ body[data-screen=home] #tab-add{display:none}
     if (c.contract !== undefined && !(Number.isInteger(c.contract) && c.contract > 0 && c.contract <= MAX_FILS)) return 'المبلغ المتوقع غير صحيح';
     if (c.flow !== undefined && !has(KINDS, c.flow)) return 'اختر مصروف أو دخل';
     if (c.color !== undefined && CAT_COLORS.indexOf(c.color) === -1) return 'اللون غير صحيح';
+    if ((c.phone !== undefined || c.app !== undefined) && !(typeof c.phone === 'string' && PHONE_RE.test(c.phone) &&
+        normalizePhone('+' + c.phone) === c.phone && APPS.indexOf(c.app) !== -1)) return 'رقم واتساب المشروع غير صحيح';
     return null;
   }
   function buildMove(o) {
@@ -3535,7 +3564,8 @@ body[data-screen=home] #tab-add{display:none}
     var group = groupValue(keep('group'));
     // المشروع يقبض ويصرف، فلا اتجاه له
     var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: group,
-      budget: money.budget, contract: money.contract, flow: group === 'project' ? '' : keep('flow'), color: keep('color') });
+      budget: money.budget, contract: money.contract, flow: group === 'project' ? '' : keep('flow'), color: keep('color'),
+      phone: old && old.phone, app: old && old.app });
     var err = checkCat(c);
     if (!err && (!old || nameKey(old.name) !== nameKey(c.name)) && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
     if (err) return fail(state, err);
@@ -3543,6 +3573,19 @@ body[data-screen=home] #tab-add{display:none}
     res.id = c.id;
     return res;
   }
+  // phone فارغ = حذف الرقم
+  function setProjectNumber(state, id, phone, app) {
+    var list = state.cats || [];
+    var old = list.filter(function (c) { return c.id === id && c.group === 'project'; })[0];
+    if (!old) return fail(state, 'المشروع غير موجود');
+    var digits = String(phone || '').trim() ? inputPhone(phone) : '';
+    if (digits === null) return fail(state, 'رقم الهاتف غير صحيح. مثال: 0791234567 أو +962791234567');
+    if (digits && APPS.indexOf(app) === -1) return fail(state, 'اختر واتساب أو واتساب الأعمال');
+    var c = buildCat(Object.assign({}, old, { phone: digits, app: app }));
+    return success(withList(state, 'cats', list.map(function (x) { return x === old ? c : x; })));
+  }
+  function hasProjectNumber(state) { return Array.isArray(state.cats) && state.cats.some(function (c) { return !!(c && c.phone); }); }
+
   // اقتراحات يضيفها المستخدم إن أراد. معرّف ثابت: من أضافها على جهازين تُدمج واحدة
   // بلا «راتب» و«ديون»: لهما مكانهما، وفئة لهما تعدّ المبلغ مرتين
   var SUGGESTED = [
@@ -4339,7 +4382,8 @@ body[data-screen=home] #tab-add{display:none}
       if (isObject(c) && has(c, 'contract')) keys.push('contract');
       if (isObject(c) && has(c, 'flow')) keys.push('flow');
       if (isObject(c) && has(c, 'color')) keys.push('color');
-      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || (has(c, 'contract') && !c.contract) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
+      if (isObject(c) && (has(c, 'phone') || has(c, 'app'))) keys.push('phone', 'app');
+      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || (has(c, 'contract') && !c.contract) || (has(c, 'phone') && !c.phone) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
           ids.has(c.id) || typeof c.name !== 'string' || typeof c.group !== 'string' || checkCat(c) !== null) return false;
       ids.add(c.id);
       return true;
@@ -4405,6 +4449,7 @@ body[data-screen=home] #tab-add{display:none}
     saveDue: saveDue,
     dealTotal: dealTotal,
     dealText: dealText,
+    setProjectNumber: setProjectNumber,
     removeDue: removeDue,
     memberRecords: memberRecords,
     memberStats: memberStats,
@@ -4823,6 +4868,107 @@ body[data-screen=home] #tab-add{display:none}
     if (r.foot) full(r.foot);
   }
 
+  /* ---------- فاتورة مشروع ---------- */
+  // opts.full: الكاملة (أعضاء ومصاريف). وإلا «للزبون»: المقبوض منه وحده، بلا أسماء ولا تكاليف ولا ملاحظات
+  function projectInvoice(state, id, opts) {
+    var o = opts || {};
+    var project = (state.cats || []).filter(function (c) { return c.id === id && c.group === 'project'; })[0];
+    if (!project) return null;
+    var members = (state.members || []).filter(function (m) { return m.proj === id; });
+    var records = new Map(members.map(function (m) { return [m.id, L.memberRecords(state, m.id)]; }));
+    var moves = (state.moves || []).filter(function (m) { return m.cat === id || m.proj === id; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    // من له أجر أو دفعنا له: ما قبضناه منه ليس دفعة من الزبون
+    var worker = function (mem) {
+      return (records.get(mem) || []).some(function (r) { return r.type === 'theirs' || r.type === 'paid'; });
+    };
+    if (!o.full) moves = moves.filter(function (m) { return m.kind === 'income' && !worker(m.mem); });
+    var money = function (f) { return L.formatAmount(f); };
+    var out = { kind: 'project', full: !!o.full, project: project.name, asOf: o.asOf || '',
+      title: o.full ? 'فاتورة المشروع الكاملة' : 'فاتورة — دفعات مستلمة', sections: [], due: [] };
+    var ofCur = function (cur) { return moves.filter(function (m) { return (m.cur || 'JOD') === cur; }); };
+    var total = function (list, kind) { return list.reduce(function (n, m) { return n + (m.kind === kind ? m.amount : 0); }, 0); };
+    var used = Object.keys(L.CURRENCIES).filter(function (cur) { return ofCur(cur).length; });
+    if (!o.full) {
+      used.forEach(function (cur) {
+        var list = ofCur(cur), sum = money(total(list, 'income'));
+        out.sections.push({ title: 'الدفعات بال' + L.CURRENCIES[cur], cols: 'client', dated: true,
+          header: ['التاريخ', 'البيان', 'المبلغ'], rows: list.map(function (m) { return [m.date, 'دفعة مستلمة', money(m.amount)]; }),
+          total: ['', 'المجموع', sum] });
+        out.due.push('مجموع المقبوض منك: ' + sum + ' ' + L.CURRENCIES[cur]);
+      });
+      return out.sections.length ? out : null;
+    }
+    used.forEach(function (cur) {
+      var got = total(ofCur(cur), 'income'), spent = total(ofCur(cur), 'expense'), unit = ' ' + L.CURRENCIES[cur];
+      out.due.push('المقبوض: ' + money(got) + unit, 'المصروف: ' + money(spent) + unit,
+        'الصافي النقدي: ' + (got < spent ? '\u200E-' : '') + money(Math.abs(got - spent)) + unit);
+    });
+    var names = new Map(members.map(function (m) {
+      var section = (state.sections || []).filter(function (x) { return x.id === m.sec; })[0];
+      return [m.id, m.name + (section ? ' (' + section.name + ')' : '')];
+    }));
+    var stats = members.map(function (m) { return { name: names.get(m.id), cur: L.memberStats(state, m.id).cur }; });
+    Object.keys(L.CURRENCIES).forEach(function (cur) {
+      var rows = [], agreed = 0, paid = 0, owe = 0, claim = 0;
+      stats.forEach(function (m) {
+        var t = m.cur[cur];
+        if (!t) return;
+        // من سجله قبض فقط (كالزبون): «المتفق» ما لنا عنده و«المدفوع» ما قبضناه
+        var income = !t.theirs && !t.paid;
+        // وما قبضناه منه زيادة على المتفق ليس أجراً باقياً له
+        var balance = income ? Math.min(t.balance, 0) : t.balance;
+        if (!income) { agreed += t.theirs; paid += t.paid; }
+        if (balance > 0) owe += balance;
+        else claim -= balance;
+        rows.push([m.name + (income ? ' — قبض' : ''), money(income ? t.mine : t.theirs), money(income ? t.got : t.paid),
+          !balance ? (income ? '—' : 'مسدد') : (balance > 0 ? 'له ' : 'لنا ') + money(Math.abs(balance))]);
+      });
+      if (!rows.length) return;
+      out.sections.push({ title: 'الأعضاء بال' + L.CURRENCIES[cur], cols: 'members',
+        header: ['الاسم', 'المتفق عليه', 'المدفوع', 'الباقي'], rows: rows, total: ['مجموع أجور الأعضاء', money(agreed), money(paid), ''] });
+      if (owe) out.due.push('الباقي للأعضاء: ' + money(owe) + ' ' + L.CURRENCIES[cur]);
+      if (claim) out.due.push('الباقي لنا عند الأعضاء: ' + money(claim) + ' ' + L.CURRENCIES[cur]);
+    });
+    used.forEach(function (cur) {
+      var list = ofCur(cur);
+      out.sections.push({ title: 'الحركات بال' + L.CURRENCIES[cur], cols: 'moves', dated: true,
+        header: ['التاريخ', 'البيان', 'مقبوض', 'مصروف'],
+        rows: list.map(function (m) {
+          var cat = m.cat !== id && (state.cats || []).filter(function (c) { return c.id === m.cat; })[0];
+          var parts = [names.get(m.mem) || (cat && cat.name) || (m.kind === 'income' ? 'دفعة مستلمة' : 'مصروف')];
+          if (o.notes && m.note) parts.push(m.note);
+          return [m.date, parts.join(' — '), m.kind === 'income' ? money(m.amount) : '—', m.kind === 'expense' ? money(m.amount) : '—'];
+        }),
+        total: ['', 'المجموع', money(total(list, 'income')), money(total(list, 'expense'))] });
+    });
+    return out.sections.length ? out : null;
+  }
+  // [الحافة اليمنى، العرض، رقم؟] لكل عمود
+  var PROJECT_COLS = {
+    client: [[1168, 220, true], [930, 450], [330, 260, true]],
+    moves: [[1168, 170, true], [990, 460], [510, 210, true], [280, 210, true]],
+    members: [[1168, 420], [720, 190, true], [510, 190, true], [300, 230, true]]
+  };
+  function projectLines(r, row) {
+    var full = function (text, style) { row([[text, W - M - 16, W - 2 * M - 32]], style); };
+    if (r.head) full(r.head, 'head');
+    full(r.title, 'band');
+    full('المشروع: ' + r.project, 'head');
+    if (r.asOf) full('التاريخ: \u2066' + r.asOf + '\u2069');
+    r.sections.forEach(function (s) {
+      var cells = function (values, numbers) {
+        return PROJECT_COLS[s.cols].map(function (c, i) { return [values[i], c[0], c[1], numbers && c[2]]; });
+      };
+      full(s.title, 'section');
+      var header = row(cells(s.header), 'th');
+      s.rows.forEach(function (values, i) { row(cells(values, true), i % 2 ? 'zebra' : '').repeat = header; });
+      row(cells(s.total, true), 'total').repeat = header;
+    });
+    r.due.forEach(function (text) { full(text, 'due'); });
+    if (r.foot) full(r.foot);
+  }
+
   // نص للواتساب أو الرسالة: العنوان والرصيد دائماً، ثم أحدث الحركات ما دام الطول يسمح
   function logText(s, max) {
     var period = s.from ? 'من تاريخ \u2066' + s.from + '\u2069' + (s.opening.length ? '، رصيد سابق: ' + s.opening.join('، و') : '') : '';
@@ -5004,6 +5150,10 @@ body[data-screen=home] #tab-add{display:none}
       return out;
     };
     if (r.logo) out.push({ cells: [], style: '', logo: r.logo });
+    if (r.kind === 'project') {
+      projectLines(r, row);
+      return out;
+    }
     if (r.kind === 'invoice') {
       invoiceLines(r, row);
       return out;
@@ -5193,6 +5343,7 @@ body[data-screen=home] #tab-add{display:none}
     statementText: statementText,
     personStatement: personStatement,
     invoice: invoice,
+    projectInvoice: projectInvoice,
     logText: logText,
     xlsx: xlsx,
     pdf: function (pages) { return pdf(pages); },
@@ -6370,6 +6521,10 @@ window.Book = function (c) {
       var p = L.projectStats(c.state(), x.id), info = lastOf(x.id, p);
       return { x: x, p: p, info: info, date: info.last ? info.last.item.date : '' };
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    // المثبّتة أولاً، وكل فريق بترتيبه
+    var pins = c.prefs().pins;
+    var pinned = function (it) { return pins.indexOf(it.x.id) !== -1; };
+    list = list.filter(pinned).concat(list.filter(function (it) { return !pinned(it); }));
     if (!list.length) empty(box, 'لا مشاريع بعد. أنشئ أول مجموعة وأضف أعضاءها.');
     list.forEach(function (it) {
       var x = it.x, p = it.p, info = it.info, last = info.last;
@@ -6377,7 +6532,17 @@ window.Book = function (c) {
       var face = el('span', 'gface');
       face.append(c.icon('users'));
       var who = el('span', 'who'), line = el('small', 'last');
-      who.append(el('bdi', 'name', x.name));
+      var title = el('span', 'proj-title');
+      if (pinned(it)) {
+        var pin = c.icon('pin');
+        pin.classList.add('pin');
+        pin.removeAttribute('aria-hidden');
+        pin.setAttribute('role', 'img');
+        pin.setAttribute('aria-label', 'مثبّت');
+        title.append(pin);
+      }
+      title.append(el('bdi', 'name', x.name));
+      who.append(title);
       if (last) {
         if (info.names.has(last.mem)) line.append(el('bdi', '', info.names.get(last.mem)), ': ');
         line.append(last.what + ' ', num(last.item.amount));
@@ -6403,11 +6568,52 @@ window.Book = function (c) {
       // بلا أرصدة أعضاء: الصافي النقدي
       if (!roll.claim && !roll.owe) sum('الصافي ', p.cash, p.cash < 0 ? 'owe-t' : p.cash > 0 ? 'owed-t' : 'zero-t');
       row.append(face, who, side);
-      box.append(row);
+      // زر الخيارات خارج الصف: لا يفتح المشروع
+      var item = el('div', 'proj-item'), more = button('proj-more', '', 'خيارات ' + x.name, function () { openMenu(x.id); });
+      more.append(c.icon('more'));
+      item.append(row, more);
+      box.append(item);
     });
     // أول مرة: النموذج مفتوح
     if (!list.length) $('proj-new').open = true;
   }
+  /* ---------- خيارات المشروع من القائمة ---------- */
+  var menuFor = null;
+  function openMenu(id) {
+    c.sync();
+    var x = catById(id);
+    if (!x) return;
+    menuFor = id;
+    $('pm-title').replaceChildren(el('bdi', '', x.name));
+    $('pm-pin').textContent = c.prefs().pins.indexOf(id) === -1 ? 'تثبيت المشروع' : 'إلغاء التثبيت';
+    $('pm-dialog').showModal();
+    c.guard();
+  }
+  // يغلق القائمة ثم ينفّذ، إن بقي المشروع موجوداً
+  function fromMenu(button, act) {
+    $(button).addEventListener('click', function () {
+      $('pm-dialog').close();
+      c.sync();
+      if (catById(menuFor)) act(menuFor);
+    });
+  }
+  function unpin(id) { return c.prefs().pins.filter(function (x) { return x !== id; }); }
+  fromMenu('pm-pin', function (id) {
+    var pins = unpin(id);
+    if (pins.length === c.prefs().pins.length) pins.push(id);
+    c.setPref('pins', pins);
+    renderProjects();
+  });
+  fromMenu('pm-invoice', function (id) { c.invoice(id); });
+  fromMenu('pm-rename', function (id) {
+    openCat(id);
+    $('cat-edit-box').open = true;
+    $('cat-edit-box').scrollIntoView();
+    $('e-name').focus();
+  });
+  // نفس الحذف وتأكيده من صفحة المشروع
+  fromMenu('pm-delete', function (id) { cat = id; removeShown(); });
+  $('pm-close').addEventListener('click', function () { $('pm-dialog').close(); });
   function members(n) { return n === 1 ? 'عضو واحد' : n === 2 ? 'عضوان' : n + (n <= 10 ? ' أعضاء' : ' عضواً'); }
   function meter(value, max, label) {
     var bar = el('progress', value > max ? 'over' : '');
@@ -6550,6 +6756,7 @@ window.Book = function (c) {
     cat = null;
     if (apply({ ok: true, state: L.removeCat(c.state(), gone) })) cat = gone;
     else {
+      c.setPref('pins', unpin(gone));
       if ($('cat-dialog').open) $('cat-dialog').close();
       c.go(back);
     }
@@ -8149,7 +8356,9 @@ window.Lists = function (c) {
       transfer: p.transfer !== false,
       totals: p.totals !== false,
       time: p.time !== false,
-      words: p.words !== false
+      words: p.words !== false,
+      // المشاريع المثبّتة على هذا الجهاز فقط
+      pins: Array.isArray(p.pins) ? p.pins : []
     };
   }
   function setPref(name, value) {
@@ -9655,6 +9864,7 @@ window.Lists = function (c) {
     data.foot = [p.foot, p.showDate ? 'تاريخ الطباعة ' + today() : ''].filter(Boolean).join(' — ');
     if (!p.asc && data.kind === 'statement') data.entries.reverse();
     if (!p.asc && data.kind === 'invoice') data.groups.forEach(function (g) { g.rows.reverse(); });
+    if (!p.asc && data.kind === 'project') data.sections.forEach(function (s) { if (s.dated) s.rows.reverse(); });
     return data;
   }
   function defaultApp() { return prefs().biz ? 'wab' : 'wa'; }
@@ -10091,8 +10301,9 @@ window.Lists = function (c) {
   function confirmImport(res, synced) {
     if (window.Lock && window.Lock.locked()) { setTimeout(function () { confirmImport(res, synced); }, 500); return; }
       sync();
-      var lost = Object.keys(state.contacts || {}).filter(function (k) {
-        return !Object.prototype.hasOwnProperty.call(res.state.contacts || {}, k);
+      var kept = numbersOf(res.state);
+      var lost = Object.keys(numbersOf(state)).filter(function (k) {
+        return !Object.prototype.hasOwnProperty.call(kept, k);
       }).length;
       var phones = phoneChanges(res.state, 'وبالملف');
       if (!confirm((corrupt ? 'سيتم استبدال البيانات التالفة (لا نعرف عدد حركاتها'
@@ -10540,25 +10751,48 @@ window.Lists = function (c) {
   /* ---------- الفاتورة ---------- */
   // لشخص الصفحة المفتوحة: حسابه العام وكل مشاريعه معاً، أو عضو المشروع وحده
   var invFor = null, invPicked = null;
-  function openInvoice() {
+  // projectId: من قائمة المشاريع دون فتح المشروع
+  function openInvoice(projectId) {
     sync();
-    var member = view === 'member' && lists.currentMember();
-    var p = !member && selectedPerson();
-    if (!member && !p) return;
-    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key };
+    var id = typeof projectId === 'string' ? projectId : view === 'cat' && book.parent() === 'projects' && book.current();
+    var project = id && catOf(id);
+    var member = !project && view === 'member' && lists.currentMember();
+    var p = !member && !project && selectedPerson();
+    if (project) invFor = { name: project.name, project: project.id };
+    else if (member) invFor = { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' };
+    else if (p) invFor = { name: p.person, key: p.key };
+    else return;
     invPicked = null;
-    var c = L.contactFor(state, invFor.name);
+    var c = invoiceContact();
+    $('inv-kind').hidden = $('inv-kind-hint').hidden = $('inv-save').hidden = !project;
+    $('inv-form').querySelector('input[name=kind][value=client]').checked = true;
     $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
     $('inv-number').hidden = !!c;
     invoiceTo(c);
     $('inv-phone').value = '';
-    $('inv-app').value = defaultApp();
+    $('inv-app').value = c ? c.app : defaultApp();
     $('inv-notes').checked = false;
+    invoiceKind();
     waMsg('inv-msg', '');
     $('inv-dialog').showModal();
     guard();
   }
+  function catOf(id) { return (state.cats || []).filter(function (x) { return x.id === id; })[0]; }
+  // رقم المشروع محفوظ مع المشروع، ورقم الشخص في جهات الاتصال
+  function invoiceContact() {
+    if (!invFor.project) return L.contactFor(state, invFor.name);
+    var x = catOf(invFor.project);
+    return x && x.phone ? { phone: x.phone, app: x.app } : null;
+  }
+  function fullInvoice() { return !!invFor.project && $('inv-form').querySelector('input[name=kind]:checked').value === 'full'; }
+  function invoiceKind() {
+    var full = fullInvoice();
+    $('inv-notes-row').hidden = !!invFor.project && !full;
+    $('inv-kind-hint').textContent = full ? 'فيها أسماء الأعضاء وأتعابهم ومصاريف المشروع. لا ترسلها للزبون.'
+      : 'الدفعات المقبوضة من الزبون ومجموعها فقط: بلا أسماء ولا تكاليف.';
+  }
   function invoiceTo(c) {
+    $('inv-change').hidden = !invFor.project || !$('inv-number').hidden;
     $('inv-to').hidden = !c;
     $('inv-to').querySelector('bdi').textContent = c ? '+' + c.phone : '';
   }
@@ -10566,25 +10800,39 @@ window.Lists = function (c) {
   function linkForInvoice(name) {
     var raw = $('inv-phone').value.trim(), digits = L.inputPhone(raw);
     if (!raw) { waMsg('inv-msg', 'اكتب الرقم أو اختره من جهات الاتصال.', true); return false; }
-    if (digits && !confirmLink(name, digits, null, invPicked)) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
-    var res = L.setContact(state, name, raw, $('inv-app').value);
+    var res;
+    if (invFor.project) {
+      // رقم يخص شخصاً (عاملاً مثلاً): نتأكد قبل أن يصير رقم المشروع
+      var owner = digits && L.checkPerson(state, '', raw).owner;
+      if (owner && !confirm('الرقم \u2066+' + digits + '\u2069 مربوط بـ«' + owner + '». تجعله رقم المشروع؟')) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
+      res = L.setProjectNumber(state, invFor.project, raw, $('inv-app').value);
+    } else {
+      if (digits && !confirmLink(name, digits, null, invPicked)) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
+      res = L.setContact(state, name, raw, $('inv-app').value);
+    }
     var err = res.ok ? save(res.state) : res.error;
     if (err) { waMsg('inv-msg', err, true); return false; }
     render();
     $('inv-number').hidden = true;
-    invoiceTo(L.contactFor(state, name));
+    invoiceTo(invoiceContact());
     return true;
   }
   function sendInvoice(fmt) {
     sync();
     if (!invFor || corrupt) { render(); return; }
-    if (!L.contactFor(state, invFor.name) && !linkForInvoice(invFor.name)) return;
-    var data = X.invoice(state, invFor.key, { asOf: today(), notes: $('inv-notes').checked,
-      proj: invFor.proj, general: !invFor.proj });
-    if (!data) { waMsg('inv-msg', 'لا توجد حركات لهذا الشخص.', true); return; }
+    if ((!$('inv-number').hidden || !invoiceContact()) && !linkForInvoice(invFor.name)) return;
+    var full = fullInvoice(), notes = $('inv-notes').checked;
+    var data = invFor.project ? X.projectInvoice(state, invFor.project, { asOf: today(), full: full, notes: full && notes })
+      : X.invoice(state, invFor.key, { asOf: today(), notes: notes, proj: invFor.proj, general: !invFor.proj });
+    if (!data) {
+      waMsg('inv-msg', !invFor.project ? 'لا توجد حركات لهذا الشخص.' : full ? 'لا توجد حركات في هذا المشروع.' : 'لا توجد دفعات مقبوضة من الزبون بعد.', true);
+      return;
+    }
+    var to = invoiceContact();
+    if (full && !confirm('الفاتورة الكاملة فيها أتعاب الأعضاء ومصاريفك. إرسالها إلى \u2066+' + to.phone + '\u2069؟')) return;
     var bytes = (fmt === 'png' ? X.png : X.reportPdf)(decorate(data));
     if (!bytes) { waMsg('inv-msg', 'الفاتورة أطول من أن تكون صورة. اختر PDF.', true); return; }
-    var c = L.contactFor(state, invFor.name);
+    var c = invoiceContact();
     deliver(statementName(invFor.name, fmt).replace(/^kashf/, 'fatura'), fmt === 'png' ? 'image/png' : 'application/pdf',
       bytes, c.phone, c.app, invFor.name, function (text, isError) { waMsg('inv-msg', text, isError); },
       function () {
@@ -10598,6 +10846,27 @@ window.Lists = function (c) {
       });
   }
   $('inv-btn').addEventListener('click', openInvoice);
+  $('inv-kind').addEventListener('change', function () { waMsg('inv-msg', ''); invoiceKind(); });
+  $('inv-change').addEventListener('click', function () {
+    var c = invoiceContact();
+    $('inv-number').hidden = false;
+    $('inv-phone').value = c ? '+' + c.phone : '';
+    $('inv-change').hidden = true;
+  });
+  $('inv-save').addEventListener('click', function () {
+    sync();
+    if (!invFor || !invFor.project || corrupt) return;
+    // خانة فارغة ورقم محفوظ: حذف
+    if (!$('inv-phone').value.trim() && invoiceContact()) {
+      if (!confirm('حذف رقم المشروع؟')) return;
+      var res = L.setProjectNumber(state, invFor.project, '');
+      var err = res.ok ? save(res.state) : res.error;
+      if (!err) { render(); invoiceTo(null); }
+      waMsg('inv-msg', err || 'حُذف الرقم.', !!err);
+      return;
+    }
+    if (linkForInvoice(invFor.name)) waMsg('inv-msg', 'حُفظ الرقم.');
+  });
   $('inv-pick').hidden = !picker;
   $('inv-pick').addEventListener('click', function () { waMsg('inv-msg', ''); fromPhone('invoice'); });
   $('inv-close').addEventListener('click', function () { $('inv-dialog').close(); });
@@ -10869,8 +11138,13 @@ window.Lists = function (c) {
   }
   function phoneText(phone) { return '\u2066+' + phone + '\u2069'; }
   // أرقام المصدر المختلفة عن الجهاز؛ المبدّلة أولاً حتى لا يخفيها الاختصار
+  function numbersOf(s) {
+    var all = Object.assign({}, s.contacts);
+    (s.cats || []).forEach(function (c) { if (c.phone) all['\u0000' + c.id] = { name: 'مشروع ' + c.name, phone: c.phone }; });
+    return all;
+  }
   function phoneChanges(other, where) {
-    var mine = state.contacts || {}, theirs = other.contacts || {};
+    var mine = numbersOf(state), theirs = numbersOf(other);
     var changed = [], added = [];
     Object.keys(theirs).forEach(function (k) {
       var old = Object.prototype.hasOwnProperty.call(mine, k) ? mine[k].phone : null;
@@ -11199,6 +11473,7 @@ window.Lists = function (c) {
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
+    invoice: function (id) { openInvoice(id); },
     words: function (fils, cur) { return prefs().words && !prefs().hide ? L.amountWords(fils, cur) : ''; },
     debtReset: function () { debtPicked = null; groupTyped = false; fillGroups(); $('q-group').value = ''; $('mv-error').textContent = ''; showDebtLink(); },
     debtLink: showDebtLink,

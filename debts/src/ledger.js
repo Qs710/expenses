@@ -648,7 +648,7 @@
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
     // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو اتجاه أو لون لفئة أو حركة مربوطة بمشروع
-    var v = hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    var v = hasProjectNumber(state) ? 7 : hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
@@ -692,7 +692,7 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 6) {
+    if (isObject(d) && d.version > 7) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
@@ -703,7 +703,7 @@
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
     ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if ([1, 2, 3, 4, 5, 6].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4, 5, 6, 7].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
     if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
@@ -714,7 +714,7 @@
     if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
-    if (hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
+    if (hasProjectNumber(d) ? d.version !== 7 : hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -846,6 +846,8 @@
     // flow: مصروف أو دخل؛ بلا قيمة = الاثنان
     if (o.flow) c.flow = o.flow;
     if (o.color) c.color = o.color;
+    // رقم واتساب المشروع (زبونه) يعيش مع المشروع نفسه: لا يختلط باسم شخص ولا يضيع بتغيير الاسم
+    if (o.phone) { c.phone = o.phone; c.app = o.app; }
     return c;
   }
   function checkCat(c) {
@@ -856,6 +858,8 @@
     if (c.contract !== undefined && !(Number.isInteger(c.contract) && c.contract > 0 && c.contract <= MAX_FILS)) return 'المبلغ المتوقع غير صحيح';
     if (c.flow !== undefined && !has(KINDS, c.flow)) return 'اختر مصروف أو دخل';
     if (c.color !== undefined && CAT_COLORS.indexOf(c.color) === -1) return 'اللون غير صحيح';
+    if ((c.phone !== undefined || c.app !== undefined) && !(typeof c.phone === 'string' && PHONE_RE.test(c.phone) &&
+        normalizePhone('+' + c.phone) === c.phone && APPS.indexOf(c.app) !== -1)) return 'رقم واتساب المشروع غير صحيح';
     return null;
   }
   function buildMove(o) {
@@ -904,7 +908,8 @@
     var group = groupValue(keep('group'));
     // المشروع يقبض ويصرف، فلا اتجاه له
     var c = buildCat({ id: old ? old.id : newId(list), name: f.name, group: group,
-      budget: money.budget, contract: money.contract, flow: group === 'project' ? '' : keep('flow'), color: keep('color') });
+      budget: money.budget, contract: money.contract, flow: group === 'project' ? '' : keep('flow'), color: keep('color'),
+      phone: old && old.phone, app: old && old.app });
     var err = checkCat(c);
     if (!err && (!old || nameKey(old.name) !== nameKey(c.name)) && list.some(function (x) { return x !== old && nameKey(x.name) === nameKey(c.name); })) err = 'يوجد فئة بنفس الاسم';
     if (err) return fail(state, err);
@@ -912,6 +917,19 @@
     res.id = c.id;
     return res;
   }
+  // phone فارغ = حذف الرقم
+  function setProjectNumber(state, id, phone, app) {
+    var list = state.cats || [];
+    var old = list.filter(function (c) { return c.id === id && c.group === 'project'; })[0];
+    if (!old) return fail(state, 'المشروع غير موجود');
+    var digits = String(phone || '').trim() ? inputPhone(phone) : '';
+    if (digits === null) return fail(state, 'رقم الهاتف غير صحيح. مثال: 0791234567 أو +962791234567');
+    if (digits && APPS.indexOf(app) === -1) return fail(state, 'اختر واتساب أو واتساب الأعمال');
+    var c = buildCat(Object.assign({}, old, { phone: digits, app: app }));
+    return success(withList(state, 'cats', list.map(function (x) { return x === old ? c : x; })));
+  }
+  function hasProjectNumber(state) { return Array.isArray(state.cats) && state.cats.some(function (c) { return !!(c && c.phone); }); }
+
   // اقتراحات يضيفها المستخدم إن أراد. معرّف ثابت: من أضافها على جهازين تُدمج واحدة
   // بلا «راتب» و«ديون»: لهما مكانهما، وفئة لهما تعدّ المبلغ مرتين
   var SUGGESTED = [
@@ -1708,7 +1726,8 @@
       if (isObject(c) && has(c, 'contract')) keys.push('contract');
       if (isObject(c) && has(c, 'flow')) keys.push('flow');
       if (isObject(c) && has(c, 'color')) keys.push('color');
-      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || (has(c, 'contract') && !c.contract) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
+      if (isObject(c) && (has(c, 'phone') || has(c, 'app'))) keys.push('phone', 'app');
+      if (!hasExactKeys(c, keys) || (has(c, 'budget') && !c.budget) || (has(c, 'contract') && !c.contract) || (has(c, 'phone') && !c.phone) || typeof c.id !== 'string' || !ID_RE.test(c.id) ||
           ids.has(c.id) || typeof c.name !== 'string' || typeof c.group !== 'string' || checkCat(c) !== null) return false;
       ids.add(c.id);
       return true;
@@ -1774,6 +1793,7 @@
     saveDue: saveDue,
     dealTotal: dealTotal,
     dealText: dealText,
+    setProjectNumber: setProjectNumber,
     removeDue: removeDue,
     memberRecords: memberRecords,
     memberStats: memberStats,

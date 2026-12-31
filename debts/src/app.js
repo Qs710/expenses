@@ -113,7 +113,9 @@
       transfer: p.transfer !== false,
       totals: p.totals !== false,
       time: p.time !== false,
-      words: p.words !== false
+      words: p.words !== false,
+      // المشاريع المثبّتة على هذا الجهاز فقط
+      pins: Array.isArray(p.pins) ? p.pins : []
     };
   }
   function setPref(name, value) {
@@ -1619,6 +1621,7 @@
     data.foot = [p.foot, p.showDate ? 'تاريخ الطباعة ' + today() : ''].filter(Boolean).join(' — ');
     if (!p.asc && data.kind === 'statement') data.entries.reverse();
     if (!p.asc && data.kind === 'invoice') data.groups.forEach(function (g) { g.rows.reverse(); });
+    if (!p.asc && data.kind === 'project') data.sections.forEach(function (s) { if (s.dated) s.rows.reverse(); });
     return data;
   }
   function defaultApp() { return prefs().biz ? 'wab' : 'wa'; }
@@ -2055,8 +2058,9 @@
   function confirmImport(res, synced) {
     if (window.Lock && window.Lock.locked()) { setTimeout(function () { confirmImport(res, synced); }, 500); return; }
       sync();
-      var lost = Object.keys(state.contacts || {}).filter(function (k) {
-        return !Object.prototype.hasOwnProperty.call(res.state.contacts || {}, k);
+      var kept = numbersOf(res.state);
+      var lost = Object.keys(numbersOf(state)).filter(function (k) {
+        return !Object.prototype.hasOwnProperty.call(kept, k);
       }).length;
       var phones = phoneChanges(res.state, 'وبالملف');
       if (!confirm((corrupt ? 'سيتم استبدال البيانات التالفة (لا نعرف عدد حركاتها'
@@ -2504,25 +2508,48 @@
   /* ---------- الفاتورة ---------- */
   // لشخص الصفحة المفتوحة: حسابه العام وكل مشاريعه معاً، أو عضو المشروع وحده
   var invFor = null, invPicked = null;
-  function openInvoice() {
+  // projectId: من قائمة المشاريع دون فتح المشروع
+  function openInvoice(projectId) {
     sync();
-    var member = view === 'member' && lists.currentMember();
-    var p = !member && selectedPerson();
-    if (!member && !p) return;
-    invFor = member ? { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' } : { name: p.person, key: p.key };
+    var id = typeof projectId === 'string' ? projectId : view === 'cat' && book.parent() === 'projects' && book.current();
+    var project = id && catOf(id);
+    var member = !project && view === 'member' && lists.currentMember();
+    var p = !member && !project && selectedPerson();
+    if (project) invFor = { name: project.name, project: project.id };
+    else if (member) invFor = { name: member.name, key: L.nameKey(member.name), proj: member.proj || '' };
+    else if (p) invFor = { name: p.person, key: p.key };
+    else return;
     invPicked = null;
-    var c = L.contactFor(state, invFor.name);
+    var c = invoiceContact();
+    $('inv-kind').hidden = $('inv-kind-hint').hidden = $('inv-save').hidden = !project;
+    $('inv-form').querySelector('input[name=kind][value=client]').checked = true;
     $('inv-title').replaceChildren('فاتورة — ', el('bdi', '', invFor.name));
     $('inv-number').hidden = !!c;
     invoiceTo(c);
     $('inv-phone').value = '';
-    $('inv-app').value = defaultApp();
+    $('inv-app').value = c ? c.app : defaultApp();
     $('inv-notes').checked = false;
+    invoiceKind();
     waMsg('inv-msg', '');
     $('inv-dialog').showModal();
     guard();
   }
+  function catOf(id) { return (state.cats || []).filter(function (x) { return x.id === id; })[0]; }
+  // رقم المشروع محفوظ مع المشروع، ورقم الشخص في جهات الاتصال
+  function invoiceContact() {
+    if (!invFor.project) return L.contactFor(state, invFor.name);
+    var x = catOf(invFor.project);
+    return x && x.phone ? { phone: x.phone, app: x.app } : null;
+  }
+  function fullInvoice() { return !!invFor.project && $('inv-form').querySelector('input[name=kind]:checked').value === 'full'; }
+  function invoiceKind() {
+    var full = fullInvoice();
+    $('inv-notes-row').hidden = !!invFor.project && !full;
+    $('inv-kind-hint').textContent = full ? 'فيها أسماء الأعضاء وأتعابهم ومصاريف المشروع. لا ترسلها للزبون.'
+      : 'الدفعات المقبوضة من الزبون ومجموعها فقط: بلا أسماء ولا تكاليف.';
+  }
   function invoiceTo(c) {
+    $('inv-change').hidden = !invFor.project || !$('inv-number').hidden;
     $('inv-to').hidden = !c;
     $('inv-to').querySelector('bdi').textContent = c ? '+' + c.phone : '';
   }
@@ -2530,25 +2557,39 @@
   function linkForInvoice(name) {
     var raw = $('inv-phone').value.trim(), digits = L.inputPhone(raw);
     if (!raw) { waMsg('inv-msg', 'اكتب الرقم أو اختره من جهات الاتصال.', true); return false; }
-    if (digits && !confirmLink(name, digits, null, invPicked)) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
-    var res = L.setContact(state, name, raw, $('inv-app').value);
+    var res;
+    if (invFor.project) {
+      // رقم يخص شخصاً (عاملاً مثلاً): نتأكد قبل أن يصير رقم المشروع
+      var owner = digits && L.checkPerson(state, '', raw).owner;
+      if (owner && !confirm('الرقم \u2066+' + digits + '\u2069 مربوط بـ«' + owner + '». تجعله رقم المشروع؟')) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
+      res = L.setProjectNumber(state, invFor.project, raw, $('inv-app').value);
+    } else {
+      if (digits && !confirmLink(name, digits, null, invPicked)) { waMsg('inv-msg', 'لم يُحفظ الرقم.', true); return false; }
+      res = L.setContact(state, name, raw, $('inv-app').value);
+    }
     var err = res.ok ? save(res.state) : res.error;
     if (err) { waMsg('inv-msg', err, true); return false; }
     render();
     $('inv-number').hidden = true;
-    invoiceTo(L.contactFor(state, name));
+    invoiceTo(invoiceContact());
     return true;
   }
   function sendInvoice(fmt) {
     sync();
     if (!invFor || corrupt) { render(); return; }
-    if (!L.contactFor(state, invFor.name) && !linkForInvoice(invFor.name)) return;
-    var data = X.invoice(state, invFor.key, { asOf: today(), notes: $('inv-notes').checked,
-      proj: invFor.proj, general: !invFor.proj });
-    if (!data) { waMsg('inv-msg', 'لا توجد حركات لهذا الشخص.', true); return; }
+    if ((!$('inv-number').hidden || !invoiceContact()) && !linkForInvoice(invFor.name)) return;
+    var full = fullInvoice(), notes = $('inv-notes').checked;
+    var data = invFor.project ? X.projectInvoice(state, invFor.project, { asOf: today(), full: full, notes: full && notes })
+      : X.invoice(state, invFor.key, { asOf: today(), notes: notes, proj: invFor.proj, general: !invFor.proj });
+    if (!data) {
+      waMsg('inv-msg', !invFor.project ? 'لا توجد حركات لهذا الشخص.' : full ? 'لا توجد حركات في هذا المشروع.' : 'لا توجد دفعات مقبوضة من الزبون بعد.', true);
+      return;
+    }
+    var to = invoiceContact();
+    if (full && !confirm('الفاتورة الكاملة فيها أتعاب الأعضاء ومصاريفك. إرسالها إلى \u2066+' + to.phone + '\u2069؟')) return;
     var bytes = (fmt === 'png' ? X.png : X.reportPdf)(decorate(data));
     if (!bytes) { waMsg('inv-msg', 'الفاتورة أطول من أن تكون صورة. اختر PDF.', true); return; }
-    var c = L.contactFor(state, invFor.name);
+    var c = invoiceContact();
     deliver(statementName(invFor.name, fmt).replace(/^kashf/, 'fatura'), fmt === 'png' ? 'image/png' : 'application/pdf',
       bytes, c.phone, c.app, invFor.name, function (text, isError) { waMsg('inv-msg', text, isError); },
       function () {
@@ -2562,6 +2603,27 @@
       });
   }
   $('inv-btn').addEventListener('click', openInvoice);
+  $('inv-kind').addEventListener('change', function () { waMsg('inv-msg', ''); invoiceKind(); });
+  $('inv-change').addEventListener('click', function () {
+    var c = invoiceContact();
+    $('inv-number').hidden = false;
+    $('inv-phone').value = c ? '+' + c.phone : '';
+    $('inv-change').hidden = true;
+  });
+  $('inv-save').addEventListener('click', function () {
+    sync();
+    if (!invFor || !invFor.project || corrupt) return;
+    // خانة فارغة ورقم محفوظ: حذف
+    if (!$('inv-phone').value.trim() && invoiceContact()) {
+      if (!confirm('حذف رقم المشروع؟')) return;
+      var res = L.setProjectNumber(state, invFor.project, '');
+      var err = res.ok ? save(res.state) : res.error;
+      if (!err) { render(); invoiceTo(null); }
+      waMsg('inv-msg', err || 'حُذف الرقم.', !!err);
+      return;
+    }
+    if (linkForInvoice(invFor.name)) waMsg('inv-msg', 'حُفظ الرقم.');
+  });
   $('inv-pick').hidden = !picker;
   $('inv-pick').addEventListener('click', function () { waMsg('inv-msg', ''); fromPhone('invoice'); });
   $('inv-close').addEventListener('click', function () { $('inv-dialog').close(); });
@@ -2833,8 +2895,13 @@
   }
   function phoneText(phone) { return '\u2066+' + phone + '\u2069'; }
   // أرقام المصدر المختلفة عن الجهاز؛ المبدّلة أولاً حتى لا يخفيها الاختصار
+  function numbersOf(s) {
+    var all = Object.assign({}, s.contacts);
+    (s.cats || []).forEach(function (c) { if (c.phone) all['\u0000' + c.id] = { name: 'مشروع ' + c.name, phone: c.phone }; });
+    return all;
+  }
   function phoneChanges(other, where) {
-    var mine = state.contacts || {}, theirs = other.contacts || {};
+    var mine = numbersOf(state), theirs = numbersOf(other);
     var changed = [], added = [];
     Object.keys(theirs).forEach(function (k) {
       var old = Object.prototype.hasOwnProperty.call(mine, k) ? mine[k].phone : null;
@@ -3163,6 +3230,7 @@
     moveRow: function (m, id) { return book.listRow(m, id); }
   });
   var book = window.Book({
+    invoice: function (id) { openInvoice(id); },
     words: function (fils, cur) { return prefs().words && !prefs().hide ? L.amountWords(fils, cur) : ''; },
     debtReset: function () { debtPicked = null; groupTyped = false; fillGroups(); $('q-group').value = ''; $('mv-error').textContent = ''; showDebtLink(); },
     debtLink: showDebtLink,

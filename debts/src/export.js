@@ -211,6 +211,107 @@
     if (r.foot) full(r.foot);
   }
 
+  /* ---------- فاتورة مشروع ---------- */
+  // opts.full: الكاملة (أعضاء ومصاريف). وإلا «للزبون»: المقبوض منه وحده، بلا أسماء ولا تكاليف ولا ملاحظات
+  function projectInvoice(state, id, opts) {
+    var o = opts || {};
+    var project = (state.cats || []).filter(function (c) { return c.id === id && c.group === 'project'; })[0];
+    if (!project) return null;
+    var members = (state.members || []).filter(function (m) { return m.proj === id; });
+    var records = new Map(members.map(function (m) { return [m.id, L.memberRecords(state, m.id)]; }));
+    var moves = (state.moves || []).filter(function (m) { return m.cat === id || m.proj === id; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    // من له أجر أو دفعنا له: ما قبضناه منه ليس دفعة من الزبون
+    var worker = function (mem) {
+      return (records.get(mem) || []).some(function (r) { return r.type === 'theirs' || r.type === 'paid'; });
+    };
+    if (!o.full) moves = moves.filter(function (m) { return m.kind === 'income' && !worker(m.mem); });
+    var money = function (f) { return L.formatAmount(f); };
+    var out = { kind: 'project', full: !!o.full, project: project.name, asOf: o.asOf || '',
+      title: o.full ? 'فاتورة المشروع الكاملة' : 'فاتورة — دفعات مستلمة', sections: [], due: [] };
+    var ofCur = function (cur) { return moves.filter(function (m) { return (m.cur || 'JOD') === cur; }); };
+    var total = function (list, kind) { return list.reduce(function (n, m) { return n + (m.kind === kind ? m.amount : 0); }, 0); };
+    var used = Object.keys(L.CURRENCIES).filter(function (cur) { return ofCur(cur).length; });
+    if (!o.full) {
+      used.forEach(function (cur) {
+        var list = ofCur(cur), sum = money(total(list, 'income'));
+        out.sections.push({ title: 'الدفعات بال' + L.CURRENCIES[cur], cols: 'client', dated: true,
+          header: ['التاريخ', 'البيان', 'المبلغ'], rows: list.map(function (m) { return [m.date, 'دفعة مستلمة', money(m.amount)]; }),
+          total: ['', 'المجموع', sum] });
+        out.due.push('مجموع المقبوض منك: ' + sum + ' ' + L.CURRENCIES[cur]);
+      });
+      return out.sections.length ? out : null;
+    }
+    used.forEach(function (cur) {
+      var got = total(ofCur(cur), 'income'), spent = total(ofCur(cur), 'expense'), unit = ' ' + L.CURRENCIES[cur];
+      out.due.push('المقبوض: ' + money(got) + unit, 'المصروف: ' + money(spent) + unit,
+        'الصافي النقدي: ' + (got < spent ? '\u200E-' : '') + money(Math.abs(got - spent)) + unit);
+    });
+    var names = new Map(members.map(function (m) {
+      var section = (state.sections || []).filter(function (x) { return x.id === m.sec; })[0];
+      return [m.id, m.name + (section ? ' (' + section.name + ')' : '')];
+    }));
+    var stats = members.map(function (m) { return { name: names.get(m.id), cur: L.memberStats(state, m.id).cur }; });
+    Object.keys(L.CURRENCIES).forEach(function (cur) {
+      var rows = [], agreed = 0, paid = 0, owe = 0, claim = 0;
+      stats.forEach(function (m) {
+        var t = m.cur[cur];
+        if (!t) return;
+        // من سجله قبض فقط (كالزبون): «المتفق» ما لنا عنده و«المدفوع» ما قبضناه
+        var income = !t.theirs && !t.paid;
+        // وما قبضناه منه زيادة على المتفق ليس أجراً باقياً له
+        var balance = income ? Math.min(t.balance, 0) : t.balance;
+        if (!income) { agreed += t.theirs; paid += t.paid; }
+        if (balance > 0) owe += balance;
+        else claim -= balance;
+        rows.push([m.name + (income ? ' — قبض' : ''), money(income ? t.mine : t.theirs), money(income ? t.got : t.paid),
+          !balance ? (income ? '—' : 'مسدد') : (balance > 0 ? 'له ' : 'لنا ') + money(Math.abs(balance))]);
+      });
+      if (!rows.length) return;
+      out.sections.push({ title: 'الأعضاء بال' + L.CURRENCIES[cur], cols: 'members',
+        header: ['الاسم', 'المتفق عليه', 'المدفوع', 'الباقي'], rows: rows, total: ['مجموع أجور الأعضاء', money(agreed), money(paid), ''] });
+      if (owe) out.due.push('الباقي للأعضاء: ' + money(owe) + ' ' + L.CURRENCIES[cur]);
+      if (claim) out.due.push('الباقي لنا عند الأعضاء: ' + money(claim) + ' ' + L.CURRENCIES[cur]);
+    });
+    used.forEach(function (cur) {
+      var list = ofCur(cur);
+      out.sections.push({ title: 'الحركات بال' + L.CURRENCIES[cur], cols: 'moves', dated: true,
+        header: ['التاريخ', 'البيان', 'مقبوض', 'مصروف'],
+        rows: list.map(function (m) {
+          var cat = m.cat !== id && (state.cats || []).filter(function (c) { return c.id === m.cat; })[0];
+          var parts = [names.get(m.mem) || (cat && cat.name) || (m.kind === 'income' ? 'دفعة مستلمة' : 'مصروف')];
+          if (o.notes && m.note) parts.push(m.note);
+          return [m.date, parts.join(' — '), m.kind === 'income' ? money(m.amount) : '—', m.kind === 'expense' ? money(m.amount) : '—'];
+        }),
+        total: ['', 'المجموع', money(total(list, 'income')), money(total(list, 'expense'))] });
+    });
+    return out.sections.length ? out : null;
+  }
+  // [الحافة اليمنى، العرض، رقم؟] لكل عمود
+  var PROJECT_COLS = {
+    client: [[1168, 220, true], [930, 450], [330, 260, true]],
+    moves: [[1168, 170, true], [990, 460], [510, 210, true], [280, 210, true]],
+    members: [[1168, 420], [720, 190, true], [510, 190, true], [300, 230, true]]
+  };
+  function projectLines(r, row) {
+    var full = function (text, style) { row([[text, W - M - 16, W - 2 * M - 32]], style); };
+    if (r.head) full(r.head, 'head');
+    full(r.title, 'band');
+    full('المشروع: ' + r.project, 'head');
+    if (r.asOf) full('التاريخ: \u2066' + r.asOf + '\u2069');
+    r.sections.forEach(function (s) {
+      var cells = function (values, numbers) {
+        return PROJECT_COLS[s.cols].map(function (c, i) { return [values[i], c[0], c[1], numbers && c[2]]; });
+      };
+      full(s.title, 'section');
+      var header = row(cells(s.header), 'th');
+      s.rows.forEach(function (values, i) { row(cells(values, true), i % 2 ? 'zebra' : '').repeat = header; });
+      row(cells(s.total, true), 'total').repeat = header;
+    });
+    r.due.forEach(function (text) { full(text, 'due'); });
+    if (r.foot) full(r.foot);
+  }
+
   // نص للواتساب أو الرسالة: العنوان والرصيد دائماً، ثم أحدث الحركات ما دام الطول يسمح
   function logText(s, max) {
     var period = s.from ? 'من تاريخ \u2066' + s.from + '\u2069' + (s.opening.length ? '، رصيد سابق: ' + s.opening.join('، و') : '') : '';
@@ -392,6 +493,10 @@
       return out;
     };
     if (r.logo) out.push({ cells: [], style: '', logo: r.logo });
+    if (r.kind === 'project') {
+      projectLines(r, row);
+      return out;
+    }
     if (r.kind === 'invoice') {
       invoiceLines(r, row);
       return out;
@@ -581,6 +686,7 @@
     statementText: statementText,
     personStatement: personStatement,
     invoice: invoice,
+    projectInvoice: projectInvoice,
     logText: logText,
     xlsx: xlsx,
     pdf: function (pages) { return pdf(pages); },
