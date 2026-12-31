@@ -75,6 +75,7 @@ window.Lists = function (c) {
       if (last.cur !== 'JOD') line.append(' ' + L.CURRENCIES[last.cur]);
     } else line.textContent = 'لا حركات بعد';
     if (stats.cost && !Object.keys(agreed).length) line.append(' · الكلفة ', num(stats.cost));
+    if (m.client) line.prepend('زبون · ');
     who.append(line);
     row.append(who, balancesNode(stats.cur));
     return row;
@@ -399,6 +400,10 @@ window.Lists = function (c) {
       }
     }
     var res = L.addMember(state, { proj: proj, sec: sec, name: name });
+    if (res.ok && $('pd-client').checked && proj) {
+      var marked = L.setClient(res.state, res.id, true);
+      res = marked.ok ? { ok: true, state: marked.state, id: res.id } : marked;
+    }
     if (!res.ok || !phone) return res;
     var old = L.contactFor(res.state, name);
     var linked = L.setContact(res.state, byName(res.state, res.id), phone, old ? old.app : 'wa');
@@ -412,6 +417,8 @@ window.Lists = function (c) {
     var s = sec && byId('sections', sec), p = cat(proj);
     $('pd-where').textContent = [p && p.name, s && s.name].filter(Boolean).join(' › ');
     $('pd-name').value = $('pd-phone').value = '';
+    $('pd-client').checked = false;
+    $('pd-client-row').hidden = !proj;
     $('pd-suggest').replaceChildren();
     say('pd-msg', '');
     $('person-dialog').showModal();
@@ -468,7 +475,7 @@ window.Lists = function (c) {
     c.go('member');
     toLatest();
     // أول فتح لعضو بلا حركات: نعرض الاتفاق، ومن تخطّاه لا نعيده في هذه الجلسة
-    if (!skipped.has(id) && !L.memberRecords(c.state(), id).length) openAgree(null, true);
+    if (!skipped.has(id) && !byId('members', id).client && !L.memberRecords(c.state(), id).length) openAgree(null, true);
   }
   // كالمحادثة: الأحدث في الأسفل
   function toLatest() { window.scrollTo(0, document.documentElement.scrollHeight); }
@@ -531,6 +538,8 @@ window.Lists = function (c) {
     $('mb-face').textContent = Array.from(m.name)[0];
     $('mb-face').className = 'face ' + c.avatarClass(m.name);
     $('mb-other-box').hidden = !more;
+    $('mb-client-row').hidden = !parent;
+    $('mb-client').checked = !!m.client;
     $('mb-more').setAttribute('aria-expanded', String(more));
     var move = $('mb-section');
     var sections = list('sections').filter(function (s) { return s.proj === m.proj; });
@@ -551,7 +560,13 @@ window.Lists = function (c) {
     var running = {};
     var rows = records.map(function (r) {
       running[r.cur] = (running[r.cur] || 0) + (r.type === 'theirs' || r.type === 'got' ? 1 : -1) * r.amount;
-      return { r: r, after: running[r.cur] };
+      var after = running[r.cur];
+      // الزبون: الزيادة المقبوضة منه لا تظهر «له»
+      if (m.client) {
+        var theirs = records.slice(0, records.indexOf(r) + 1).reduce(function (n, x) { return n + (x.type === 'theirs' && x.cur === r.cur ? x.amount : 0); }, 0);
+        after = Math.min(after, theirs);
+      }
+      return { r: r, after: after };
     });
     rows.reverse().slice(0, 300).forEach(function (x, i, all) {
       var bubble = logRow(x.r, x.after), left = stats.cur[x.r.cur].balance;
@@ -603,6 +618,12 @@ window.Lists = function (c) {
   $('mb-section').addEventListener('change', function () {
     c.sync();
     var err = apply(L.saveMember(c.state(), memId, $('mb-section').value));
+    say('mb-msg', err, !!err);
+    if (err) renderMember();
+  });
+  $('mb-client').addEventListener('change', function () {
+    c.sync();
+    var err = apply(L.setClient(c.state(), memId, $('mb-client').checked));
     say('mb-msg', err, !!err);
     if (err) renderMember();
   });

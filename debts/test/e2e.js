@@ -249,6 +249,31 @@ test('Android bridge: export, contacts, WhatsApp go to the native app', async (p
   assert.strictEqual(calls[4][4], '962781234567');
 });
 
+test('a client member: money received from them is not owed, toggle on the member page', async (page) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await newList(page, 'فيلا دابوق');
+  await page.click('#list-add-person');
+  await page.fill('#pd-name', 'أبو خالد');
+  await page.check('#pd-client');
+  await page.click('#person-form button[type=submit]');
+  await page.click('#proj-people [data-member]');
+  assert.equal(await page.isVisible('#agree-dialog'), false);
+  assert.equal(await page.isChecked('#mb-client'), true);
+  await page.click('#mb-actions [data-act=got]');
+  await page.fill('#mv-amount', '15000');
+  await page.click('#mv-save');
+  assert.doesNotMatch(await page.innerText('#mb-balance'), /15,000/);
+  await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/member.png' : undefined });
+  await page.click('#chat-back');
+  assert.match(await page.innerText('#grp-owe'), /^0\.000$/);
+  assert.match(await page.innerText('#cat-income'), /15,000/);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + '/project.png' });
+  await page.click('#proj-people [data-member]');
+  await page.uncheck('#mb-client');
+  await page.click('#chat-back');
+  assert.match(await page.innerText('#grp-owe'), /15,000/);
+});
+
 test('all spec ids exist, RTL Arabic, CSP meta', async (page) => {
   const ids = ['month', 'sum-salary', 'sum-in', 'sum-out', 'sum-remaining', 'sum-iowe', 'sum-owed', 'salary-input',
     'salary-default', 'salary-save', 'entry-form', 'f-type', 'f-person', 'f-amount', 'f-date', 'f-note', 'f-submit',

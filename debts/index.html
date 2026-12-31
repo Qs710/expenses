@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hlKejPCDjId9Q8rwkLO0P5FluF8Dq7a+GH90Fs/Ph94=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-ANTebfnDCyCyNtb/0GEc86v6hNAveC9IYMxLHDm5bsE=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-muVSxpeZvJ6Mfk6ya0H5gzCVE2ZuITlpm23NbMKDL0I=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-f4Bn+J0lDpRpUxLg+yqzHXe8drRaC+3B+hM0ejX0pqc=' 'sha256-k+UUST1n1rhfHP1L6WxagOsKYKPxq+w4B5tOdNBrFXY='; style-src 'sha256-mwpnOwe6NPIifVVsNgFb/oIEpERdYqKWHwIV8Nwtqvs='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CyNyfkNexQDZE8xKb088mQ3hAejy6vn4em+SIG/sg4s=' 'sha256-FTnPPzGgZIL9m2tsXLtNncJOkvphp2VSPJ7mGvE2Cfs=' 'sha256-rtknRYMPv+ldGY+Lz8D/l0aFaK64C4TEksLdyU/T1DA=' 'sha256-6hXWwoANi3Siw8JyMBUhwBpWli8ilhUQ5Q/YkpsaksE=' 'sha256-PYyrIXe08pdWInfF6U70jexSySrtvvffL/5pBezS6ZY=' 'sha256-muVSxpeZvJ6Mfk6ya0H5gzCVE2ZuITlpm23NbMKDL0I=' 'sha256-RYD00bTIYkfUM9ZJBTNk3Mwx2FJmp6tCFSFtMJWxUZk=' 'sha256-odno/id6g6ecAQ4bwYmATY/RclEljCeKGaJoO8RMDKc=' 'sha256-k+UUST1n1rhfHP1L6WxagOsKYKPxq+w4B5tOdNBrFXY='; style-src 'sha256-mwpnOwe6NPIifVVsNgFb/oIEpERdYqKWHwIV8Nwtqvs='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://qs710.github.io https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-title" content="Wallet">
@@ -1992,6 +1992,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
       <div id="mb-balance"></div>
       <div id="mb-sums" class="mb-sums"></div>
       <p id="mb-total" class="hint"></p>
+      <label id="mb-client-row" class="check"><input type="checkbox" id="mb-client"> هذا زبون (دفعاته ليست ديناً عليّ)</label>
       <div class="row send-row"><button type="button" id="mb-change" class="link">تغيير طريقة الإرسال</button></div>
       <p id="mb-phone" class="hint"></p>
       <p id="mb-msg" class="msg" role="status"></p>
@@ -2510,6 +2511,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     <label>الاسم <input type="text" id="pd-name" maxlength="100" autocomplete="off" placeholder="مثال: أبو خالد، مخبز الحي"></label>
     <div id="pd-suggest" class="chips"></div>
     <label>رقم الجوال (اختياري) <input type="tel" id="pd-phone" dir="ltr" maxlength="40" autocomplete="off" placeholder="07XXXXXXXX"></label>
+    <label id="pd-client-row" class="check"><input type="checkbox" id="pd-client"> هذا زبون (دفعاته ليست ديناً عليّ)</label>
     <p id="pd-msg" class="msg error" role="alert"></p>
     <div class="row dlg-actions"><button type="button" id="pd-cancel" class="link">إلغاء</button><button type="submit" class="btn">إضافة</button></div>
   </form>
@@ -3359,11 +3361,13 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
     // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو اتجاه أو لون لفئة أو حركة مربوطة بمشروع
-    var v = hasProjectNumber(state) ? 7 : hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    var v = hasClients(state) ? 8 : hasProjectNumber(state) ? 7 : hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
   function hasDeals(state) { return Array.isArray(state.dues) && state.dues.some(function (d) { return !!(d && d.deal); }); }
+
+  function hasClients(state) { return Array.isArray(state.members) && state.members.some(function (m) { return !!(m && m.client); }); }
 
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
@@ -3403,7 +3407,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 7) {
+    if (isObject(d) && d.version > 8) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
@@ -3414,7 +3418,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
     ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if ([1, 2, 3, 4, 5, 6, 7].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4, 5, 6, 7, 8].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
     if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS * LOAD, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
@@ -3425,7 +3429,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
-    if (hasProjectNumber(d) ? d.version !== 7 : hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
+    if (hasClients(d) ? d.version !== 8 : hasProjectNumber(d) ? d.version !== 7 : hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -3792,11 +3796,13 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     var x = { id: o.id, name: normalizeName(o.name) };
     if (o.proj) x.proj = o.proj;
     if (o.proj && o.sec) x.sec = o.sec;
+    if (o.proj && o.client) x.client = true;
     return x;
   }
   function checkMember(x) {
     if (!nameKey(x.name)) return 'اسم الشخص مطلوب';
     if (x.name.length > MAX_PERSON) return 'اسم الشخص طويل جداً';
+    if (x.client !== undefined && x.client !== true) return 'بيانات الزبون غير صحيحة';
     if (x.proj !== undefined && (typeof x.proj !== 'string' || !ID_RE.test(x.proj))) return 'القائمة غير صحيحة';
     return x.sec === undefined || (typeof x.sec === 'string' && ID_RE.test(x.sec)) ? null : 'القسم غير صحيح';
   }
@@ -3906,7 +3912,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
   function removeSection(state, id) {
     var next = withList(state, 'sections', (state.sections || []).filter(function (x) { return x.id !== id; }));
     next = withList(next, 'members', (state.members || []).map(function (x) {
-      return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj }) : x;
+      return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj, client: x.client }) : x;
     }));
     return collapse(withList(next, 'moves', (state.moves || []).map(function (m) {
       if (m.sec !== id) return m;
@@ -3939,7 +3945,14 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     if (!old || !old.proj) return fail(state, 'الشخص غير موجود');
     if (sec && !(state.sections || []).some(function (x) { return x.id === sec && x.proj === old.proj; })) return fail(state, 'القسم غير موجود');
     if (list.some(function (x) { return x !== old && sameSpot(x, old.proj, sec || '', nameKey(old.name)); })) return fail(state, 'هذا الشخص موجود في ذلك القسم');
-    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: sec });
+    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: sec, client: old.client });
+    return success(withList(state, 'members', list.map(function (y) { return y === old ? x : y; })));
+  }
+  // الزبون: ما قبضناه منه ليس ديناً علينا
+  function setClient(state, id, on) {
+    var list = state.members || [], old = list.filter(function (x) { return x.id === id; })[0];
+    if (!old || !old.proj) return fail(state, 'الشخص غير موجود');
+    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: old.sec, client: !!on });
     return success(withList(state, 'members', list.map(function (y) { return y === old ? x : y; })));
   }
   // يحذف العضوية ومستحقاتها؛ الدفعات مال خرج أو دخل فعلاً، فتبقى بلا شخص. التأكيد على الواجهة
@@ -4038,13 +4051,22 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     t.balance += SIGN[type] * amount;
   }
   // { cur: {العملة: المجاميع}, cost, income } — الكلفة والدخل بالدينار
-  function statsOf(rows) {
+  function statsOf(rows, client) {
     var cur = {};
     rows.forEach(function (r) { addSum(cur[r.cur] || (cur[r.cur] = sums()), r.type, r.amount); });
+    // الزيادة المقبوضة من الزبون ليست «له عليّ»، إلا ما سُجّل له صراحة
+    if (client) Object.keys(cur).forEach(function (c) {
+      var t = cur[c];
+      t.free = Math.max(0, t.balance - t.theirs);
+      t.balance -= t.free;
+    });
     var j = cur.JOD || sums();
     return { cur: cur, cost: Math.max(j.theirs, j.paid), income: Math.max(j.mine, j.got), count: rows.length };
   }
-  function memberStats(state, id) { return statsOf(memberRecords(state, id)); }
+  function memberStats(state, id) {
+    var m = (state.members || []).filter(function (x) { return x.id === id; })[0];
+    return statsOf(memberRecords(state, id), !!(m && m.client));
+  }
 
   // مجموع أعضاء ومصاريف بلا شخص. owe: الباقي للناس، claim: الباقي لي عندهم (دينار)
   function roll(state, members, loose) {
@@ -4057,8 +4079,9 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
         if (list) list.push({ type: TYPE_OF[p[0]][x.kind], amount: x.amount, cur: x.cur || 'JOD' });
       });
     });
-    records.forEach(function (rows) {
-      var s = statsOf(rows);
+    var clients = new Set(members.filter(function (x) { return x.client; }).map(function (x) { return x.id; }));
+    records.forEach(function (rows, id) {
+      var s = statsOf(rows, clients.has(id));
       out.cost += s.cost;
       out.income += s.income;
       Object.keys(s.cur).forEach(function (c) {
@@ -4120,6 +4143,15 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
         p.records++;
       });
     });
+    (state.members || []).forEach(function (x) {
+      if (!x.client) return;
+      var p = byId.get(x.id), cur = memberStats(state, x.id).cur;
+      Object.keys(cur).forEach(function (c) {
+        if (!cur[c].free) return;
+        add(p.lists, c, -cur[c].free);
+        add(p.net, c, -cur[c].free);
+      });
+    });
     return Array.from(map.values());
   }
 
@@ -4150,6 +4182,14 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
           list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: SIGN[r.type] };
         if (r.deal) row.deal = r.deal;
         rows.push(row);
+      });
+      if (!x.client) return;
+      var cur = memberStats(state, x.id).cur, records = memberRecords(state, x.id);
+      Object.keys(cur).forEach(function (c) {
+        if (!cur[c].free) return;
+        var last = records.filter(function (r) { return r.cur === c; }).pop();
+        rows.push({ date: last.date, type: 'free', amount: cur[c].free, cur: c, note: '',
+          list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: -1 });
       });
     });
     if (o.general && !o.proj) state.entries.forEach(function (e) {
@@ -4230,7 +4270,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
       members = members.map(function (x) {
         var old = had.get(x.id);
         return old && old.sec === r.id && !x.sec && x.proj === section.proj
-          ? buildMember({ id: x.id, name: x.name, proj: x.proj, sec: r.id }) : x;
+          ? buildMember({ id: x.id, name: x.name, proj: x.proj, sec: r.id, client: x.client }) : x;
       });
       moves.forEach(function (m, id) {
         var old = used.get(id);
@@ -4245,7 +4285,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     members = members.map(function (x) {
       var proj = lists.has(x.proj) ? x.proj : '';
       var sec = sections.some(function (y) { return y.id === x.sec && y.proj === proj; }) ? x.sec : '';
-      return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec });
+      return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec, client: x.client });
     });
     var next = withList(withList(state, 'sections', sections), 'members', members);
     if (!state.moves) return collapse(next);
@@ -4518,6 +4558,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
     people: people,
     checkPerson: checkPerson,
     personRows: personRows,
+    setClient: setClient,
     listTotals: listTotals,
     allTotals: allTotals,
     cut: cut,
@@ -4820,7 +4861,7 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
 
   /* ---------- كشف شخص من القوائم (وديونه العامة عند «الكل») ---------- */
   // الصياغة من طرف المستلم. بيانات هذا الشخص وحده: لا ميزانية القائمة ولا غيره
-  var LOG_TYPES = { theirs: 'مستحق لك', paid: 'دفعة مني لك', mine: 'مستحق عليك', got: 'دفعة منك لي', 'in': 'حوالة منك لي', out: 'حوالة مني لك' };
+  var LOG_TYPES = { theirs: 'مستحق لك', paid: 'دفعة مني لك', mine: 'مستحق عليك', got: 'دفعة منك لي', free: 'دفعات زبون (ليست ديناً)', 'in': 'حوالة منك لي', out: 'حوالة مني لك' };
   function side(balance, cur) {
     if (!balance) return 'مسدد';
     return (balance > 0 ? 'لك عندي ' : 'عليك لي ') + L.formatAmount(Math.abs(balance)) + ' ' + L.CURRENCIES[cur];
@@ -4951,12 +4992,14 @@ small.fx{display:block;font-size:12px;font-weight:700;line-height:1.5}
       people.set(key, x);
     });
     var nameOf = new Map(members.map(function (m) { return [m.id, L.nameKey(m.name)]; }));
+    var flagged = new Set(members.filter(function (m) { return m.client; }).map(function (m) { return L.nameKey(m.name); }));
     var worker = function (mem) {
+      if (flagged.has(nameOf.get(mem))) return false;
       var x = people.get(nameOf.get(mem));
       return !!x && (x.wage || Object.keys(x.paid).some(function (c) { return x.paid[c] >= (x.got[c] || 0); }));
     };
     // ما أعدناه للزبون يظهر سطراً بالسالب
-    var client = function (mem) { var x = people.get(nameOf.get(mem)); return !!x && !worker(mem) && Object.keys(x.got).length > 0; };
+    var client = function (mem) { var x = people.get(nameOf.get(mem)); return flagged.has(nameOf.get(mem)) || (!!x && !worker(mem) && Object.keys(x.got).length > 0); };
     if (!o.full) moves = moves.filter(function (m) { return m.kind === 'income' ? !worker(m.mem) : client(m.mem); });
     var money = function (f) { return L.formatAmount(f); };
     var out = { kind: 'project', full: !!o.full, project: project.name, asOf: o.asOf || '',
@@ -7452,6 +7495,7 @@ window.Lists = function (c) {
       if (last.cur !== 'JOD') line.append(' ' + L.CURRENCIES[last.cur]);
     } else line.textContent = 'لا حركات بعد';
     if (stats.cost && !Object.keys(agreed).length) line.append(' · الكلفة ', num(stats.cost));
+    if (m.client) line.prepend('زبون · ');
     who.append(line);
     row.append(who, balancesNode(stats.cur));
     return row;
@@ -7776,6 +7820,10 @@ window.Lists = function (c) {
       }
     }
     var res = L.addMember(state, { proj: proj, sec: sec, name: name });
+    if (res.ok && $('pd-client').checked && proj) {
+      var marked = L.setClient(res.state, res.id, true);
+      res = marked.ok ? { ok: true, state: marked.state, id: res.id } : marked;
+    }
     if (!res.ok || !phone) return res;
     var old = L.contactFor(res.state, name);
     var linked = L.setContact(res.state, byName(res.state, res.id), phone, old ? old.app : 'wa');
@@ -7789,6 +7837,8 @@ window.Lists = function (c) {
     var s = sec && byId('sections', sec), p = cat(proj);
     $('pd-where').textContent = [p && p.name, s && s.name].filter(Boolean).join(' › ');
     $('pd-name').value = $('pd-phone').value = '';
+    $('pd-client').checked = false;
+    $('pd-client-row').hidden = !proj;
     $('pd-suggest').replaceChildren();
     say('pd-msg', '');
     $('person-dialog').showModal();
@@ -7845,7 +7895,7 @@ window.Lists = function (c) {
     c.go('member');
     toLatest();
     // أول فتح لعضو بلا حركات: نعرض الاتفاق، ومن تخطّاه لا نعيده في هذه الجلسة
-    if (!skipped.has(id) && !L.memberRecords(c.state(), id).length) openAgree(null, true);
+    if (!skipped.has(id) && !byId('members', id).client && !L.memberRecords(c.state(), id).length) openAgree(null, true);
   }
   // كالمحادثة: الأحدث في الأسفل
   function toLatest() { window.scrollTo(0, document.documentElement.scrollHeight); }
@@ -7908,6 +7958,8 @@ window.Lists = function (c) {
     $('mb-face').textContent = Array.from(m.name)[0];
     $('mb-face').className = 'face ' + c.avatarClass(m.name);
     $('mb-other-box').hidden = !more;
+    $('mb-client-row').hidden = !parent;
+    $('mb-client').checked = !!m.client;
     $('mb-more').setAttribute('aria-expanded', String(more));
     var move = $('mb-section');
     var sections = list('sections').filter(function (s) { return s.proj === m.proj; });
@@ -7928,7 +7980,13 @@ window.Lists = function (c) {
     var running = {};
     var rows = records.map(function (r) {
       running[r.cur] = (running[r.cur] || 0) + (r.type === 'theirs' || r.type === 'got' ? 1 : -1) * r.amount;
-      return { r: r, after: running[r.cur] };
+      var after = running[r.cur];
+      // الزبون: الزيادة المقبوضة منه لا تظهر «له»
+      if (m.client) {
+        var theirs = records.slice(0, records.indexOf(r) + 1).reduce(function (n, x) { return n + (x.type === 'theirs' && x.cur === r.cur ? x.amount : 0); }, 0);
+        after = Math.min(after, theirs);
+      }
+      return { r: r, after: after };
     });
     rows.reverse().slice(0, 300).forEach(function (x, i, all) {
       var bubble = logRow(x.r, x.after), left = stats.cur[x.r.cur].balance;
@@ -7980,6 +8038,12 @@ window.Lists = function (c) {
   $('mb-section').addEventListener('change', function () {
     c.sync();
     var err = apply(L.saveMember(c.state(), memId, $('mb-section').value));
+    say('mb-msg', err, !!err);
+    if (err) renderMember();
+  });
+  $('mb-client').addEventListener('change', function () {
+    c.sync();
+    var err = apply(L.setClient(c.state(), memId, $('mb-client').checked));
     say('mb-msg', err, !!err);
     if (err) renderMember();
   });

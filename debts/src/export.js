@@ -102,7 +102,7 @@
 
   /* ---------- كشف شخص من القوائم (وديونه العامة عند «الكل») ---------- */
   // الصياغة من طرف المستلم. بيانات هذا الشخص وحده: لا ميزانية القائمة ولا غيره
-  var LOG_TYPES = { theirs: 'مستحق لك', paid: 'دفعة مني لك', mine: 'مستحق عليك', got: 'دفعة منك لي', 'in': 'حوالة منك لي', out: 'حوالة مني لك' };
+  var LOG_TYPES = { theirs: 'مستحق لك', paid: 'دفعة مني لك', mine: 'مستحق عليك', got: 'دفعة منك لي', free: 'دفعات زبون (ليست ديناً)', 'in': 'حوالة منك لي', out: 'حوالة مني لك' };
   function side(balance, cur) {
     if (!balance) return 'مسدد';
     return (balance > 0 ? 'لك عندي ' : 'عليك لي ') + L.formatAmount(Math.abs(balance)) + ' ' + L.CURRENCIES[cur];
@@ -233,12 +233,14 @@
       people.set(key, x);
     });
     var nameOf = new Map(members.map(function (m) { return [m.id, L.nameKey(m.name)]; }));
+    var flagged = new Set(members.filter(function (m) { return m.client; }).map(function (m) { return L.nameKey(m.name); }));
     var worker = function (mem) {
+      if (flagged.has(nameOf.get(mem))) return false;
       var x = people.get(nameOf.get(mem));
       return !!x && (x.wage || Object.keys(x.paid).some(function (c) { return x.paid[c] >= (x.got[c] || 0); }));
     };
     // ما أعدناه للزبون يظهر سطراً بالسالب
-    var client = function (mem) { var x = people.get(nameOf.get(mem)); return !!x && !worker(mem) && Object.keys(x.got).length > 0; };
+    var client = function (mem) { var x = people.get(nameOf.get(mem)); return flagged.has(nameOf.get(mem)) || (!!x && !worker(mem) && Object.keys(x.got).length > 0); };
     if (!o.full) moves = moves.filter(function (m) { return m.kind === 'income' ? !worker(m.mem) : client(m.mem); });
     var money = function (f) { return L.formatAmount(f); };
     var out = { kind: 'project', full: !!o.full, project: project.name, asOf: o.asOf || '',

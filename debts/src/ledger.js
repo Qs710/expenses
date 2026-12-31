@@ -650,11 +650,13 @@
   function serialize(state) {
     // والإصدار 3 عند وجود عناصر متكررة، للسبب نفسه
     // الصيغة 5 عند وجود نوع فئة كتبه المستخدم أو قيمة عقد أو اتجاه أو لون لفئة أو حركة مربوطة بمشروع
-    var v = hasProjectNumber(state) ? 7 : hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
+    var v = hasClients(state) ? 8 : hasProjectNumber(state) ? 7 : hasDeals(state) ? 6 : needsFive(state) ? 5 : state.cats || state.moves ? 4 : state.recurring ? 3 : state.entries.some(function (e) { return e.cur; }) ? 2 : 1;
     return JSON.stringify(Object.assign({}, state, { version: v }));
   }
 
   function hasDeals(state) { return Array.isArray(state.dues) && state.dues.some(function (d) { return !!(d && d.deal); }); }
+
+  function hasClients(state) { return Array.isArray(state.members) && state.members.some(function (m) { return !!(m && m.client); }); }
 
   function needsFive(state) {
     return (state.cats || []).some(function (c) { return !has(GROUPS, c.group) || !!c.contract || !!c.flow || !!c.color; }) ||
@@ -694,7 +696,7 @@
     } catch (err) {
       return bad('الملف ليس بصيغة JSON صحيحة');
     }
-    if (isObject(d) && d.version > 7) {
+    if (isObject(d) && d.version > 8) {
       return Object.assign(bad('البيانات من إصدار أحدث من التطبيق. حدّث الصفحة.'), { newer: true });
     }
     var keys = ['version', 'salaryFrom', 'salaries', 'entries'];
@@ -705,7 +707,7 @@
     if (isObject(d) && has(d, 'moves')) keys.push('moves');
     ['sections', 'members', 'dues', 'accounts', 'groups'].forEach(function (k) { if (isObject(d) && has(d, k)) keys.push(k); });
     if (!hasExactKeys(d, keys)) return bad('بنية الملف غير صحيحة');
-    if ([1, 2, 3, 4, 5, 6, 7].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
+    if ([1, 2, 3, 4, 5, 6, 7, 8].indexOf(d.version) === -1) return bad('إصدار الملف غير مدعوم');
     if (has(d, 'cats') && !isCats(d.cats)) return bad('بيانات الفئات غير صحيحة');
     if (has(d, 'moves') && !isMoves(d.moves)) return bad('بيانات المصاريف غير صحيحة');
     if (has(d, 'sections') && !isRecords(d.sections, MAX_SECTIONS * LOAD, buildSection, checkSection)) return bad('بيانات الأقسام غير صحيحة');
@@ -716,7 +718,7 @@
     if (has(d, 'groups') && !isGroups(d.groups)) return bad('بيانات الدفاتر غير صحيحة');
     // رقم الصيغة تحدده البيانات نفسها
     var more = has(d, 'cats') || has(d, 'moves');
-    if (hasProjectNumber(d) ? d.version !== 7 : hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
+    if (hasClients(d) ? d.version !== 8 : hasProjectNumber(d) ? d.version !== 7 : hasDeals(d) ? d.version !== 6 : needsFive(d) ? d.version !== 5 : d.version !== (more ? 4 : has(d, 'recurring') ? 3 : d.version === 2 ? 2 : 1)) return bad('بنية الملف غير صحيحة');
     d.version = 1;
     if (!isSalaryMap(d.salaryFrom) || !isSalaryMap(d.salaries)) return bad('بيانات الراتب غير صحيحة');
     if (!Array.isArray(d.entries) || d.entries.length > MAX_ENTRIES) return bad('قائمة الحركات غير صحيحة');
@@ -1083,11 +1085,13 @@
     var x = { id: o.id, name: normalizeName(o.name) };
     if (o.proj) x.proj = o.proj;
     if (o.proj && o.sec) x.sec = o.sec;
+    if (o.proj && o.client) x.client = true;
     return x;
   }
   function checkMember(x) {
     if (!nameKey(x.name)) return 'اسم الشخص مطلوب';
     if (x.name.length > MAX_PERSON) return 'اسم الشخص طويل جداً';
+    if (x.client !== undefined && x.client !== true) return 'بيانات الزبون غير صحيحة';
     if (x.proj !== undefined && (typeof x.proj !== 'string' || !ID_RE.test(x.proj))) return 'القائمة غير صحيحة';
     return x.sec === undefined || (typeof x.sec === 'string' && ID_RE.test(x.sec)) ? null : 'القسم غير صحيح';
   }
@@ -1197,7 +1201,7 @@
   function removeSection(state, id) {
     var next = withList(state, 'sections', (state.sections || []).filter(function (x) { return x.id !== id; }));
     next = withList(next, 'members', (state.members || []).map(function (x) {
-      return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj }) : x;
+      return x.sec === id ? buildMember({ id: x.id, name: x.name, proj: x.proj, client: x.client }) : x;
     }));
     return collapse(withList(next, 'moves', (state.moves || []).map(function (m) {
       if (m.sec !== id) return m;
@@ -1230,7 +1234,14 @@
     if (!old || !old.proj) return fail(state, 'الشخص غير موجود');
     if (sec && !(state.sections || []).some(function (x) { return x.id === sec && x.proj === old.proj; })) return fail(state, 'القسم غير موجود');
     if (list.some(function (x) { return x !== old && sameSpot(x, old.proj, sec || '', nameKey(old.name)); })) return fail(state, 'هذا الشخص موجود في ذلك القسم');
-    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: sec });
+    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: sec, client: old.client });
+    return success(withList(state, 'members', list.map(function (y) { return y === old ? x : y; })));
+  }
+  // الزبون: ما قبضناه منه ليس ديناً علينا
+  function setClient(state, id, on) {
+    var list = state.members || [], old = list.filter(function (x) { return x.id === id; })[0];
+    if (!old || !old.proj) return fail(state, 'الشخص غير موجود');
+    var x = buildMember({ id: id, name: old.name, proj: old.proj, sec: old.sec, client: !!on });
     return success(withList(state, 'members', list.map(function (y) { return y === old ? x : y; })));
   }
   // يحذف العضوية ومستحقاتها؛ الدفعات مال خرج أو دخل فعلاً، فتبقى بلا شخص. التأكيد على الواجهة
@@ -1329,13 +1340,22 @@
     t.balance += SIGN[type] * amount;
   }
   // { cur: {العملة: المجاميع}, cost, income } — الكلفة والدخل بالدينار
-  function statsOf(rows) {
+  function statsOf(rows, client) {
     var cur = {};
     rows.forEach(function (r) { addSum(cur[r.cur] || (cur[r.cur] = sums()), r.type, r.amount); });
+    // الزيادة المقبوضة من الزبون ليست «له عليّ»، إلا ما سُجّل له صراحة
+    if (client) Object.keys(cur).forEach(function (c) {
+      var t = cur[c];
+      t.free = Math.max(0, t.balance - t.theirs);
+      t.balance -= t.free;
+    });
     var j = cur.JOD || sums();
     return { cur: cur, cost: Math.max(j.theirs, j.paid), income: Math.max(j.mine, j.got), count: rows.length };
   }
-  function memberStats(state, id) { return statsOf(memberRecords(state, id)); }
+  function memberStats(state, id) {
+    var m = (state.members || []).filter(function (x) { return x.id === id; })[0];
+    return statsOf(memberRecords(state, id), !!(m && m.client));
+  }
 
   // مجموع أعضاء ومصاريف بلا شخص. owe: الباقي للناس، claim: الباقي لي عندهم (دينار)
   function roll(state, members, loose) {
@@ -1348,8 +1368,9 @@
         if (list) list.push({ type: TYPE_OF[p[0]][x.kind], amount: x.amount, cur: x.cur || 'JOD' });
       });
     });
-    records.forEach(function (rows) {
-      var s = statsOf(rows);
+    var clients = new Set(members.filter(function (x) { return x.client; }).map(function (x) { return x.id; }));
+    records.forEach(function (rows, id) {
+      var s = statsOf(rows, clients.has(id));
       out.cost += s.cost;
       out.income += s.income;
       Object.keys(s.cur).forEach(function (c) {
@@ -1411,6 +1432,15 @@
         p.records++;
       });
     });
+    (state.members || []).forEach(function (x) {
+      if (!x.client) return;
+      var p = byId.get(x.id), cur = memberStats(state, x.id).cur;
+      Object.keys(cur).forEach(function (c) {
+        if (!cur[c].free) return;
+        add(p.lists, c, -cur[c].free);
+        add(p.net, c, -cur[c].free);
+      });
+    });
     return Array.from(map.values());
   }
 
@@ -1441,6 +1471,14 @@
           list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: SIGN[r.type] };
         if (r.deal) row.deal = r.deal;
         rows.push(row);
+      });
+      if (!x.client) return;
+      var cur = memberStats(state, x.id).cur, records = memberRecords(state, x.id);
+      Object.keys(cur).forEach(function (c) {
+        if (!cur[c].free) return;
+        var last = records.filter(function (r) { return r.cur === c; }).pop();
+        rows.push({ date: last.date, type: 'free', amount: cur[c].free, cur: c, note: '',
+          list: name(state.cats, x.proj), section: name(state.sections, x.sec), sign: -1 });
       });
     });
     if (o.general && !o.proj) state.entries.forEach(function (e) {
@@ -1521,7 +1559,7 @@
       members = members.map(function (x) {
         var old = had.get(x.id);
         return old && old.sec === r.id && !x.sec && x.proj === section.proj
-          ? buildMember({ id: x.id, name: x.name, proj: x.proj, sec: r.id }) : x;
+          ? buildMember({ id: x.id, name: x.name, proj: x.proj, sec: r.id, client: x.client }) : x;
       });
       moves.forEach(function (m, id) {
         var old = used.get(id);
@@ -1536,7 +1574,7 @@
     members = members.map(function (x) {
       var proj = lists.has(x.proj) ? x.proj : '';
       var sec = sections.some(function (y) { return y.id === x.sec && y.proj === proj; }) ? x.sec : '';
-      return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec });
+      return buildMember({ id: x.id, name: x.name, proj: proj, sec: sec, client: x.client });
     });
     var next = withList(withList(state, 'sections', sections), 'members', members);
     if (!state.moves) return collapse(next);
@@ -1809,6 +1847,7 @@
     people: people,
     checkPerson: checkPerson,
     personRows: personRows,
+    setClient: setClient,
     listTotals: listTotals,
     allTotals: allTotals,
     cut: cut,
